@@ -12,10 +12,11 @@ C3's correlation (`app.correlation.engine.correlate`) returns `Incident` contrac
 
 | Table | One row per | Columns |
 |---|---|---|
-| `incidents` | Incident | `incident_id` (key), `upload_id` (the upload whose events it links), `status`, `incident_type`, `risk_score`, `risk_level`, `first_event_at`, `last_event_at`, `created_at`, `updated_at`, `correlation_config_version`, `data` (the full Incident JSON, as C3 built it) |
+| `incidents` | Incident | `incident_id` (key), `upload_id` (the upload whose events it links), `incident_type`, `risk_score`, `risk_level`, `first_event_at`, `last_event_at`, `created_at`, `updated_at`, `correlation_config_version`, `data` (the full Incident JSON, as C3 built it) |
 | `incident_events` | Link from an incident to one event | `incident_id`, `event_id` (key together), `upload_id`, `role` (`flagged` or `context`), `link_keys`, `linked_at` |
 
 - `data` is the source of truth. The other columns are copies for querying and sorting.
+- There is no `status` column (dropped in migration 0009, BUG-09): C5's `incident_lifecycle.status` is the only stored status. `data.status` is the status at creation; the API returns the live one. For SQL, the view `incident_current` adds the live `status` (`new` until C5 tracks the incident).
 - `incident_events` points at the stored event through `(upload_id, event_id)`, so the database refuses a link to an event that is not stored.
 - Deleting an incident deletes its links.
 - When an upload's rows are cleared (an ingest retry, or a job failed with `worker_lost`), its incidents are deleted with its events.
@@ -60,4 +61,4 @@ To read incidents back, use `load_incident(engine, incident_id)` and `load_incid
 | D2 | Migration order | Numbered in merge order (W3-D2): `0005` is this one. Any later migration takes the next number when it merges | Team |
 | D3 | When the correlation runs | **Decided 15 Nov:** a `correlating` stage at the end of the ingest job. After the events are stored, the worker calls `correlate_upload`, and the job is `done` only when the incidents are stored too. If it fails, the job fails with `correlation_failed` and nothing from the upload is kept | C3, C1 |
 | D4 | Same events in two uploads | `correlate_upload` scopes each incident ID to its upload (C3's `incident_id_for` over `upload_id/starting event`), so the same events in two uploads give two sets of incidents, still deterministic per upload. `store_incidents` called directly with an ID already stored for another upload refuses with `IncidentConflict`. The duplicate-upload guard (same SHA-256, Week 4) should stop most duplicates earlier. **Done by C3 (16 Nov 2026):** the scope is now inside `correlate(..., scope=...)`, same IDs | C2, C3 |
-| D5 | Incident state | The `status` column is the contract's value as stored. C5 keeps the live state in `incident_lifecycle` (C5 decision D1) until C5 moves it here | C5 |
+| D5 | Incident state | **Decided 5 Dec 2026 (user, BUG-09):** `incident_lifecycle.status` is the only stored status; the unused `incidents.status` column is dropped (migration 0009) and the view `incident_current` joins the two | C5, C1 |

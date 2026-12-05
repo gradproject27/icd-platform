@@ -33,7 +33,8 @@ class IncidentRow(Base):
 
     incident_id: Mapped[str] = mapped_column(String(128), primary_key=True)
     upload_id: Mapped[str] = mapped_column(ForeignKey("uploads.upload_id"))
-    status: Mapped[str] = mapped_column(String(32))
+    # No status column (BUG-09, migration 0009): C5's incident_lifecycle.status is the only
+    # stored status. data["status"] is the status at creation; the API returns the live one.
     incident_type: Mapped[str | None] = mapped_column(Text)
     risk_score: Mapped[int | None] = mapped_column(Integer)
     risk_level: Mapped[str | None] = mapped_column(String(16))
@@ -71,17 +72,26 @@ class RiskAssessmentRow(Base):
     behind it; UPDATE and DELETE are refused by a trigger. incidents.data holds the newest one.
     No foreign key to incidents: re-correlating an upload replaces its incidents, and the
     records of the earlier scores must stay.
+
+    BUG-10 (migration 0010): `job_id` and `attempt` name the job that wrote the row. A job
+    writes at most one row per incident and phase, so a retried job never adds a duplicate;
+    rows written outside a job have job_id NULL (as have rows from before 0010). The view
+    `risk_assessments_effective` labels each row current, discarded_attempt, incident_replaced
+    or legacy_or_direct.
     """
 
     __tablename__ = "risk_assessments"
     __table_args__ = (
         CheckConstraint("phase IN ('initial', 'final')", name="risk_assessments_phase"),
         Index("risk_assessments_by_incident", "incident_id", "assessment_id"),
+        Index("risk_assessments_once_per_job", "incident_id", "phase", "job_id", unique=True),
     )
 
     assessment_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     incident_id: Mapped[str] = mapped_column(String(128))
-    upload_id: Mapped[str] = mapped_column(String(128))
+    upload_id: Mapped[str] = mapped_column(
+        ForeignKey("uploads.upload_id", name="risk_assessments_upload")
+    )
     phase: Mapped[str] = mapped_column(String(16))
     score: Mapped[int] = mapped_column(Integer)
     level: Mapped[str] = mapped_column(String(16))
@@ -89,3 +99,5 @@ class RiskAssessmentRow(Base):
     computed_at: Mapped[datetime] = mapped_column(Timestamp)
     recorded_at: Mapped[datetime] = mapped_column(Timestamp, server_default=func.now())
     data: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    job_id: Mapped[str | None] = mapped_column(String(128))
+    attempt: Mapped[int | None] = mapped_column(Integer)
