@@ -21,7 +21,7 @@ from app.correlation.risk import EventConfidences, RiskConfig, score_incidents
 from app.incidents.models import IncidentEventRow, IncidentRow, RiskAssessmentRow
 from app.jobs.errors import JobLost
 from app.jobs.queue import holds
-from app.models import EventRow
+from app.models import EventRow, JobRow
 
 
 class IncidentConflict(Exception):
@@ -36,7 +36,6 @@ def _row(upload_id: str, incident: Incident, config_version: str) -> dict:
     return {
         "incident_id": incident.incident_id,
         "upload_id": upload_id,
-        "status": incident.status.value,
         "incident_type": incident.incident_type,
         "risk_score": incident.risk.score if incident.risk else None,
         "risk_level": incident.risk.level.value if incident.risk else None,
@@ -123,15 +122,30 @@ def store_incidents(
                 for link in incident.events
             ],
         )
-        _record_assessments(session, upload_id, incidents)
+        _record_assessments(session, upload_id, incidents, owner)
     return len(incidents)
 
 
-def _record_assessments(session: Session, upload_id: str, incidents: Sequence[Incident]) -> None:
+def _record_assessments(
+    session: Session,
+    upload_id: str,
+    incidents: Sequence[Incident],
+    owner: tuple[str, str] | None = None,
+) -> None:
     """One append-only risk_assessments row per scored incident (design 9A.3).
 
     A risk-v0 score (phase null) is recorded as phase initial: it is the score the incident was
-    stored with. recorded_at is the database clock, so it never depends on the caller."""
+    stored with. recorded_at is the database clock, so it never depends on the caller.
+
+    Idempotent per job (BUG-10): a row carries the job that wrote it, and a job that already
+    recorded a phase for an incident (an earlier attempt that committed, then lost its worker)
+    adds nothing. Without an owner (tests, tools) every call appends, as before."""
+    job_id = owner[0] if owner is not None else None
+    attempt = (
+        session.scalar(select(JobRow.attempts).where(JobRow.job_id == job_id))
+        if job_id is not None
+        else None
+    )
     rows = [
         {
             "incident_id": incident.incident_id,
@@ -142,12 +156,19 @@ def _record_assessments(session: Session, upload_id: str, incidents: Sequence[In
             "config_version": incident.risk.config_version,
             "computed_at": incident.risk.computed_at,
             "data": incident.risk.model_dump(mode="json"),
+            "job_id": job_id,
+            "attempt": attempt,
         }
         for incident in incidents
         if incident.risk is not None
     ]
     if rows:
-        session.execute(insert(RiskAssessmentRow), rows)
+        session.execute(
+            insert(RiskAssessmentRow).on_conflict_do_nothing(
+                index_elements=["incident_id", "phase", "job_id"]
+            ),
+            rows,
+        )
 
 
 def load_assessments(engine: Engine, incident_id: str) -> list[dict]:
