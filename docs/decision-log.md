@@ -28,6 +28,17 @@ Status: **proposed** = written down, waiting for the team; **approved** = agreed
 | C2-D20 | 24 Nov 2026 | C2's own runbook run with the stub backend (fixture packages and `--from-db` on the demo slice); real-model rows wait for compute. | approved (C2) | [ai1-runs/runbook-dry-run-c2.md](ai1-runs/runbook-dry-run-c2.md) |
 | C2-D21 | 24 Nov 2026 | No extra parsers (Precinct6, OTRF) before the Week 5 plan. | approved (C2) | W3-D16 |
 
+## Evaluation: ground truth coupling (GT-D1 to GT-D4)
+
+Traced and measured 8 Dec 2026 on `UNSW-NB15_1.csv` and `NUSW-NB15_GT.csv`; see [evaluation.md](evaluation.md) section 7. Evaluation code only; no pipeline or database change.
+
+| ID | Date | Decision or measurement | Status | Evidence |
+|---|---|---|---|---|
+| GT-D1 | 8 Dec 2026 | GT-C, a second ground truth read from the official `NUSW-NB15_GT.csv` (`--gt-file`): join on start time, source IP and port, destination IP and port; keep the row of the event's own category, earliest first; group by category, subcategory, attacker IP and victim IP within the gap. The subcategory never reaches an Event. GT-C still shares the label, the IP pair and the category with the correlator, so it reduces the coupling but does not remove it | approved (user, 8 Dec 2026) | `app/evaluation/official_gt.py` |
+| GT-D2 | 8 Dec 2026 | B-cubed precision, recall and F1 in every evaluation row, beside the unchanged pairwise numbers | approved (user, 8 Dec 2026) | `app/evaluation/metrics.py` |
+| GT-D3 | 8 Dec 2026 | Every report states the coupling and carries an oracle row (grouping by the GT-A key), scored against GT-A and GT-C | approved (user, 8 Dec 2026) | `app/evaluation/cli.py` |
+| GT-D4 | 8 Dec 2026 | Report the official-file join counts, including flows listed under two or more categories (3,685 of 22,215 flagged events in `UNSW-NB15_1.csv`); the record's own category breaks the tie | approved (user, 8 Dec 2026) | [evaluation-runs/2026-12-08-unsw-nb15-1-gt-c/](evaluation-runs/2026-12-08-unsw-nb15-1-gt-c/) |
+
 ## AI1: AI Analysis & Evaluation
 
 | ID | Date | Decision or measurement | Status | Evidence |
