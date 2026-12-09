@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Link, useParams, useSearchParams } from "react-router";
+import { useParams, useSearchParams } from "react-router";
 import type { AuditRecord, AuditResult } from "../api/contracts";
 import { getAuditTrail } from "../api/incidents";
 import { AUDIT_REVIEWERS } from "../auth/roles";
@@ -8,9 +8,8 @@ import { PageState } from "../components/PageState";
 import { RoleGate } from "../components/RoleGate";
 import { formatLocalDateTime } from "../countdown/clock";
 import { AUDIT_GROUP_LABELS, AUDIT_GROUP_OF, detailPairs, type AuditGroup } from "../incidents/audit";
-import { STUB_BANNER } from "../incidents/format";
-import { IncidentHeader } from "../incidents/IncidentHeader";
-import { useIncident } from "../incidents/useIncident";
+import { IncidentWorkspace, WorkspaceContext } from "../incidents/IncidentWorkspace";
+import { useIncident, type IncidentLoad } from "../incidents/useIncident";
 import { AUDIT_EVENT_LABELS, AUDIT_RESULT_LABELS, ROLE_LABELS } from "../labels";
 
 // Audit trail of one incident (S8-D11): C5's append-only records (C-14, FR-35) as written. Every
@@ -25,22 +24,45 @@ const isGroup = (value: string | null): value is AuditGroup => GROUPS.includes(v
 const isResult = (value: string | null): value is AuditResult => RESULTS.includes(value as AuditResult);
 const isActor = (value: string | null): value is ActorFilter => value === "system" || value === "user";
 
+const titleOf = (incidentId: string) => `Audit trail of incident ${incidentId}`;
+
 export function AuditTrailPage() {
   const { incidentId = "" } = useParams();
   const current = useCurrentUser();
+  // An allowed role reads the incident with its trail, so the workspace can show its state.
+  if (current.kind === "known" && AUDIT_REVIEWERS.includes(current.role)) {
+    return <AuditTrail key={incidentId} incidentId={incidentId} />;
+  }
   return (
-    <section>
-      <Link to={`/incidents/${encodeURIComponent(incidentId)}`}>Back to incident</Link>
-      <h1>Audit trail of incident {incidentId}</h1>
+    <IncidentWorkspace incidentId={incidentId} title={titleOf(incidentId)} current="audit">
       <RoleGate current={current} allowed={AUDIT_REVIEWERS} what="audit records">
-        <AuditTrail key={incidentId} incidentId={incidentId} />
+        {null}
       </RoleGate>
-    </section>
+    </IncidentWorkspace>
   );
 }
 
 function AuditTrail({ incidentId }: { incidentId: string }) {
   const { load, retry } = useIncident(incidentId, (signal) => getAuditTrail(incidentId, signal));
+  return (
+    <IncidentWorkspace
+      incidentId={incidentId}
+      title={titleOf(incidentId)}
+      current="audit"
+      status={load.kind === "ready" ? load.summary.incident.status : null}
+    >
+      <AuditRecords incidentId={incidentId} load={load} retry={retry} />
+    </IncidentWorkspace>
+  );
+}
+
+interface RecordsProps {
+  incidentId: string;
+  load: IncidentLoad<AuditRecord[]>;
+  retry: () => void;
+}
+
+function AuditRecords({ incidentId, load, retry }: RecordsProps) {
   const [searchParams, setSearchParams] = useSearchParams();
   const groupParam = searchParams.get("group");
   const actorParam = searchParams.get("actor");
@@ -79,12 +101,7 @@ function AuditTrail({ incidentId }: { incidentId: string }) {
 
   return (
     <>
-      {load.stub && (
-        <p className="stub-banner" role="note">
-          {STUB_BANNER}
-        </p>
-      )}
-      <IncidentHeader summary={load.summary} />
+      <WorkspaceContext summary={load.summary} stub={load.stub} />
       <p className="muted">
         Records are append-only and shown in the order they were written. Limiting a SOC Analyst to their own incidents
         needs login (T2-15), so the trail of every incident is shown.
@@ -138,25 +155,27 @@ function AuditTrail({ incidentId }: { incidentId: string }) {
               </button>
             </div>
           ) : (
-            <table className="table audit-table">
-              <caption>
-                {rows.length} of {load.extra.length} records
-              </caption>
-              <thead>
-                <tr>
-                  <th scope="col">Time</th>
-                  <th scope="col">Event</th>
-                  <th scope="col">Actor</th>
-                  <th scope="col">Result</th>
-                  <th scope="col">Details</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((record) => (
-                  <AuditRow key={record.record_id} record={record} />
-                ))}
-              </tbody>
-            </table>
+            <div className="data-table-wrap">
+              <table className="table audit-table">
+                <caption>
+                  {rows.length} of {load.extra.length} records
+                </caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Time</th>
+                    <th scope="col">Event</th>
+                    <th scope="col">Actor</th>
+                    <th scope="col">Result</th>
+                    <th scope="col">Details</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((record) => (
+                    <AuditRow key={record.record_id} record={record} />
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
         </>
       )}

@@ -218,3 +218,172 @@
   margin: var(--sp-2) 0 0;
   padding: var(--sp-2);
 }
+
+/* Investigation workspace (SOC UI phase 5): the incident detail page and its sub-pages share a
+   title, a row of tabs and a context strip. The tabs are links; the current one is marked by
+   aria-current, a bar and weight, not by colour alone. */
+
+.workspace {
+  min-width: 0;
+}
+
+.workspace__head {
+  margin-bottom: var(--sp-4);
+  border-bottom: 1px solid var(--divider);
+}
+
+.workspace__title {
+  margin: 0 0 var(--sp-3);
+  overflow-wrap: anywhere;
+}
+
+.workspace-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--sp-2) var(--sp-4);
+}
+
+.workspace-tabs__list {
+  display: flex;
+  gap: var(--sp-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.workspace-tabs__tab {
+  display: block;
+  padding: var(--sp-2) var(--sp-3);
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.workspace-tabs__tab:hover {
+  color: var(--text);
+  background: var(--accent-soft);
+}
+
+.workspace-tabs__tab--current {
+  border-bottom-color: var(--accent);
+  color: var(--text);
+  font-weight: 650;
+}
+
+.workspace-tabs__action {
+  margin: 0 0 var(--sp-2);
+  font-size: var(--fs-sm);
+}
+
+.workspace-tabs__decision {
+  display: inline-block;
+  padding: var(--sp-1) var(--sp-3);
+  border: 1px solid var(--accent);
+  border-radius: var(--r-md);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.workspace-tabs__decision:hover {
+  background: var(--accent-soft);
+}
+
+.incident-header--chips {
+  align-items: flex-start;
+  margin-top: 0;
+}
+
+.incident-header--chips dd {
+  display: flex;
+  align-items: center;
+  min-height: 1.5rem;
+}
+
+/* Evidence in the wide column, the code-computed key facts beside it (below it on narrow
+   screens). The DOM order stays key facts first, as before. */
+
+.workspace__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem);
+  grid-template-areas: "main aside";
+  gap: 0 var(--sp-4);
+  align-items: start;
+}
+
+.workspace__main {
+  grid-area: main;
+  min-width: 0;
+}
+
+.workspace__aside {
+  grid-area: aside;
+  min-width: 0;
+}
+
+.workspace__aside .box:first-child,
+.workspace__main > .box:first-child {
+  margin-top: 0;
+}
+
+@media (max-width: 1023px) {
+  .workspace__grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "aside"
+      "main";
+  }
+
+  .workspace__aside .box:first-child {
+    margin-top: var(--sp-4);
+  }
+}
+
+.workspace .box h2 {
+  margin-bottom: var(--sp-2);
+}
+
+/* Timeline in the workspace: times in monospace, the role as a labelled tag. */
+
+.workspace .timeline__when {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.workspace .timeline .role {
+  display: inline-block;
+  padding: 0 0.4rem;
+  border: 1px solid var(--border-control);
+  border-radius: var(--r-sm);
+  font-size: var(--fs-xs);
+  letter-spacing: 0.03em;
+}
+
+.workspace .timeline__item--flagged .role {
+  border-color: var(--bad);
+  color: var(--bad);
+}
+
+.workspace .event-fields dd {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+}
+
+/* AI report sections in the main column. */
+
+.workspace .report-section ul,
+.workspace .report-section ol {
+  margin: var(--sp-1) 0;
+  padding-left: var(--sp-5);
+}
+
+.workspace .report-section li + li {
+  margin-top: var(--sp-1);
+}

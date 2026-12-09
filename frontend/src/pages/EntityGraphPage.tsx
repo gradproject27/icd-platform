@@ -1,9 +1,8 @@
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 import { getIncidentEvents } from "../api/incidents";
 import { PageState } from "../components/PageState";
-import { STUB_BANNER } from "../incidents/format";
 import { buildGraph, GRAPH_MAX_EVENTS, type EntityGraph } from "../incidents/graph";
-import { IncidentHeader } from "../incidents/IncidentHeader";
+import { IncidentWorkspace, WorkspaceContext } from "../incidents/IncidentWorkspace";
 import { useIncident } from "../incidents/useIncident";
 import { LINK_KEY_LABELS } from "../labels";
 
@@ -29,13 +28,11 @@ export function EntityGraphPage() {
 
 function GraphView({ incidentId }: { incidentId: string }) {
   const { load, retry } = useIncident(incidentId, (signal) => getIncidentEvents(incidentId, signal));
-  const back = <Link to={`/incidents/${encodeURIComponent(incidentId)}`}>Back to incident</Link>;
+  const title = `Entity graph of incident ${incidentId}`;
 
   if (load.kind !== "ready") {
     return (
-      <section>
-        {back}
-        <h1>Entity graph of incident {incidentId}</h1>
+      <IncidentWorkspace incidentId={incidentId} title={title} current="graph">
         {load.kind === "loading" ? (
           <PageState kind="loading" message="Loading the events…" />
         ) : load.kind === "not_found" ? (
@@ -43,21 +40,14 @@ function GraphView({ incidentId }: { incidentId: string }) {
         ) : (
           <PageState kind="error" message={load.message} onRetry={retry} />
         )}
-      </section>
+      </IncidentWorkspace>
     );
   }
 
   const graph = buildGraph(load.extra.items);
   return (
-    <section>
-      {back}
-      <h1>Entity graph of incident {incidentId}</h1>
-      {load.stub && (
-        <p className="stub-banner" role="note">
-          {STUB_BANNER}
-        </p>
-      )}
-      <IncidentHeader summary={load.summary} />
+    <IncidentWorkspace incidentId={incidentId} title={title} current="graph" status={load.summary.incident.status}>
+      <WorkspaceContext summary={load.summary} stub={load.stub} />
       {graph.events.length === 0 ? (
         <PageState kind="error" message="No related events to show." onRetry={retry} />
       ) : (
@@ -74,7 +64,7 @@ function GraphView({ incidentId }: { incidentId: string }) {
           <EdgeTable graph={graph} />
         </>
       )}
-    </section>
+    </IncidentWorkspace>
   );
 }
 

@@ -1,22 +1,19 @@
 import { useState } from "react";
-import { Link, useLocation, useParams } from "react-router";
+import { useLocation, useParams } from "react-router";
 import type { AnalysisReport, Incident } from "../api/contracts";
 import { ApiError } from "../api/errors";
 import { getIncidentEvents, getKeyFacts, getOriginalRecord, getReport } from "../api/incidents";
 import type { IncidentEventItem, IncidentKeyFacts, OriginalRecord } from "../api/proposed";
 import { PageState } from "../components/PageState";
 import { formatLocalDateTime } from "../countdown/clock";
-import { IncidentHeader } from "../incidents/IncidentHeader";
+import { IncidentWorkspace, WorkspaceContext } from "../incidents/IncidentWorkspace";
 import { KeyFacts } from "../incidents/KeyFacts";
 import { RiskAndConfidence } from "../incidents/RiskAndConfidence";
-import { STUB_BANNER } from "../incidents/format";
 import { useIncident } from "../incidents/useIncident";
 
 // Incident detail (wireframes.md 4.4): why the events were grouped and what sets the risk score.
 // Everything is read from the API as stored: C3's correlation and risk, C1's events, the
 // uploaded line for each event. Nothing is computed here.
-
-const DECISION_STATES = new Set(["awaiting_human_decision", "escalated"]);
 
 interface Detail {
   events: IncidentEventItem[];
@@ -46,13 +43,11 @@ function IncidentDetail({ incidentId }: { incidentId: string }) {
   const { load, retry } = useIncident(incidentId, (signal) => loadDetail(incidentId, signal));
   const { hash } = useLocation();
   const highlighted = hash.startsWith("#event-") ? decodeURIComponent(hash.slice("#event-".length)) : null;
-  const back = <Link to="/incidents">Back to incidents</Link>;
+  const title = `Incident ${incidentId}`;
 
   if (load.kind !== "ready") {
     return (
-      <section>
-        {back}
-        <h1>Incident {incidentId}</h1>
+      <IncidentWorkspace incidentId={incidentId} title={title} current="detail">
         {load.kind === "loading" ? (
           <PageState kind="loading" message="Loading incident…" />
         ) : load.kind === "not_found" ? (
@@ -60,39 +55,27 @@ function IncidentDetail({ incidentId }: { incidentId: string }) {
         ) : (
           <PageState kind="error" message={load.message} onRetry={retry} />
         )}
-      </section>
+      </IncidentWorkspace>
     );
   }
 
   const { summary, stub, extra } = load;
   const { incident } = summary;
-  const encoded = encodeURIComponent(incidentId);
 
   return (
-    <section>
-      {back}
-      <h1>Incident {incidentId}</h1>
-      {stub && (
-        <p className="stub-banner" role="note">
-          {STUB_BANNER}
-        </p>
-      )}
-      <IncidentHeader summary={summary} />
-      <nav className="sub-nav" aria-label="Incident">
-        <Link to={`/incidents/${encoded}/report`}>AI report</Link>
-        {DECISION_STATES.has(incident.status ?? "new") && (
-          <Link to={`/incidents/${encoded}/decision`}>Pending decision</Link>
-        )}
-        <Link to={`/incidents/${encoded}/explanation`}>Explanation</Link>
-        <Link to={`/incidents/${encoded}/graph`}>Entity graph</Link>
-        <Link to={`/incidents/${encoded}/audit`}>Audit trail</Link>
-      </nav>
-
+    <IncidentWorkspace incidentId={incidentId} title={title} current="detail" status={incident.status}>
+      <WorkspaceContext summary={summary} stub={stub} />
       <RiskAndConfidence incident={incident} confidence={incident.confidence} />
-      <KeyFacts incidentId={incidentId} facts={extra.facts} />
-      <RiskBox incident={incident} justification={extra.report?.risk_justification ?? null} />
-      <EventTimeline incidentId={incidentId} events={extra.events} highlighted={highlighted} onRetry={retry} />
-    </section>
+      <div className="workspace__grid">
+        <div className="workspace__aside">
+          <KeyFacts incidentId={incidentId} facts={extra.facts} />
+        </div>
+        <div className="workspace__main">
+          <RiskBox incident={incident} justification={extra.report?.risk_justification ?? null} />
+          <EventTimeline incidentId={incidentId} events={extra.events} highlighted={highlighted} onRetry={retry} />
+        </div>
+      </div>
+    </IncidentWorkspace>
   );
 }
 

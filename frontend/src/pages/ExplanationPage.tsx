@@ -4,8 +4,7 @@ import { getAuditTrail, getIncidentEvents, getReport } from "../api/incidents";
 import type { IncidentEventItem } from "../api/proposed";
 import { PageState } from "../components/PageState";
 import { formatLocalDateTime } from "../countdown/clock";
-import { STUB_BANNER } from "../incidents/format";
-import { IncidentHeader } from "../incidents/IncidentHeader";
+import { IncidentWorkspace, WorkspaceContext } from "../incidents/IncidentWorkspace";
 import { useIncident } from "../incidents/useIncident";
 import {
   LINK_KEY_LABELS,
@@ -48,13 +47,11 @@ export function ExplanationPage() {
 
 function ExplanationView({ incidentId }: { incidentId: string }) {
   const { load, retry } = useIncident(incidentId, (signal) => loadExplanation(incidentId, signal));
-  const back = <Link to={`/incidents/${encodeURIComponent(incidentId)}`}>Back to incident</Link>;
+  const title = `Explanation of incident ${incidentId}`;
 
   if (load.kind !== "ready") {
     return (
-      <section>
-        {back}
-        <h1>Explanation of incident {incidentId}</h1>
+      <IncidentWorkspace incidentId={incidentId} title={title} current="explanation">
         {load.kind === "loading" ? (
           <PageState kind="loading" message="Loading the explanation…" />
         ) : load.kind === "not_found" ? (
@@ -62,25 +59,18 @@ function ExplanationView({ incidentId }: { incidentId: string }) {
         ) : (
           <PageState kind="error" message={load.message} onRetry={retry} />
         )}
-      </section>
+      </IncidentWorkspace>
     );
   }
 
   const { summary, stub, extra } = load;
   return (
-    <section>
-      {back}
-      <h1>Explanation of incident {incidentId}</h1>
-      {stub && (
-        <p className="stub-banner" role="note">
-          {STUB_BANNER}
-        </p>
-      )}
-      <IncidentHeader summary={summary} />
+    <IncidentWorkspace incidentId={incidentId} title={title} current="explanation" status={summary.incident.status}>
+      <WorkspaceContext summary={summary} stub={stub} />
       <RiskExplanation incident={summary.incident} report={extra.report} />
       <GroupingExplanation incident={summary.incident} events={extra.events} />
       <WindowExplanation audit={extra.audit} />
-    </section>
+    </IncidentWorkspace>
   );
 }
 

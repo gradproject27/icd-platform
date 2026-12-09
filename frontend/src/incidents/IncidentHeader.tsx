@@ -1,20 +1,27 @@
 import type { IncidentSummary } from "../api/proposed";
+import { RiskChip } from "../components/RiskChip";
+import { StatusChip } from "../components/StatusChip";
 import { INCIDENT_STATUS_LABELS } from "../labels";
 import { entitiesText, formatListTime, riskText } from "./format";
 
-/** The compact incident header shared by the detail, AI report and decision pages (D10). */
-export function IncidentHeader({ summary }: { summary: IncidentSummary }) {
+/**
+ * The compact incident header shared by the detail, AI report and decision pages (D10). With
+ * `chips` (the investigation workspace, SOC UI phase 5) the state and risk show as the same chips
+ * as the incident queue; the text, the level and the score are the API's either way.
+ */
+export function IncidentHeader({ summary, chips = false }: { summary: IncidentSummary; chips?: boolean }) {
   const { incident } = summary;
+  const status = incident.status ?? "new";
   const shownEntities = entitiesText(summary.entities);
   return (
-    <dl className="incident-header" aria-label="Incident">
+    <dl className={chips ? "incident-header incident-header--chips" : "incident-header"} aria-label="Incident">
       <div>
         <dt>Incident</dt>
-        <dd>{incident.incident_id}</dd>
+        <dd className={chips ? "mono" : undefined}>{incident.incident_id}</dd>
       </div>
       <div>
         <dt>State</dt>
-        <dd>{INCIDENT_STATUS_LABELS[incident.status ?? "new"]}</dd>
+        <dd>{chips ? <StatusChip status={status} /> : INCIDENT_STATUS_LABELS[status]}</dd>
       </div>
       <div>
         <dt>Type</dt>
@@ -22,7 +29,7 @@ export function IncidentHeader({ summary }: { summary: IncidentSummary }) {
       </div>
       <div>
         <dt>Risk</dt>
-        <dd>{riskText(incident)}</dd>
+        <dd>{chips ? <RiskChip risk={incident.risk} /> : riskText(incident)}</dd>
       </div>
       <div>
         <dt>First event</dt>

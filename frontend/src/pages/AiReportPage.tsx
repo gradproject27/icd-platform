@@ -8,10 +8,9 @@ import { ANALYSIS_RERUNNERS } from "../auth/roles";
 import { useCurrentUser } from "../auth/useCurrentUser";
 import { PageState } from "../components/PageState";
 import { formatLocalDateTime } from "../countdown/clock";
-import { IncidentHeader } from "../incidents/IncidentHeader";
+import { IncidentWorkspace, WorkspaceContext } from "../incidents/IncidentWorkspace";
 import { KeyFacts } from "../incidents/KeyFacts";
 import { RiskAndConfidence } from "../incidents/RiskAndConfidence";
-import { STUB_BANNER } from "../incidents/format";
 import { useIncident } from "../incidents/useIncident";
 
 // AI report panel (wireframes.md 4.5; Step 8). Shows the stored AnalysisReport as it is, each
@@ -40,13 +39,11 @@ function ReportPanel({ incidentId }: { incidentId: string }) {
       getKeyFacts(incidentId, signal).catch(() => null),
     ]).then(([shown, facts]) => ({ shown, facts })),
   );
-  const back = <Link to={`/incidents/${encodeURIComponent(incidentId)}`}>Back to incident</Link>;
+  const title = `AI report for incident ${incidentId}`;
 
   if (load.kind !== "ready") {
     return (
-      <section>
-        {back}
-        <h1>AI report for incident {incidentId}</h1>
+      <IncidentWorkspace incidentId={incidentId} title={title} current="report">
         {load.kind === "loading" ? (
           <PageState kind="loading" message="Loading report…" />
         ) : load.kind === "not_found" ? (
@@ -54,7 +51,7 @@ function ReportPanel({ incidentId }: { incidentId: string }) {
         ) : (
           <PageState kind="error" message={load.message} onRetry={retry} />
         )}
-      </section>
+      </IncidentWorkspace>
     );
   }
 
@@ -62,15 +59,8 @@ function ReportPanel({ incidentId }: { incidentId: string }) {
   const { shown, facts } = extra;
   const report = shown?.report;
   return (
-    <section>
-      {back}
-      <h1>AI report for incident {incidentId}</h1>
-      {stub && (
-        <p className="stub-banner" role="note">
-          {STUB_BANNER}
-        </p>
-      )}
-      <IncidentHeader summary={summary} />
+    <IncidentWorkspace incidentId={incidentId} title={title} current="report" status={summary.incident.status}>
+      <WorkspaceContext summary={summary} stub={stub} />
       <RiskAndConfidence incident={summary.incident} confidence={report?.confidence ?? summary.incident.confidence} />
       {report && <Grounding grounding={report.grounding} />}
       {shown?.masked && (
@@ -79,16 +69,22 @@ function ReportPanel({ incidentId }: { incidentId: string }) {
           to real values.
         </p>
       )}
-      <KeyFacts incidentId={incidentId} facts={facts} />
-      {report ? (
-        <Report incidentId={incidentId} report={report} />
-      ) : (
-        <>
-          <NoReport incident={summary.incident} />
-          <RunAgain incidentId={incidentId} incident={summary.incident} onFinished={retry} />
-        </>
-      )}
-    </section>
+      <div className="workspace__grid">
+        <div className="workspace__aside">
+          <KeyFacts incidentId={incidentId} facts={facts} />
+        </div>
+        <div className="workspace__main">
+          {report ? (
+            <Report incidentId={incidentId} report={report} />
+          ) : (
+            <>
+              <NoReport incident={summary.incident} />
+              <RunAgain incidentId={incidentId} incident={summary.incident} onFinished={retry} />
+            </>
+          )}
+        </div>
+      </div>
+    </IncidentWorkspace>
   );
 }
 
