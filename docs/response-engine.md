@@ -101,7 +101,7 @@ The demo of the two freeze outcomes (analyst decides, system selects at expiry) 
 
 | Table | Holds | Notes |
 |---|---|---|
-| `incident_lifecycle` | Status, simulated isolation flag, targets, incident type, risk level, confidence, recommended scenario | Until incidents are stored (Week 3, decision D1); then the status moves onto the incidents table |
+| `incident_lifecycle` | Status, simulated isolation flag, targets, incident type, risk level, confidence, recommended scenario | The only stored incident status (decided 5 Dec 2026, BUG-09: the planned move onto `incidents` is dropped; the view `incident_current` joins them) |
 | `incident_status_history` | Every status change: transition ID, previous and new status, actor, cause, time | FR-31 |
 | `response_windows` | `window_id`, `incident_id`, `status` (`open`, `decided`, `expired`), `started_at`, `deadline_at`, `recommended_scenario_id`, `closed_at` | One open window per incident (partial unique index) |
 | `response_actions` | Each simulated action as the ResponseAction contract JSON | A check constraint forces `simulated = true` |

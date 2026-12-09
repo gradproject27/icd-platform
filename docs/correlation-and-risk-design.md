@@ -421,7 +421,7 @@ C5's freeze precondition (`is_high`) reads the current score. Decided 26 Nov 202
 | `RiskAssessment.confidence_versions` | The model, calibrator, stacker, conformal, LLM model and prompt versions used |
 | New `RiskFlag` values | `llm_pending`, `llm_unavailable`, `needs_review` |
 | `RiskContributor.reason` | Also names `p_clf`, `p_llm` and `C` of the group's strongest event |
-| Table `risk_assessments` (new migration, C1) | One append-only row per scoring, as listed under "Audit" |
+| Table `risk_assessments` (new migration, C1) | One append-only row per scoring, as listed under "Audit"; since migration 0010 (BUG-10) at most one per incident, phase and job, with `job_id`, `attempt` and the view `risk_assessments_effective` |
 | Job stage (C1) | `llm_confidence` between the initial score and the AI report job |
 
 ### 9A.4 Data (RV1-D5)

@@ -1,8 +1,8 @@
 """C5 tables (migration 0003): lifecycle state, status history, response windows, simulated
 actions and the append-only audit trail; simulated timed containment (migration 0007).
 
-incident_lifecycle holds each incident's state until incidents themselves are stored (Week 3,
-decision D1); then its status column moves onto the incidents table.
+incident_lifecycle.status is the only stored incident status (BUG-09, decided 5 Dec 2026: the
+planned move onto the incidents table is dropped; the view incident_current joins the two).
 """
 
 from datetime import datetime
