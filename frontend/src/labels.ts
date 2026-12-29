@@ -307,9 +307,6 @@ export const INCIDENT_SUBPAGE_LABELS = {
 // The first tab of the incident workspace (SOC UI phase 5): the incident detail page itself.
 export const INCIDENT_DETAILS_TAB_LABEL = "Details";
 
-// The shell's SIMULATED strip (decision D5, wireframes section 2.4).
-export const SIMULATED_BANNER_TEXT = "Responses in ICD are SIMULATED. No real system is changed.";
-
 // Recent decisions (GET /decisions/recent, P6). Moved unchanged from ScenarioMeta.tsx.
 export const DECISION_LABELS: Record<string, string> = {
   approve: "Approved",

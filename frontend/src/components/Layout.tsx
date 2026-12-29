@@ -3,7 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
 import { logout } from "../api/session";
 import { can, SessionContext, useCurrentUser } from "../auth/useCurrentUser";
 import { useTheme } from "../hooks/useTheme";
-import { PAGE_LABELS, SIMULATED_BANNER_TEXT } from "../labels";
+import { PAGE_LABELS } from "../labels";
 import { Breadcrumbs } from "../shell/Breadcrumbs";
 import { Clock } from "../shell/Clock";
 import { CommandPalette, type PaletteAction } from "../shell/CommandPalette";
@@ -15,7 +15,7 @@ import { useShortcuts } from "../shell/useShortcuts";
 import { useSidebarCollapsed } from "../shell/useSidebarCollapsed";
 import { UserMenu } from "../shell/UserMenu";
 import { HealthIndicator } from "./HealthIndicator";
-import { IconChat, IconClose, IconCollapse, IconMenu, IconSearch, IconShield, IconSimulated } from "./icons";
+import { IconChat, IconClose, IconCollapse, IconMenu, IconSearch, IconShield } from "./icons";
 import { NotificationCenter } from "./NotificationCenter";
 import { ThemeToggle } from "./ThemeToggle";
 
@@ -184,10 +184,6 @@ export function Layout() {
                 <UserMenu current={current} onSignOut={signOut} />
               </div>
             </header>
-            <div className="sim-banner">
-              <IconSimulated />
-              <span>{SIMULATED_BANNER_TEXT}</span>
-            </div>
           </div>
 
           <main id="main-content" className="app-main" tabIndex={-1} inert={drawerOpen}>

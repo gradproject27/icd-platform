@@ -2,7 +2,6 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { App } from "../App";
-import { SIMULATED_BANNER_TEXT } from "../labels";
 import { rolesWith } from "../auth/roles";
 import { NAV_ITEMS } from "../shell/navigation";
 import { SIDEBAR_STORAGE_KEY } from "../shell/useSidebarCollapsed";
@@ -217,7 +216,7 @@ describe("Layout: top bar", () => {
   });
 });
 
-describe("Layout: SIMULATED banner", () => {
+describe("Layout: shell on every page", () => {
   const routes = [
     "/overview",
     "/incidents",
@@ -242,9 +241,7 @@ describe("Layout: SIMULATED banner", () => {
         <App />
       </MemoryRouter>,
     );
-    expect(await screen.findByText(SIMULATED_BANNER_TEXT)).toBeInTheDocument();
-    expect(SIMULATED_BANNER_TEXT).toContain("SIMULATED");
-    await screen.findByText("API online");
+    expect(await screen.findByText("API online")).toBeInTheDocument();
     // Let the page's own reads settle before the next route.
     await act(async () => {});
   });
@@ -257,7 +254,7 @@ describe("Layout: SIMULATED banner", () => {
       </MemoryRouter>,
     );
     await screen.findByRole("heading", { name: "Sign in to ICD" });
-    expect(screen.queryByText(SIMULATED_BANNER_TEXT)).not.toBeInTheDocument();
+    expect(screen.queryByText("API online")).not.toBeInTheDocument();
     expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
   });
 });
