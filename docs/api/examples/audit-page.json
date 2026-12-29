@@ -1,0 +1,45 @@
+{
+  "items": [
+    {
+      "seq": 2,
+      "record": {
+        "schema_version": "1.0",
+        "record_id": "aud-44d1fa28469242e7a894c235d240a298",
+        "occurred_at": "2026-11-17T09:00:00Z",
+        "event_type": "status_changed",
+        "actor": "system",
+        "actor_role": null,
+        "incident_id": "inc-e8d1f72159481bee",
+        "result": "success",
+        "simulated": false,
+        "details": {
+          "cause": "analysis started",
+          "new_status": "under_analysis",
+          "transition_id": "T02",
+          "previous_status": "new"
+        }
+      }
+    },
+    {
+      "seq": 1,
+      "record": {
+        "schema_version": "1.0",
+        "record_id": "aud-b0bd5242c53d4f80ae95006dc27490c8",
+        "occurred_at": "2026-11-17T09:00:00Z",
+        "event_type": "status_changed",
+        "actor": "system",
+        "actor_role": null,
+        "incident_id": "inc-e8d1f72159481bee",
+        "result": "success",
+        "simulated": false,
+        "details": {
+          "cause": "incident created by correlation",
+          "new_status": "new",
+          "transition_id": "T01",
+          "previous_status": null
+        }
+      }
+    }
+  ],
+  "next_before": null
+}

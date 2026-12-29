@@ -39,6 +39,7 @@ def settings(monkeypatch, tmp_path):
     monkeypatch.setenv("UPLOAD_DIR", str(tmp_path / "uploads"))
     monkeypatch.setenv("WORKER_HEARTBEAT_SECONDS", "0.05")
     monkeypatch.setenv("WORKER_LEASE_SECONDS", "60")
+    monkeypatch.setenv("JOB_RETRY_BASE_SECONDS", "0.000001")
     return get_settings()
 
 

@@ -21,12 +21,14 @@ from sqlalchemy.orm import Session
 
 from app.analysis.backends import Generator
 from app.analysis.cache import CacheEntry
+from app.analysis.evidence_profile import profile_for
 from app.analysis.incident_fields import apply_result
 from app.analysis.models import AnalysisReportRow
 from app.analysis.service import MAX_TRIES, AnalysisAttempt, analyze_package
-from app.contracts import AnalysisReport, Incident
+from app.contracts import AnalysisReport, AnalysisStatus, Incident
 from app.evidence.store import IncidentNotStored, build_and_store_for_incident
 from app.incidents.models import IncidentRow
+from app.models import UploadRow
 
 
 def _entry(row: AnalysisReportRow) -> CacheEntry:
@@ -75,6 +77,7 @@ def _report_row(attempt: AnalysisAttempt, entry: CacheEntry) -> AnalysisReportRo
         report=report.model_dump(mode="json"),
         raw_output=entry.raw_output,
         tries=[t.record() for t in attempt.tries],
+        confidence_basis=attempt.result.basis.as_json() if attempt.result.basis else None,
     )
 
 
@@ -121,12 +124,66 @@ def analyze_incident(
     max_tries=1 for a backend that builds its own prompt (C1's hpc_batch), which cannot take
     the schema-retry turn."""
     evidence = build_and_store_for_incident(engine, incident_id, clock())
+    profile = profile_for(source_of(engine, incident_id))
     cache = DbReportCache(engine)
     attempt = analyze_package(
-        evidence, generator, clock=clock, cache=cache, force=force, max_tries=max_tries
+        evidence,
+        generator,
+        clock=clock,
+        cache=cache,
+        force=force,
+        max_tries=max_tries,
+        profile=profile,
     )
     record_attempt(engine, attempt, clock(), cache.pending)
     return attempt
+
+
+def source_of(engine: Engine, incident_id: str) -> str | None:
+    """The dataset_id of the upload an incident came from."""
+    with Session(engine) as session:
+        return session.scalar(
+            select(UploadRow.dataset_id)
+            .join(IncidentRow, IncidentRow.upload_id == UploadRow.upload_id)
+            .where(IncidentRow.incident_id == incident_id)
+        )
+
+
+def mark_analysis_failed(engine: Engine, incident_id: str, now: datetime) -> Incident:
+    """Record on the incident that its analysis ended without a result (a lost worker or a crash).
+
+    A valid report that is already stored is kept: the work was done, only its hand-over was
+    not."""
+    with Session(engine) as session, session.begin():
+        row = session.get(IncidentRow, incident_id, with_for_update=True)
+        if row is None:
+            raise IncidentNotStored(incident_id)
+        incident = Incident.model_validate(row.data)
+        if incident.analysis_status in (AnalysisStatus.SUCCEEDED, AnalysisStatus.FAILED):
+            return incident
+        data = incident.model_dump()
+        data["analysis_status"] = AnalysisStatus.FAILED
+        data["analysis_attempts"] = incident.analysis_attempts + 1
+        data["updated_at"] = max(now, incident.updated_at)
+        updated = Incident.model_validate(data)
+        row.data, row.updated_at = updated.model_dump(mode="json"), updated.updated_at
+    return updated
+
+
+def load_confidence_basis(engine: Engine, incident_id: str) -> dict | None:
+    """How the latest report's confidence was computed; None when there is none to explain."""
+    with Session(engine) as session:
+        data = session.scalar(
+            select(IncidentRow.data).where(IncidentRow.incident_id == incident_id)
+        )
+        report_id = None if data is None else data.get("latest_report_id")
+        if report_id is None:
+            return None
+        return session.scalar(
+            select(AnalysisReportRow.confidence_basis).where(
+                AnalysisReportRow.report_id == report_id
+            )
+        )
 
 
 def load_report(engine: Engine, report_id: str) -> AnalysisReport | None:

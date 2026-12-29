@@ -27,6 +27,12 @@ export type EventRole = "flagged" | "context";
  */
 export interface IncidentEventList {
   items: IncidentEventItem[];
+  limit: number;
+  offset: number;
+  /**
+   * Events linked to the incident, on every page together.
+   */
+  total: number;
 }
 /**
  * One linked event with the role and link keys from the incident.

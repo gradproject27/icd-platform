@@ -1,0 +1,37 @@
+{
+  "confidence": 0.84,
+  "basis": {
+    "confidence": 0.84,
+    "grounding_rate": 0.9333,
+    "completeness": 0.75,
+    "insufficient_evidence": false,
+    "source_kind": "network_flow",
+    "required_fields": [
+      "src_ip",
+      "dst_ip"
+    ],
+    "missing": {
+      "dst_ip": 2
+    },
+    "not_recorded_by_source": [
+      "host",
+      "user"
+    ],
+    "judged_events": 4,
+    "evidence_config_version": "evidence-v1"
+  },
+  "assets": [
+    {
+      "name": "web-01",
+      "status": "matched",
+      "explanation": "host name web-01",
+      "asset_id": "web-01",
+      "asset_version": 2,
+      "owner": "Web team",
+      "business_function": "Customer portal",
+      "criticality_tier": 2,
+      "environment": "production",
+      "protected": false
+    }
+  ]
+}

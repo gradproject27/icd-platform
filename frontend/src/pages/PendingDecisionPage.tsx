@@ -5,8 +5,7 @@ import { getDecision, submitDecision } from "../api/decisions";
 import { ApiError } from "../api/errors";
 import { getAuditTrail, getIncident } from "../api/incidents";
 import type { DecisionRecord, DecisionRequest, DecisionType, IncidentSummary } from "../api/proposed";
-import { DECIDERS } from "../auth/roles";
-import { useCurrentUser } from "../auth/useCurrentUser";
+import { can, useCurrentUser } from "../auth/useCurrentUser";
 import { CountdownView } from "../components/Countdown";
 import { PageState } from "../components/PageState";
 import { formatLocalDateTime, formatRemaining } from "../countdown/clock";
@@ -146,7 +145,7 @@ function DecisionPanel({ incidentId }: { incidentId: string }) {
     if (!expiredUndecided || outcomeSettled) return;
     const controller = new AbortController();
     const read = () =>
-      Promise.all([getIncident(incidentId, controller.signal), getAuditTrail(incidentId, controller.signal)]).then(
+      Promise.all([getIncident(incidentId, controller.signal), getAuditTrail(incidentId, controller.signal).catch(noTrail)]).then(
         ([{ data }, trail]) => {
           setSystemOutcome(systemOutcomeOf(data.incident.status ?? "new", trail));
           setLoad((current) => (current.kind === "ready" ? { ...current, summary: data } : current));
@@ -193,7 +192,7 @@ function DecisionPanel({ incidentId }: { incidentId: string }) {
 
   const { summary, stub, decision } = load;
   // Only a role the API names hides the options; the server checks the role on every submit.
-  const canDecide = current.kind !== "known" || DECIDERS.includes(current.role);
+  const canDecide = current.kind !== "known" || can(current, "incidents.decide");
   const escalated = summary.incident.status === "escalated";
 
   return (
@@ -227,6 +226,9 @@ function DecisionPanel({ incidentId }: { incidentId: string }) {
     </section>
   );
 }
+
+/** The Risk Owner cannot read the trail; the incident's own status still tells the outcome. */
+const noTrail = (): AuditRecord[] => [];
 
 /** Statuses in which the system's path after expiry has not finished yet. */
 const UNSETTLED: IncidentStatus[] = ["awaiting_human_decision", "response_in_progress"];
@@ -447,7 +449,7 @@ function DecisionChoice({ incidentId, summary, view, canDecide, onDecided }: Dec
         )}
       </section>
 
-      {!canDecide && <p className="note">Only a SOC Analyst can decide.</p>}
+      {!canDecide && <p className="note">Only a Security Analyst can decide.</p>}
 
       {canDecide && submitError && (
         <p className="decision-refusal" role="alert">
@@ -528,7 +530,7 @@ function DecisionChoice({ incidentId, summary, view, canDecide, onDecided }: Dec
           </fieldset>
 
           <label className="field">
-            {choice === "no_action" ? "Comment (required for No response needed)" : "Comment (optional)"}
+            {choice === "no_action" ? "Comment (required for No response needed)" : "Comment (required for a critical or protected asset)"}
             <textarea
               value={comment}
               maxLength={COMMENT_MAX}

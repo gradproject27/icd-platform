@@ -58,6 +58,8 @@ class JobRow(Base):
     finished_at: Mapped[datetime | None] = mapped_column(Timestamp)
     # The worker that holds the job, and when it last proved it is alive (decision D8).
     worker_id: Mapped[str | None] = mapped_column(String(128))
+    # A queued job is not taken before this time (migration 0011): the wait before a retry.
+    not_before: Mapped[datetime | None] = mapped_column(Timestamp)
     heartbeat_at: Mapped[datetime | None] = mapped_column(Timestamp)
     attempts: Mapped[int] = mapped_column(Integer, default=0)
     max_attempts: Mapped[int] = mapped_column(Integer)

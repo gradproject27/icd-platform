@@ -2,6 +2,9 @@
 
 Each transition is (from state, trigger) -> to state, with the spec's ID. Anything not in the
 table is refused (T15): the state does not change and the caller audits transition_refused.
+
+T05 goes to Escalated (P0-02): an incident whose analysis failed for good has nothing left to wait
+for, and only a person can take it further.
 """
 
 from dataclasses import dataclass
@@ -30,6 +33,7 @@ class Trigger(StrEnum):
     ANALYST_REJECT = "analyst_reject"  # reject during a freeze; isolation released
     WINDOW_EXPIRED_MATCH = "window_expired_match"
     WINDOW_EXPIRED_NO_MATCH = "window_expired_no_match"
+    WINDOW_EXPIRED_UNSAFE = "window_expired_unsafe"  # T17: only a person may act (P0-08)
     ACTION_SUCCEEDED = "action_succeeded"
     ACTION_FAILED = "action_failed"
     RESOLUTION_CONFIRMED = "resolution_confirmed"
@@ -50,11 +54,12 @@ TRANSITIONS: tuple[Transition, ...] = (
     Transition("T02", NEW, Trigger.ANALYSIS_STARTED, UNDER_ANALYSIS),
     Transition("T03", UNDER_ANALYSIS, Trigger.FREEZE_STARTED, AWAITING),
     Transition("T04", UNDER_ANALYSIS, Trigger.ANALYSED_NO_FREEZE, AWAITING),
-    Transition("T05", UNDER_ANALYSIS, Trigger.ANALYSIS_FAILED, UNDER_ANALYSIS),
+    Transition("T05", UNDER_ANALYSIS, Trigger.ANALYSIS_FAILED, ESCALATED),
     Transition("T06", AWAITING, Trigger.ANALYST_DECISION, IN_PROGRESS),
     Transition("T07", AWAITING, Trigger.ANALYST_REJECT, AWAITING),
     Transition("T08", AWAITING, Trigger.WINDOW_EXPIRED_MATCH, IN_PROGRESS),
     Transition("T09", AWAITING, Trigger.WINDOW_EXPIRED_NO_MATCH, ESCALATED),
+    Transition("T17", AWAITING, Trigger.WINDOW_EXPIRED_UNSAFE, ESCALATED),
     Transition("T10", IN_PROGRESS, Trigger.ACTION_SUCCEEDED, RESOLVED),
     Transition("T11", IN_PROGRESS, Trigger.ACTION_FAILED, ESCALATED),
     Transition("T12", ESCALATED, Trigger.ANALYST_DECISION, IN_PROGRESS),

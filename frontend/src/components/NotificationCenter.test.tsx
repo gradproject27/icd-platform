@@ -8,7 +8,7 @@ import { LAST_SEEN_KEY, NOTIFICATION_POLL_MS } from "../notifications/useNotific
 import { jsonResponse, mockFetch } from "../test/fetch";
 import { NotificationCenter, TOAST_MS } from "./NotificationCenter";
 
-// Test data: the API example (a freeze_started notification for the SOC Analyst and the SOC
+// Test data: the API example (a freeze_started notification for the Security Analyst and the SOC
 // Manager), and the same record with C5's other two reasons (spec T09, T11).
 const FREEZE = example.items[0] as AuditRecord;
 const INCIDENT = FREEZE.incident_id!;
@@ -62,7 +62,7 @@ describe("NotificationCenter", () => {
     const item = within(panel()).getByRole("listitem");
     expect(within(item).getByRole("link", { name: INCIDENT })).toHaveAttribute("href", `/incidents/${INCIDENT}`);
     expect(item).toHaveTextContent("Response window opened, host isolated (SIMULATED)");
-    expect(item).toHaveTextContent("(to SOC Analyst, SOC Manager)");
+    expect(item).toHaveTextContent("(to Security Analyst, Security Manager)");
   });
 
   it("reads again every 3 s and toasts a new notification, which closes by itself", async () => {

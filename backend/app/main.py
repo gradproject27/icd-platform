@@ -1,17 +1,28 @@
-from fastapi import FastAPI, Request
+from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from app.api import errors
+from app.api.assets import router as asset_router
+from app.api.audit import router as audit_router
 from app.api.incidents import router as incident_router
 from app.api.routes import router
 from app.api.schemas import ErrorCode
+from app.auth.access import auth_mode, authorize, warn_about_mode
+from app.auth.routes import router as auth_router
 from app.db import check_database
 from app.settings import get_settings
 
-app = FastAPI(title="ICD API", version="0.2.0")
+warn_about_mode()
+# The interactive documentation is not behind the login, so it exists only in dev mode.
+_docs = {} if auth_mode() == "dev" else {"docs_url": None, "redoc_url": None, "openapi_url": None}
+# Every route is checked in one place, app/auth/access.py; a route it does not know is refused.
+app = FastAPI(title="ICD API", version="0.3.0", dependencies=[Depends(authorize)], **_docs)
 errors.install(app)
 app.include_router(router)
 app.include_router(incident_router)
+app.include_router(auth_router)
+app.include_router(asset_router)
+app.include_router(audit_router)
 
 # Multipart framing around the file; a request bigger than the limit plus this is refused
 # before its body is read.

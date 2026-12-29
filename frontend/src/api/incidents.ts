@@ -1,4 +1,4 @@
-import type { JobAccepted } from "./c1";
+import type { ConfidenceEvidence, IncidentCounts, IncidentStatus, JobAccepted, RiskLevelFilter } from "./c1";
 import { request } from "./client";
 import { ApiError } from "./errors";
 import type { AnalysisReport, AuditRecord } from "./contracts";
@@ -38,13 +38,36 @@ async function withStubFlag<T>(path: string, signal?: AbortSignal): Promise<Answ
   return { data, stub };
 }
 
-/** GET /incidents. */
-export async function listIncidents(signal?: AbortSignal): Promise<Answer<IncidentList>> {
-  const answer = await withStubFlag<IncidentList>("/incidents", signal);
+export interface IncidentQuery {
+  status?: IncidentStatus[];
+  riskLevel?: RiskLevelFilter | null;
+  /** Part of the ID or the type. */
+  q?: string;
+  sort?: "-first_event_at" | "first_event_at" | "-risk_score" | "risk_score";
+  limit: number;
+  offset?: number;
+}
+
+/** GET /incidents: one page. The server filters, sorts and counts. */
+export async function listIncidents(
+  { status = [], riskLevel, q, sort, limit, offset = 0 }: IncidentQuery,
+  signal?: AbortSignal,
+): Promise<Answer<IncidentList>> {
+  const query = new URLSearchParams({ limit: String(limit), offset: String(offset) });
+  status.forEach((value) => query.append("status", value));
+  if (riskLevel) query.set("risk_level", riskLevel);
+  if (q) query.set("q", q);
+  if (sort) query.set("sort", sort);
+  const answer = await withStubFlag<IncidentList>(`/incidents?${query}`, signal);
   if (!Array.isArray((answer.data as Partial<IncidentList> | null)?.items)) {
     throw new ApiError("parse", "The ICD API sent an unexpected incident list.");
   }
   return answer;
+}
+
+/** GET /incident-counts: totals over every stored incident, whatever the page size. */
+export function getIncidentCounts(signal?: AbortSignal): Promise<Answer<IncidentCounts>> {
+  return withStubFlag<IncidentCounts>("/incident-counts", signal);
 }
 
 /** GET /incidents/{incident_id}. */
@@ -52,9 +75,14 @@ export function getIncident(incidentId: string, signal?: AbortSignal): Promise<A
   return withStubFlag<IncidentSummary>(`/incidents/${encodeURIComponent(incidentId)}`, signal);
 }
 
-/** GET /incidents/{incident_id}/events: the incident's events, oldest first. */
-export async function getIncidentEvents(incidentId: string, signal?: AbortSignal): Promise<IncidentEventList> {
-  const data = await request<IncidentEventList>(`/incidents/${encodeURIComponent(incidentId)}/events`, { signal });
+/** GET /incidents/{incident_id}/events: the incident's events, oldest first; all, or one page. */
+export async function getIncidentEvents(
+  incidentId: string,
+  signal?: AbortSignal,
+  page?: { limit: number; offset: number },
+): Promise<IncidentEventList> {
+  const query = page ? `?limit=${page.limit}&offset=${page.offset}` : "";
+  const data = await request<IncidentEventList>(`/incidents/${encodeURIComponent(incidentId)}/events${query}`, { signal });
   if (!Array.isArray((data as Partial<IncidentEventList> | null)?.items)) {
     throw new ApiError("parse", "The ICD API sent an unexpected event list.");
   }
@@ -77,6 +105,20 @@ export async function getContainments(incidentId: string, signal?: AbortSignal):
     throw new ApiError("parse", "The ICD API sent an unexpected containment list.");
   }
   return data;
+}
+
+/** GET /incidents/{incident_id}/evaluation: what the confidence and the asset impact rest on. */
+export function getEvaluation(incidentId: string, signal?: AbortSignal): Promise<ConfidenceEvidence> {
+  return request<ConfidenceEvidence>(`/incidents/${encodeURIComponent(incidentId)}/evaluation`, { signal });
+}
+
+/** POST /incidents/{incident_id}/close: a resolved incident, with the closing comment. */
+export function closeIncident(incidentId: string, comment: string): Promise<IncidentSummary> {
+  return request<IncidentSummary>(`/incidents/${encodeURIComponent(incidentId)}/close`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ comment }),
+  });
 }
 
 /** GET /entity-risk: the read-only entity roll-up across incidents (P3), of one upload if given. */

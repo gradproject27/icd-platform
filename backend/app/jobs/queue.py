@@ -12,10 +12,11 @@ locks the job row, so they cannot land after the job was taken back.
 """
 
 import uuid
+from collections.abc import Iterable
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import Connection, Engine, delete, select, update
+from sqlalchemy import Connection, Engine, delete, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.api.schemas import ApiError, ErrorCode, Job, JobKind, JobStage, JobState
@@ -51,12 +52,26 @@ def new_job(
     )
 
 
-def claim_next(engine: Engine, worker_id: str, now: datetime) -> JobRow | None:
-    """Take the oldest queued job, or return None when there is none."""
+def retry_delay(attempts: int, base: float, limit: float) -> timedelta:
+    """The wait before the next attempt: base, 2 x base, 4 x base ... never more than limit."""
+    return timedelta(seconds=min(base * 2 ** max(attempts - 1, 0), limit))
+
+
+def claim_next(
+    engine: Engine, worker_id: str, now: datetime, kinds: Iterable[JobKind] | None = None
+) -> JobRow | None:
+    """Take the oldest queued job that is due, or return None when there is none.
+
+    `kinds` limits a worker to its lane (P0-04), so a long analysis never blocks an upload."""
+    lane = [] if kinds is None else [JobRow.kind.in_([k.value for k in kinds])]
     with Session(engine, expire_on_commit=False) as session, session.begin():
         job = session.scalars(
             select(JobRow)
-            .where(JobRow.state == JobState.QUEUED.value)
+            .where(
+                JobRow.state == JobState.QUEUED.value,
+                or_(JobRow.not_before.is_(None), JobRow.not_before <= now),
+                *lane,
+            )
             .order_by(JobRow.created_at, JobRow.job_id)
             .limit(1)
             .with_for_update(skip_locked=True)
@@ -68,6 +83,7 @@ def claim_next(engine: Engine, worker_id: str, now: datetime) -> JobRow | None:
         job.attempts += 1
         job.started_at = job.started_at or now
         job.worker_id = worker_id
+        job.not_before = None
         job.heartbeat_at = now
         job.counts = None
         return job
@@ -151,14 +167,22 @@ def finish(
     return True
 
 
-def requeue(engine: Engine, job_id: str, worker_id: str) -> bool:
-    """Put a running job back in the queue for another attempt (a model that did not answer).
-    The caller checks attempts < max_attempts first."""
+def requeue(
+    engine: Engine, job_id: str, worker_id: str, not_before: datetime | None = None
+) -> bool:
+    """Put a running job back in the queue for another attempt (a model that did not answer),
+    not to be taken before `not_before`. The caller checks attempts < max_attempts first."""
     return _update_owned(
         engine,
         job_id,
         worker_id,
-        {"state": JobState.QUEUED.value, "stage": None, "worker_id": None, "counts": None},
+        {
+            "state": JobState.QUEUED.value,
+            "stage": None,
+            "worker_id": None,
+            "counts": None,
+            "not_before": not_before,
+        },
     )
 
 

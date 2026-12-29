@@ -1,0 +1,231 @@
+{
+  "$defs": {
+    "ConfidenceBasis": {
+      "additionalProperties": false,
+      "description": "Everything the number was made from, stored with the report so it can be explained.",
+      "properties": {
+        "completeness": {
+          "title": "Completeness",
+          "type": "number"
+        },
+        "confidence": {
+          "title": "Confidence",
+          "type": "number"
+        },
+        "evidence_config_version": {
+          "title": "Evidence Config Version",
+          "type": "string"
+        },
+        "grounding_rate": {
+          "title": "Grounding Rate",
+          "type": "number"
+        },
+        "insufficient_evidence": {
+          "title": "Insufficient Evidence",
+          "type": "boolean"
+        },
+        "judged_events": {
+          "title": "Judged Events",
+          "type": "integer"
+        },
+        "missing": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "title": "Missing",
+          "type": "object"
+        },
+        "not_recorded_by_source": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Not Recorded By Source",
+          "type": "array"
+        },
+        "required_fields": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Required Fields",
+          "type": "array"
+        },
+        "source_kind": {
+          "title": "Source Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "confidence",
+        "grounding_rate",
+        "completeness",
+        "insufficient_evidence",
+        "source_kind",
+        "required_fields",
+        "missing",
+        "not_recorded_by_source",
+        "judged_events",
+        "evidence_config_version"
+      ],
+      "title": "ConfidenceBasis",
+      "type": "object"
+    },
+    "RatedAsset": {
+      "additionalProperties": false,
+      "description": "A match as stored with a risk assessment.",
+      "properties": {
+        "asset_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Asset Id"
+        },
+        "asset_version": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Asset Version"
+        },
+        "business_function": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Business Function"
+        },
+        "criticality_tier": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Criticality Tier"
+        },
+        "environment": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Environment"
+        },
+        "explanation": {
+          "title": "Explanation",
+          "type": "string"
+        },
+        "name": {
+          "description": "The host or address in the events that was looked up.",
+          "title": "Name",
+          "type": "string"
+        },
+        "owner": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Owner"
+        },
+        "protected": {
+          "default": false,
+          "title": "Protected",
+          "type": "boolean"
+        },
+        "status": {
+          "description": "matched: a host name or a fixed address valid at that time. uncertain: only an address that may change hands. ambiguous: the names point to different assets.",
+          "enum": [
+            "matched",
+            "uncertain",
+            "ambiguous",
+            "unknown"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "explanation",
+        "name"
+      ],
+      "title": "RatedAsset",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "How the analysis confidence was reached (P0-01). Three separate judgements, never one\nnumber: how sure the detection is, how far the evidence supports the report, and the business\nrisk, which is in the incident's risk and does not use the other two.",
+  "properties": {
+    "assets": {
+      "anyOf": [
+        {
+          "items": {
+            "$ref": "#/$defs/RatedAsset"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Register entries behind the latest score.",
+      "title": "Assets"
+    },
+    "basis": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/ConfidenceBasis"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Parts of the evidence confidence; null for reports stored before evidence-v1."
+    },
+    "confidence": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Confidence"
+    }
+  },
+  "required": [
+    "confidence",
+    "basis",
+    "assets"
+  ],
+  "title": "ConfidenceEvidence",
+  "type": "object"
+}

@@ -127,7 +127,7 @@ def test_every_scored_incident_is_consistent_and_explained():
     for incident in scored_fixture():
         risk = incident.risk
         check_level(risk)
-        assert risk.config_version == "risk-v0" and risk.computed_at == NOW
+        assert risk.config_version == "risk-v0.1" and risk.computed_at == NOW
         assert [f.name for f in risk.factors] == ["likelihood", "impact"]
         assert all(f.reason for f in risk.factors)
         assert 1 <= len(risk.top_contributors) <= 3 and all(c.reason for c in risk.top_contributors)
@@ -280,6 +280,39 @@ def test_decay_halves_after_one_half_life_but_never_for_a_compromise():
     assert future.decay == 1.0  # an event after the clock is not boosted
 
 
+def test_an_unrelated_later_event_never_changes_another_incidents_score():
+    """BUG-03 (P0-09): with the upload-wide clock this score fell as the upload grew."""
+    mine = [ev(0, 0, attack="Exploits", src_ip="203.0.113.9"),
+            ev(1, 5, attack="DoS", src_ip="203.0.113.9")]  # fmt: skip
+    alone = score_incidents([incident_of(mine)], mine, NOW, RISK, CORRELATION)[0].risk
+    for days in (1, 3, 30):
+        later = ev(9, days * 24 * 60, status="unflagged", src_ip="198.51.100.1")
+        shared = score_incidents([incident_of(mine)], [*mine, later], NOW, RISK, CORRELATION)
+        assert shared[0].risk == alone
+    old = replace(RISK, decay_clock="upload")
+    fell = score_incidents([incident_of(mine)], [*mine, later], NOW, old, CORRELATION)[0].risk
+    assert fell.score < alone.score  # the switch still gives the older rule
+
+
+def test_the_archived_config_still_gives_the_risk_v0_scores(monkeypatch):
+    monkeypatch.setenv("ICD_RISK_CONFIG", "risk-v0.toml")
+    archived = load_risk_config(assets_path=FIXTURES / "assets.toml")
+    assert (archived.config_version, archived.decay_clock) == ("risk-v0", "upload")
+    result = correlate(EVENTS, CORRELATION, NOW)
+    scored = score_incidents(result.incidents, EVENTS, NOW, archived, CORRELATION)
+    by_id = {i.incident_id: i.risk.score for i in scored}
+    assert by_id[incident_id_for("fx-005")] == 43  # 60 with risk-v0.1
+    monkeypatch.setenv("ICD_RISK_CONFIG", "../risk.toml")
+    with pytest.raises(ValueError, match="file name"):
+        load_risk_config()
+
+
+def test_the_explanation_names_the_decay_clock():
+    reason = risk_of([ev(0, 0, attack="Exploits"), ev(1, 5, attack="DoS")]).factors[0].reason
+    assert "age measured from 2026-01-15 09:05:00 UTC" in reason
+    assert "latest flagged event" in reason
+
+
 def test_entity_is_the_source_side():
     assert entity_of(ev(0, src_ip="203.0.113.9", user="Bob", host="WS-1")) == "203.0.113.9"
     assert entity_of(ev(1, user=" Bob ", host="WS-1")) == "bob"
@@ -375,8 +408,8 @@ def _scaled(factor):
 @pytest.mark.parametrize(
     ("factor", "changed"),
     [
-        (0.8, {"severity": 1, "half_life": 0, "impact_levels": 0, "unknown_impact": 1}),
-        (1.2, {"severity": 0, "half_life": 0, "impact_levels": 0, "unknown_impact": 0}),
+        (0.8, {"severity": 0, "half_life": 0, "impact_levels": 0, "unknown_impact": 0}),
+        (1.2, {"severity": 1, "half_life": 0, "impact_levels": 0, "unknown_impact": 0}),
     ],
 )
 def test_a_20_percent_change_moves_at_most_one_fixture_incident_to_another_level(factor, changed):

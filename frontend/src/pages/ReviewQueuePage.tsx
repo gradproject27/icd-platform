@@ -3,8 +3,7 @@ import { Link } from "react-router";
 import { ApiError } from "../api/errors";
 import { listIncidents } from "../api/incidents";
 import type { IncidentSummary } from "../api/proposed";
-import { DECIDERS, ESCALATION_VIEWERS, rolesText } from "../auth/roles";
-import { useCurrentUser } from "../auth/useCurrentUser";
+import { can, useCurrentUser } from "../auth/useCurrentUser";
 import { DataTable, type DataTableColumn } from "../components/DataTable";
 import { PageState } from "../components/PageState";
 import { RelativeAbsoluteTime } from "../components/RelativeAbsoluteTime";
@@ -22,7 +21,10 @@ import { RecentDecisions } from "../incidents/ScenarioMeta";
 type LoadState =
   | { kind: "loading" }
   | { kind: "error"; message: string }
-  | { kind: "ready"; items: IncidentSummary[]; stub: boolean };
+  | { kind: "ready"; items: IncidentSummary[]; total: number; stub: boolean };
+
+/** Oldest first, so what is left out waits for the next visit instead of for ever. */
+const MAX_SHOWN = 500;
 
 const confidenceText = (confidence: number | null | undefined) =>
   confidence === null || confidence === undefined ? "Not available" : `${Math.round(confidence * 100)}%`;
@@ -34,8 +36,11 @@ export function ReviewQueuePage() {
 
   useEffect(() => {
     const controller = new AbortController();
-    listIncidents(controller.signal).then(
-      ({ data, stub }) => setLoad({ kind: "ready", items: data.items, stub }),
+    listIncidents(
+      { status: ["awaiting_human_decision", "escalated"], sort: "first_event_at", limit: MAX_SHOWN },
+      controller.signal,
+    ).then(
+      ({ data, stub }) => setLoad({ kind: "ready", items: data.items, total: data.total, stub }),
       (error: unknown) => {
         if (controller.signal.aborted) return;
         const reason = error instanceof ApiError ? error.message : "Unexpected error.";
@@ -45,9 +50,7 @@ export function ReviewQueuePage() {
     return () => controller.abort();
   }, [attempt]);
 
-  const role = current.kind === "known" ? current.role : null;
-  const canDecide = role !== null && DECIDERS.includes(role);
-  const seesEscalated = role !== null && ESCALATION_VIEWERS.includes(role);
+  const canDecide = can(current, "incidents.decide");
 
   return (
     <section>
@@ -61,7 +64,7 @@ export function ReviewQueuePage() {
       )}
       {current.kind === "known" && !canDecide && (
         <p className="note" role="note">
-          Read-only: only a SOC Analyst can decide.
+          Read-only: only a Security Analyst can decide.
         </p>
       )}
 
@@ -76,39 +79,41 @@ export function ReviewQueuePage() {
           }}
         />
       )}
-      {load.kind === "ready" && <Queue items={load.items} seesEscalated={seesEscalated} roleKnown={role !== null} />}
+      {load.kind === "ready" && (
+        <>
+          {load.total > load.items.length && (
+            <p className="note" role="note">
+              Showing the {load.items.length} oldest of {load.total} waiting incidents.
+            </p>
+          )}
+          <Queue items={load.items} />
+        </>
+      )}
       <RecentDecisions />
     </section>
   );
 }
 
-function Queue({ items, seesEscalated, roleKnown }: { items: IncidentSummary[]; seesEscalated: boolean; roleKnown: boolean }) {
+function Queue({ items }: { items: IncidentSummary[] }) {
   const { groups, escalated, other } = reviewGroups(items);
   const waiting = groups.reduce((sum, group) => sum + group.items.length, 0);
 
   return (
     <>
-      {waiting === 0 && (!seesEscalated || escalated.length === 0) && (
+      {waiting === 0 && escalated.length === 0 && (
         <PageState kind="empty" message="Nothing waits for review." />
       )}
       {groups.map((group) => (
         <QueueGroup key={group.id} group={group} />
       ))}
-      {seesEscalated ? (
-        <QueueGroup
-          group={{
-            id: "escalated",
-            title: "Escalated",
-            note: "No scenario ran, or a simulated action failed. A SOC Analyst selects a scenario or marks it no response needed.",
-            items: escalated,
-          }}
-        />
-      ) : (
-        <p className="muted">
-          Escalated incidents are shown to the {rolesText(["soc_analyst", "soc_manager"])} only
-          {roleKnown ? "." : ". The API did not say who you are."}
-        </p>
-      )}
+      <QueueGroup
+        group={{
+          id: "escalated",
+          title: "Escalated",
+          note: "ICD did not act: the analysis failed, no scenario fits, the asset is critical, protected or unknown, or a simulated action failed. A Security Analyst selects a scenario or marks it no response needed.",
+          items: escalated,
+        }}
+      />
       {other > 0 && (
         <p className="muted">
           {other} more {other === 1 ? "incident awaits" : "incidents await"} a decision with a High risk at confidence 0.75 or

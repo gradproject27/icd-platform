@@ -1,12 +1,37 @@
 /* GENERATED from docs/api/schemas by scripts/gen-contract-types.mjs. Do not edit by hand. */
 
 export type {
+  AssetHistory,
+  AssetRevision,
+} from "./asset-history";
+export type {
+  ImportProblem,
+  ImportResult,
+} from "./asset-import-result";
+export type {
+  Asset,
+  AssetIdentifier,
+  AssetPage,
+} from "./asset-page";
+export type {
   AuditEventType,
+  AuditPage,
   AuditRecord,
+  AuditRecordItem,
   AuditResult,
-  AuditTrail,
   UserRole,
+} from "./audit-page";
+export type {
+  AuditTrail,
 } from "./audit-trail";
+export type {
+  AuditVerification,
+} from "./audit-verification";
+export type {
+  ConfidenceBasis,
+  ConfidenceEvidence,
+  RatedAsset,
+} from "./confidence-evidence";
 export type {
   ContainmentList,
   SimulatedContainment,
@@ -50,6 +75,11 @@ export type {
   LabelStatus,
   Provenance,
 } from "./event-page";
+export type {
+  HourCount,
+  IncidentCounts,
+  RiskLevelFilter,
+} from "./incident-counts";
 export type {
   EventRole,
   IncidentEventItem,
@@ -114,3 +144,7 @@ export type {
 export type {
   UploadAccepted,
 } from "./upload-accepted";
+export type {
+  UserAccount,
+  UserList,
+} from "./user-list";

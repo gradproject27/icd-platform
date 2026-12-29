@@ -1,0 +1,55 @@
+{
+  "$defs": {
+    "AssetRevision": {
+      "additionalProperties": false,
+      "properties": {
+        "asset": {
+          "additionalProperties": true,
+          "title": "Asset",
+          "type": "object"
+        },
+        "changed_at": {
+          "format": "date-time",
+          "title": "Changed At",
+          "type": "string"
+        },
+        "changed_by": {
+          "title": "Changed By",
+          "type": "string"
+        },
+        "source": {
+          "title": "Source",
+          "type": "string"
+        },
+        "version": {
+          "title": "Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "version",
+        "source",
+        "changed_by",
+        "changed_at",
+        "asset"
+      ],
+      "title": "AssetRevision",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "items": {
+      "items": {
+        "$ref": "#/$defs/AssetRevision"
+      },
+      "title": "Items",
+      "type": "array"
+    }
+  },
+  "required": [
+    "items"
+  ],
+  "title": "AssetHistory",
+  "type": "object"
+}

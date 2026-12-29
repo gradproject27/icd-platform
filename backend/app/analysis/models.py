@@ -46,3 +46,5 @@ class AnalysisReportRow(Base):
     raw_output: Mapped[str | None] = mapped_column(Text)
     # Each model call: problems found, seconds, tokens (service.Try.record); [] for the stub.
     tries: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)
+    # How the confidence was computed (migration 0011); null for reports stored before it.
+    confidence_basis: Mapped[dict[str, Any] | None] = mapped_column(JSONB)

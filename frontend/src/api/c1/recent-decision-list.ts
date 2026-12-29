@@ -1,12 +1,15 @@
 /* GENERATED from docs/api/schemas by scripts/gen-contract-types.mjs. Do not edit by hand. */
 
 /**
- * The four roles (D7.1).
+ * The five roles (P0-03). The first three stored values keep their older names, because
+ * audit records are never rewritten; security_engineer is only read from old records and
+ * cannot be given to an account any more.
  *
  * This interface was referenced by `RecentDecisionList`'s JSON-Schema
  * via the `definition` "UserRole".
  */
-export type UserRole = "soc_analyst" | "soc_manager" | "security_engineer" | "system_administrator";
+export type UserRole =
+  "soc_analyst" | "soc_manager" | "system_administrator" | "risk_owner" | "auditor" | "security_engineer";
 /**
  * Simulated response catalogue v0 (OD-20). Anything else is rejected (FR-44).
  *

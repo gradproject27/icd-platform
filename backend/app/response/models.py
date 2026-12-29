@@ -45,6 +45,8 @@ class IncidentLifecycleRow(Base):
     target_host: Mapped[str | None] = mapped_column(Text)
     target_source_ip: Mapped[str | None] = mapped_column(String(64))
     target_account: Mapped[str | None] = mapped_column(Text)
+    # AssetMatch of the target when it was analysed, plus seen_at, the time it was matched for.
+    target_asset: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     incident_type: Mapped[str | None] = mapped_column(Text)
     risk_level: Mapped[str | None] = mapped_column(String(16))
     confidence: Mapped[float | None] = mapped_column(Float)

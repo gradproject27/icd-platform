@@ -4,8 +4,7 @@ import type { AnalysisReport, FindingCategory, GroundingCounts, Incident } from 
 import { ApiError } from "../api/errors";
 import { getKeyFacts, getShownReport, requestAnalysis } from "../api/incidents";
 import { getJob } from "../api/jobs";
-import { ANALYSIS_RERUNNERS } from "../auth/roles";
-import { useCurrentUser } from "../auth/useCurrentUser";
+import { can, useCurrentUser } from "../auth/useCurrentUser";
 import { PageState } from "../components/PageState";
 import { formatLocalDateTime } from "../countdown/clock";
 import { IncidentWorkspace, WorkspaceContext } from "../incidents/IncidentWorkspace";
@@ -127,7 +126,7 @@ const JOB_POLL_MS = 1_000;
 
 /**
  * "Run analysis again" (C4-D3): only when the analysis failed or never ran, and only for the roles
- * in ANALYSIS_RERUNNERS. It queues C1's analysis job, follows the job once a second and reloads the
+ * that may run one. It queues C1's analysis job, follows the job once a second and reloads the
  * page when it ends. The server queues at most one analysis per incident.
  */
 function RunAgain({ incidentId, incident, onFinished }: { incidentId: string; incident: Incident; onFinished: () => void }) {
@@ -155,7 +154,7 @@ function RunAgain({ incidentId, incident, onFinished }: { incidentId: string; in
 
   const status = incident.analysis_status ?? "not_started";
   if (status !== "failed" && status !== "not_started") return null;
-  if (current.kind !== "known" || !ANALYSIS_RERUNNERS.includes(current.role)) return null;
+  if (!can(current, "analysis.run")) return null;
 
   if (jobId) {
     return (

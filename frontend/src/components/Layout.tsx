@@ -1,12 +1,16 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { NavLink, Outlet } from "react-router";
-import { useCurrentUser, type CurrentRole } from "../auth/useCurrentUser";
+import { useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { Link, NavLink, Outlet } from "react-router";
+import { logout } from "../api/session";
+import type { Permission } from "../auth/roles";
+import { can, SessionContext, useCurrentUser, type CurrentRole } from "../auth/useCurrentUser";
 import { PAGE_LABELS, ROLE_LABELS, SIMULATED_BANNER_TEXT } from "../labels";
 import { Breadcrumbs } from "../shell/Breadcrumbs";
 import { QuickJump } from "../shell/QuickJump";
 import { useSidebarCollapsed } from "../shell/useSidebarCollapsed";
 import { HealthIndicator } from "./HealthIndicator";
 import {
+  IconAssets,
+  IconAudit,
   IconCollapse,
   IconConfiguration,
   IconEntities,
@@ -22,7 +26,7 @@ import {
 import { NotificationCenter } from "./NotificationCenter";
 import { ThemeToggle } from "./ThemeToggle";
 
-type NavItem = { to: string; label: string; icon: ReactNode };
+type NavItem = { to: string; label: string; icon: ReactNode; needs: Permission };
 type NavGroup = { title: string; items: NavItem[] };
 
 // Sidebar groups (design spec section 3). Link names are the accessible names the tests use.
@@ -30,16 +34,29 @@ const NAV_GROUPS: NavGroup[] = [
   {
     title: "Monitor",
     items: [
-      { to: "/overview", label: PAGE_LABELS.overview, icon: <IconOverview /> },
-      { to: "/incidents", label: PAGE_LABELS.incidents, icon: <IconIncidents /> },
-      { to: "/review", label: PAGE_LABELS.review, icon: <IconReview /> },
+      { to: "/overview", label: PAGE_LABELS.overview, icon: <IconOverview />, needs: "incidents.read" },
+      { to: "/incidents", label: PAGE_LABELS.incidents, icon: <IconIncidents />, needs: "incidents.read" },
+      { to: "/review", label: PAGE_LABELS.review, icon: <IconReview />, needs: "incidents.read" },
     ],
   },
-  { title: "Investigate", items: [{ to: "/entities", label: PAGE_LABELS.entities, icon: <IconEntities /> }] },
-  { title: "Data", items: [{ to: "/upload", label: PAGE_LABELS.upload, icon: <IconUpload /> }] },
+  {
+    title: "Investigate",
+    items: [{ to: "/entities", label: PAGE_LABELS.entities, icon: <IconEntities />, needs: "incidents.read" }],
+  },
+  {
+    title: "Data",
+    items: [
+      { to: "/upload", label: PAGE_LABELS.upload, icon: <IconUpload />, needs: "uploads.create" },
+      { to: "/assets", label: PAGE_LABELS.assets, icon: <IconAssets />, needs: "assets.read" },
+    ],
+  },
   {
     title: "Admin",
-    items: [{ to: "/configuration", label: PAGE_LABELS.configuration, icon: <IconConfiguration /> }],
+    items: [
+      { to: "/configuration", label: PAGE_LABELS.configuration, icon: <IconConfiguration />, needs: "configuration.read" },
+      { to: "/audit-log", label: PAGE_LABELS.auditLog, icon: <IconAudit />, needs: "audit.read" },
+      { to: "/users", label: PAGE_LABELS.users, icon: <IconUser />, needs: "users.manage" },
+    ],
   },
 ];
 
@@ -55,6 +72,11 @@ function roleText(current: CurrentRole) {
  */
 export function Layout() {
   const current = useCurrentUser();
+  const session = useContext(SessionContext);
+  const groups = NAV_GROUPS.map((group) => ({
+    ...group,
+    items: group.items.filter((item) => can(current, item.needs)),
+  })).filter((group) => group.items.length > 0);
   const { collapsed, toggle: toggleCollapsed } = useSidebarCollapsed();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
@@ -109,14 +131,29 @@ export function Layout() {
           </span>
           <Breadcrumbs />
           <div className="topbar__tools">
-            <QuickJump />
+            {can(current, "incidents.read") && <QuickJump />}
             <ThemeToggle />
-            <NotificationCenter current={current} />
+            {can(current, "incidents.read") && <NotificationCenter current={current} />}
             <HealthIndicator />
-            <span className="topbar__role" title="Role reported by the API (GET /me)">
+            <span className="topbar__role" title={current.kind === "known" ? `Signed in as ${current.user}` : undefined}>
               <IconUser />
               {roleText(current)}
             </span>
+            {session && current.kind === "known" && (
+              <>
+                <Link to="/account">Password</Link>
+                <button
+                  type="button"
+                  onClick={() => {
+                    // The server ends the session; the page forgets it even when that call fails,
+                    // and then reads who is signed in again instead of guessing.
+                    logout().then(() => session.setUser(null), session.refresh);
+                  }}
+                >
+                  Sign out
+                </button>
+              </>
+            )}
           </div>
         </header>
       </div>
@@ -136,7 +173,7 @@ export function Layout() {
             Close menu
           </button>
           <nav aria-label="Main">
-            {NAV_GROUPS.map((group) => (
+            {groups.map((group) => (
               <div key={group.title} className="sidebar__group">
                 <p className="sidebar__group-title" aria-hidden="true">
                   {group.title}

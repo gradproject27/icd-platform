@@ -1,0 +1,12 @@
+{
+  "applied": false,
+  "created": 0,
+  "updated": 0,
+  "unchanged": 0,
+  "problems": [
+    {
+      "line": 3,
+      "message": "criticality_tier must be 1, 2, 3 or 4"
+    }
+  ]
+}

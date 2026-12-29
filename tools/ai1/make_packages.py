@@ -19,7 +19,13 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "backend"))
 
 from app.contracts import Event  # noqa: E402
-from app.correlation import correlate, load_config, score_incidents  # noqa: E402
+from app.correlation import (  # noqa: E402
+    correlate,
+    load_config,
+    load_risk_config,
+    score_incidents,
+)
+from app.correlation.levels import DEFAULT_RISK_CONFIG_PATH  # noqa: E402
 from app.evidence.builder import build_package  # noqa: E402
 
 EVENTS = ROOT / "fixtures" / "correlation" / "events.json"
@@ -107,7 +113,12 @@ def _text(package) -> str:
 def _incidents(events):
     config = load_config()
     incidents = score_incidents(
-        correlate(events, config, NOW).incidents, events, NOW, correlation=config
+        correlate(events, config, NOW).incidents,
+        events,
+        NOW,
+        # The recorded model answers were made from risk-v0 packages; the set stays as it was.
+        config=load_risk_config(DEFAULT_RISK_CONFIG_PATH.with_name("risk-v0.toml")),
+        correlation=config,
     )
     return {i.events[0].event_id: i for i in incidents}
 

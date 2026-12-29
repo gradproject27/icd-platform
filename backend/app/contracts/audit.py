@@ -35,6 +35,16 @@ class AuditEventType(StrEnum):
     ACCESS_REFUSED = "access.refused"
     INCIDENT_CREATED = "incident.created"
     INCIDENT_UPDATED = "incident.updated"
+    # contracts 1.5, additive (P0-03, P0-07, P0-08)
+    RESPONSE_SAFETY_ESCALATED = "response.safety_escalated"
+    ASSET_CREATED = "asset.created"
+    ASSET_UPDATED = "asset.updated"
+    ASSET_IMPORTED = "asset.imported"
+    USER_CREATED = "user.created"
+    USER_UPDATED = "user.updated"
+    DATASET_UPLOADED = "dataset.uploaded"
+    ANALYSIS_REQUESTED = "analysis.requested"
+    RAW_RECORD_VIEWED = "raw_record.viewed"
 
 
 SIMULATED_EVENT_TYPES = frozenset(
@@ -57,18 +67,25 @@ INCIDENT_SCOPED_EVENT_TYPES = frozenset(
         AuditEventType.ISOLATION_RELEASED,
         AuditEventType.INCIDENT_CREATED,
         AuditEventType.INCIDENT_UPDATED,
+        AuditEventType.RESPONSE_SAFETY_ESCALATED,
+        AuditEventType.ANALYSIS_REQUESTED,
+        AuditEventType.RAW_RECORD_VIEWED,
     }
 )
 NON_USER_ACTORS = frozenset({"system", "anonymous"})
 
 
 class UserRole(StrEnum):
-    """The four roles (D7.1)."""
+    """The five roles (P0-03). The first three stored values keep their older names, because
+    audit records are never rewritten; security_engineer is only read from old records and
+    cannot be given to an account any more."""
 
-    SOC_ANALYST = "soc_analyst"
-    SOC_MANAGER = "soc_manager"
-    SECURITY_ENGINEER = "security_engineer"
-    SYSTEM_ADMINISTRATOR = "system_administrator"
+    SOC_ANALYST = "soc_analyst"  # Security Analyst
+    SOC_MANAGER = "soc_manager"  # Security Manager
+    SYSTEM_ADMINISTRATOR = "system_administrator"  # Platform Administrator
+    RISK_OWNER = "risk_owner"  # contracts 1.5
+    AUDITOR = "auditor"  # contracts 1.5
+    SECURITY_ENGINEER = "security_engineer"  # retired
 
 
 class AuditResult(StrEnum):

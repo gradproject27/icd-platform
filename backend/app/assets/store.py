@@ -1,0 +1,480 @@
+"""Read and change the asset register (P0-07). Every change is a new version: the old one stays in
+asset_revisions, and the change is audited in the same transaction."""
+
+import csv
+import io
+from collections.abc import Iterable, Sequence
+from datetime import datetime
+
+from pydantic import ValidationError
+from sqlalchemy import Engine, delete, func, or_, select, update
+from sqlalchemy.orm import Session
+
+from app.assets.matching import AssetIndex
+from app.assets.models import AssetIdentifierRow, AssetRevisionRow, AssetRow
+from app.assets.schemas import (
+    Asset,
+    AssetCreate,
+    AssetIdentifier,
+    AssetInput,
+    AssetRevision,
+    ImportProblem,
+    ImportResult,
+    normalize_hostname,
+)
+from app.audit.log import append_audit, lock_audit
+from app.contracts import AuditEventType, UserRole
+
+MAX_IMPORT_ROWS = 5_000
+MAX_IMPORT_BYTES = 2 * 1024 * 1024
+FIELDS = (
+    "owner",
+    "business_function",
+    "criticality_tier",
+    "environment",
+    "protected",
+    "recovery_time_minutes",
+    "recovery_point_minutes",
+)
+CSV_COLUMNS = ("asset_id", *FIELDS, "hostnames", "fixed_ips", "dynamic_ips")
+OPTIONAL_COLUMNS = {
+    "protected",
+    "recovery_time_minutes",
+    "recovery_point_minutes",
+    "hostnames",
+    "fixed_ips",
+    "dynamic_ips",
+}
+
+
+class AssetNotFound(LookupError):
+    pass
+
+
+class AssetExists(ValueError):
+    pass
+
+
+class StaleVersion(ValueError):
+    """Someone else changed the asset since it was read."""
+
+
+class IdentifierTaken(ValueError):
+    """Another asset holds this host name or address at an overlapping time."""
+
+
+def _identifiers(session: Session, ids: Sequence[str]) -> dict[str, list[AssetIdentifier]]:
+    found: dict[str, list[AssetIdentifier]] = {i: [] for i in ids}
+    rows = session.scalars(
+        select(AssetIdentifierRow)
+        .where(AssetIdentifierRow.asset_id.in_(ids))
+        .order_by(AssetIdentifierRow.kind, AssetIdentifierRow.value, AssetIdentifierRow.valid_from)
+    )
+    for row in rows:
+        found[row.asset_id].append(
+            AssetIdentifier(
+                kind=row.kind,
+                value=row.value,
+                fixed=row.fixed,
+                valid_from=row.valid_from,
+                valid_to=row.valid_to,
+            )
+        )
+    return found
+
+
+def _assets(session: Session, rows: Sequence[AssetRow]) -> list[Asset]:
+    identifiers = _identifiers(session, [r.asset_id for r in rows])
+    return [
+        Asset(
+            asset_id=r.asset_id,
+            **{name: getattr(r, name) for name in FIELDS},
+            identifiers=identifiers[r.asset_id],
+            version=r.version,
+            created_at=r.created_at,
+            updated_at=r.updated_at,
+            updated_by=r.updated_by,
+        )
+        for r in rows
+    ]
+
+
+def get_asset(engine: Engine, asset_id: str) -> Asset:
+    with Session(engine) as session:
+        row = session.get(AssetRow, asset_id)
+        if row is None:
+            raise AssetNotFound(asset_id)
+        return _assets(session, [row])[0]
+
+
+def list_assets(
+    engine: Engine, *, search: str | None = None, tier: int | None = None, limit=100, offset=0
+) -> tuple[list[Asset], int]:
+    """One page of assets by ID, and how many match in all."""
+    query = select(AssetRow)
+    if tier is not None:
+        query = query.where(AssetRow.criticality_tier == tier)
+    if search:
+        like = "%" + search.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+        named = select(AssetIdentifierRow.asset_id).where(AssetIdentifierRow.value.ilike(like))
+        query = query.where(
+            or_(
+                AssetRow.asset_id.ilike(like),
+                AssetRow.owner.ilike(like),
+                AssetRow.business_function.ilike(like),
+                AssetRow.asset_id.in_(named),
+            )
+        )
+    with Session(engine) as session:
+        total = session.scalar(select(func.count()).select_from(query.subquery()))
+        rows = session.scalars(query.order_by(AssetRow.asset_id).limit(limit).offset(offset)).all()
+        return _assets(session, rows), total or 0
+
+
+_VALUES = 1_000
+
+
+def index_for(session: Session, names: Iterable[object | None]) -> AssetIndex:
+    """The part of the register that holds any of these host names or addresses."""
+    wanted = sorted({normalize_hostname(str(n)) for n in names if n is not None})
+    held: set[str] = set()
+    for start in range(0, len(wanted), _VALUES):
+        held.update(
+            session.scalars(
+                select(AssetIdentifierRow.asset_id).where(
+                    AssetIdentifierRow.value.in_(wanted[start : start + _VALUES])
+                )
+            )
+        )
+    if not held:
+        return AssetIndex()
+    rows = session.scalars(select(AssetRow).where(AssetRow.asset_id.in_(held))).all()
+    return AssetIndex.build(_assets(session, rows))
+
+
+def history(engine: Engine, asset_id: str) -> list[AssetRevision]:
+    with Session(engine) as session:
+        rows = session.scalars(
+            select(AssetRevisionRow)
+            .where(AssetRevisionRow.asset_id == asset_id)
+            .order_by(AssetRevisionRow.version)
+        ).all()
+    if not rows:
+        raise AssetNotFound(asset_id)
+    return [
+        AssetRevision(
+            version=r.version,
+            source=r.source,
+            changed_by=r.changed_by,
+            changed_at=r.changed_at,
+            asset=r.data,
+        )
+        for r in rows
+    ]
+
+
+def _settle(session: Session, asset_id: str, wanted: AssetIdentifier) -> AssetIdentifier:
+    """The identifier with its start settled, or IdentifierTaken when another asset holds it."""
+    others = session.scalars(
+        select(AssetIdentifierRow).where(
+            AssetIdentifierRow.asset_id != asset_id,
+            AssetIdentifierRow.kind == wanted.kind,
+            AssetIdentifierRow.value == wanted.value,
+        )
+    ).all()
+    start = wanted.valid_from
+    if start is None:
+        # The name moved here: it starts when the last holder's time ended.
+        start = max((o.valid_to for o in others if o.valid_to is not None), default=None)
+    for other in others:
+        before = other.valid_to is not None and start is not None and other.valid_to <= start
+        after = (
+            wanted.valid_to is not None
+            and other.valid_from is not None
+            and wanted.valid_to <= other.valid_from
+        )
+        if not before and not after:
+            raise IdentifierTaken(f"{wanted.value} belongs to {other.asset_id} at that time")
+    return wanted.model_copy(update={"valid_from": start})
+
+
+def _content(asset: AssetInput) -> dict:
+    data = asset.model_dump(mode="json", include={*FIELDS, "identifiers"})
+    data["identifiers"].sort(key=lambda i: (i["kind"], i["value"], i["valid_from"] or ""))
+    return data
+
+
+def _write(
+    session: Session,
+    asset_id: str,
+    wanted: AssetInput,
+    *,
+    now: datetime,
+    actor: str,
+    role: UserRole,
+    source: str,
+) -> Asset:
+    """Store a new or changed asset. The caller holds the audit lock, so writes never overlap."""
+    row = session.get(AssetRow, asset_id)
+    identifiers = [_settle(session, asset_id, i) for i in wanted.identifiers]
+    created = row is None
+    if row is None:
+        row = AssetRow(asset_id=asset_id, version=0, created_at=now)
+        session.add(row)
+    for name in FIELDS:
+        setattr(row, name, getattr(wanted, name))
+    row.version += 1
+    row.updated_at, row.updated_by = now, actor
+    session.flush()
+    session.execute(delete(AssetIdentifierRow).where(AssetIdentifierRow.asset_id == asset_id))
+    session.add_all(
+        AssetIdentifierRow(
+            asset_id=asset_id,
+            kind=i.kind,
+            value=i.value,
+            fixed=i.fixed,
+            valid_from=i.valid_from,
+            valid_to=i.valid_to,
+        )
+        for i in identifiers
+    )
+    session.flush()
+    [asset] = _assets(session, [row])
+    session.add(
+        AssetRevisionRow(
+            asset_id=asset_id,
+            version=row.version,
+            source=source,
+            changed_by=actor,
+            changed_at=now,
+            data=asset.model_dump(mode="json"),
+        )
+    )
+    append_audit(
+        session,
+        now,
+        AuditEventType.ASSET_CREATED if created else AuditEventType.ASSET_UPDATED,
+        {
+            "asset_id": asset_id,
+            "version": row.version,
+            "criticality_tier": row.criticality_tier,
+            "protected": row.protected,
+            "source": source,
+        },
+        actor=actor,
+        role=role,
+    )
+    return asset
+
+
+def create_asset(engine: Engine, wanted: AssetCreate, now: datetime, actor: str, role: UserRole):
+    with Session(engine) as session, session.begin():
+        lock_audit(session)
+        if session.get(AssetRow, wanted.asset_id) is not None:
+            raise AssetExists(f"asset {wanted.asset_id} already exists")
+        return _write(
+            session, wanted.asset_id, wanted, now=now, actor=actor, role=role, source="manual"
+        )
+
+
+def update_asset(
+    engine: Engine,
+    asset_id: str,
+    wanted: AssetInput,
+    version: int,
+    now: datetime,
+    actor: str,
+    role: UserRole,
+) -> Asset:
+    with Session(engine) as session, session.begin():
+        lock_audit(session)
+        row = session.get(AssetRow, asset_id)
+        if row is None:
+            raise AssetNotFound(asset_id)
+        if row.version != version:
+            raise StaleVersion(f"asset {asset_id} is at version {row.version}, not {version}")
+        return _write(session, asset_id, wanted, now=now, actor=actor, role=role, source="manual")
+
+
+# ---- CSV import ------------------------------------------------------------------------------
+
+
+def _split(cell: str) -> list[str]:
+    return [part.strip() for part in cell.split(";") if part.strip()]
+
+
+_YES, _NO = {"true", "yes", "1"}, {"false", "no", "0", ""}
+
+
+def _parse_row(row: dict[str, str | None]) -> AssetCreate:
+    cells = {name: (row.get(name) or "").strip() for name in CSV_COLUMNS}
+    flag = cells["protected"].lower()
+    if flag not in _YES | _NO:
+        raise ValueError(f"protected: {cells['protected']!r} is not yes or no")
+    return AssetCreate(
+        asset_id=cells["asset_id"],
+        owner=cells["owner"],
+        business_function=cells["business_function"],
+        criticality_tier=cells["criticality_tier"],
+        environment=cells["environment"].lower(),
+        protected=flag in _YES,
+        recovery_time_minutes=cells["recovery_time_minutes"] or None,
+        recovery_point_minutes=cells["recovery_point_minutes"] or None,
+        identifiers=[
+            *(AssetIdentifier(kind="hostname", value=v) for v in _split(cells["hostnames"])),
+            *(AssetIdentifier(kind="ip", value=v, fixed=True) for v in _split(cells["fixed_ips"])),
+            *(AssetIdentifier(kind="ip", value=v) for v in _split(cells["dynamic_ips"])),
+        ],
+    )
+
+
+def _describe(exc: ValueError) -> str:
+    if isinstance(exc, ValidationError):
+        first = exc.errors()[0]
+        where = ".".join(str(p) for p in first["loc"])
+        return f"{where}: {first['msg']}" if where else first["msg"]
+    return str(exc)
+
+
+def parse_csv(content: bytes) -> tuple[list[tuple[int, AssetCreate]], list[ImportProblem]]:
+    """(line, asset) of every good row and the problems of the bad ones. Cells are only data:
+    nothing is evaluated, and unknown columns are refused instead of being ignored."""
+    if len(content) > MAX_IMPORT_BYTES:
+        return [], [ImportProblem(line=1, message="the file is larger than 2 MB")]
+    try:
+        reader = csv.DictReader(io.StringIO(content.decode("utf-8-sig"), newline=""), strict=True)
+        names = [n.strip() for n in reader.fieldnames or []]
+        missing = [c for c in CSV_COLUMNS if c not in names and c not in OPTIONAL_COLUMNS]
+        unknown = [n for n in names if n not in CSV_COLUMNS]
+        if missing or unknown or len(set(names)) != len(names):
+            parts = [f"missing columns: {', '.join(missing)}"] if missing else []
+            parts += [f"unknown columns: {', '.join(unknown)}"] if unknown else []
+            return [], [
+                ImportProblem(line=1, message="; ".join(parts) or "a column is listed twice")
+            ]
+        reader.fieldnames = names
+        good, problems, seen = [], [], {}
+        for row in reader:
+            line = reader.line_num
+            if len(good) + len(problems) >= MAX_IMPORT_ROWS:
+                problems.append(ImportProblem(line=line, message=f"over {MAX_IMPORT_ROWS} rows"))
+                break
+            try:
+                if None in row or None in row.values():
+                    raise ValueError("wrong number of cells")
+                asset = _parse_row(row)
+                if asset.asset_id in seen:
+                    raise ValueError(f"{asset.asset_id} is already on line {seen[asset.asset_id]}")
+                seen[asset.asset_id] = line
+                good.append((line, asset))
+            except ValueError as exc:
+                problems.append(ImportProblem(line=line, message=_describe(exc)))
+    except UnicodeDecodeError:
+        return [], [ImportProblem(line=1, message="the file is not UTF-8 text")]
+    except csv.Error as exc:
+        return [], [ImportProblem(line=1, message=f"not a valid CSV file: {exc}")]
+    if not good and not problems:
+        problems.append(ImportProblem(line=1, message="the file has no assets"))
+    return good, problems
+
+
+def _keep_validity(asset: AssetCreate, current: Asset, now: datetime) -> AssetCreate:
+    """A CSV has no dates. A name the asset still has keeps its dates; one that is no longer listed
+    ends now; a new one starts now. So importing the same file twice changes nothing."""
+    listed = {(i.kind, i.value, i.fixed) for i in asset.identifiers}
+    kept, open_now = [], set()
+    for i in current.identifiers:
+        key = (i.kind, i.value, i.fixed)
+        if i.valid_to is None and key in listed:
+            open_now.add(key)
+            kept.append(i)
+        elif i.valid_to is None:
+            if i.valid_from is None or i.valid_from < now:
+                kept.append(i.model_copy(update={"valid_to": now}))
+        else:
+            kept.append(i)
+    new = [i for i in asset.identifiers if (i.kind, i.value, i.fixed) not in open_now]
+    return asset.model_copy(update={"identifiers": [*kept, *new]})
+
+
+def _current(session: Session, ids: list[str]) -> dict[str, Asset]:
+    rows = session.scalars(select(AssetRow).where(AssetRow.asset_id.in_(ids))).all()
+    return {a.asset_id: a for a in _assets(session, rows)}
+
+
+def _end_dropped(session: Session, asset_id: str, wanted: AssetInput, now: datetime) -> None:
+    for i in wanted.identifiers:
+        if i.valid_to == now:
+            session.execute(
+                update(AssetIdentifierRow)
+                .where(
+                    AssetIdentifierRow.asset_id == asset_id,
+                    AssetIdentifierRow.kind == i.kind,
+                    AssetIdentifierRow.value == i.value,
+                    AssetIdentifierRow.valid_to.is_(None),
+                )
+                .values(valid_to=now)
+            )
+
+
+class _Undo(Exception):
+    pass
+
+
+def import_csv(
+    engine: Engine,
+    content: bytes,
+    now: datetime,
+    actor: str,
+    role: UserRole,
+    *,
+    dry_run: bool = False,
+) -> ImportResult:
+    """Create and update assets from a CSV file, all or nothing. Assets not in the file stay."""
+    good, problems = parse_csv(content)
+    counts = {"created": 0, "updated": 0, "unchanged": 0}
+    if not problems:
+        try:
+            with Session(engine) as session, session.begin():
+                lock_audit(session)
+                current = _current(session, [asset.asset_id for _, asset in good])
+                wanted = {
+                    a.asset_id: _keep_validity(a, current[a.asset_id], now)
+                    if a.asset_id in current
+                    else a
+                    for _, a in good
+                }
+                # First end what the file takes away: an address may move between two of its rows.
+                for asset_id in current:
+                    _end_dropped(session, asset_id, wanted[asset_id], now)
+                for line, asset in good:
+                    known = asset.asset_id in current
+                    if known and _content(wanted[asset.asset_id]) == _content(
+                        current[asset.asset_id]
+                    ):
+                        counts["unchanged"] += 1
+                        continue
+                    try:
+                        _write(
+                            session, asset.asset_id, wanted[asset.asset_id], now=now, actor=actor,
+                            role=role, source="csv",
+                        )  # fmt: skip
+                    except IdentifierTaken as exc:
+                        problems.append(ImportProblem(line=line, message=str(exc)))
+                        continue
+                    counts["updated" if known else "created"] += 1
+                if dry_run or problems:
+                    raise _Undo
+                append_audit(
+                    session,
+                    now,
+                    AuditEventType.ASSET_IMPORTED,
+                    dict(counts),
+                    actor=actor,
+                    role=role,
+                )
+        except _Undo:
+            pass
+    if problems:
+        counts = dict.fromkeys(counts, 0)
+    return ImportResult(applied=not problems and not dry_run, problems=problems, **counts)

@@ -638,7 +638,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "GET /incidents: newest first event first.",
+  "description": "GET /incidents: one page. Newest first event first, unless `sort` says otherwise.",
   "properties": {
     "items": {
       "items": {
@@ -646,10 +646,29 @@
       },
       "title": "Items",
       "type": "array"
+    },
+    "limit": {
+      "minimum": 0,
+      "title": "Limit",
+      "type": "integer"
+    },
+    "offset": {
+      "minimum": 0,
+      "title": "Offset",
+      "type": "integer"
+    },
+    "total": {
+      "description": "Incidents that match the filters, on every page together.",
+      "minimum": 0,
+      "title": "Total",
+      "type": "integer"
     }
   },
   "required": [
-    "items"
+    "items",
+    "total",
+    "limit",
+    "offset"
   ],
   "title": "IncidentList",
   "type": "object"

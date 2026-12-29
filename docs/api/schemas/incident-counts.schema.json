@@ -1,0 +1,117 @@
+{
+  "$defs": {
+    "HourCount": {
+      "additionalProperties": false,
+      "properties": {
+        "count": {
+          "minimum": 0,
+          "title": "Count",
+          "type": "integer"
+        },
+        "hour": {
+          "description": "Start of the hour, UTC.",
+          "format": "date-time",
+          "title": "Hour",
+          "type": "string"
+        }
+      },
+      "required": [
+        "hour",
+        "count"
+      ],
+      "title": "HourCount",
+      "type": "object"
+    },
+    "IncidentStatus": {
+      "description": "Lifecycle state (FR-31, TD-11). new replaces the former name Detected.",
+      "enum": [
+        "new",
+        "under_analysis",
+        "awaiting_human_decision",
+        "response_in_progress",
+        "escalated",
+        "resolved",
+        "closed"
+      ],
+      "title": "IncidentStatus",
+      "type": "string"
+    },
+    "RiskLevelFilter": {
+      "enum": [
+        "high",
+        "medium",
+        "low",
+        "none"
+      ],
+      "title": "RiskLevelFilter",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "GET /incident-counts: totals over every stored incident, counted by the database.",
+  "properties": {
+    "by_hour": {
+      "description": "By first event; hours with none are left out.",
+      "items": {
+        "$ref": "#/$defs/HourCount"
+      },
+      "title": "By Hour",
+      "type": "array"
+    },
+    "by_risk_level": {
+      "additionalProperties": {
+        "minimum": 0,
+        "type": "integer"
+      },
+      "propertyNames": {
+        "$ref": "#/$defs/RiskLevelFilter"
+      },
+      "title": "By Risk Level",
+      "type": "object"
+    },
+    "by_status": {
+      "additionalProperties": {
+        "minimum": 0,
+        "type": "integer"
+      },
+      "propertyNames": {
+        "$ref": "#/$defs/IncidentStatus"
+      },
+      "title": "By Status",
+      "type": "object"
+    },
+    "correlation_config_versions": {
+      "additionalProperties": {
+        "minimum": 0,
+        "type": "integer"
+      },
+      "description": "Where it was recorded.",
+      "title": "Correlation Config Versions",
+      "type": "object"
+    },
+    "risk_config_versions": {
+      "additionalProperties": {
+        "minimum": 0,
+        "type": "integer"
+      },
+      "description": "Scored incidents only.",
+      "title": "Risk Config Versions",
+      "type": "object"
+    },
+    "total": {
+      "minimum": 0,
+      "title": "Total",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "total",
+    "by_status",
+    "by_risk_level",
+    "by_hour",
+    "risk_config_versions",
+    "correlation_config_versions"
+  ],
+  "title": "IncidentCounts",
+  "type": "object"
+}

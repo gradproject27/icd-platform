@@ -6,6 +6,7 @@ import type { IncidentSummary } from "../api/proposed";
 import { STUB_BANNER } from "../incidents/format";
 import { mockWebSocket } from "../test/fakeWebSocket";
 import { jsonResponse, mockFetch } from "../test/fetch";
+import { answerIncidents, pathOf } from "../test/incidentApi";
 import { LIVE_COUNTDOWNS, OverviewPage, RECENT_DECISION_HOURS } from "./OverviewPage";
 
 const items = stubData.items.map(({ incident, entities }) => ({ incident, entities })) as IncidentSummary[];
@@ -74,17 +75,14 @@ const NOTIFICATIONS = {
   ],
 };
 
-type Overrides = Partial<Record<"incidents" | "entities" | "decisions" | "notifications", () => Response>>;
+type Overrides = Partial<Record<"incidents" | "entities" | "decisions" | "notifications", () => Response | null>>;
 
 function serve(list: IncidentSummary[] = items, overrides: Overrides = {}, headers: Record<string, string> = {}) {
   const fetchMock = mockFetch();
   fetchMock.mockImplementation(async (url) => {
     const path = String(url);
-    if (path === "/api/incidents") {
-      return (
-        overrides.incidents?.() ??
-        new Response(JSON.stringify({ items: list }), { headers: { "Content-Type": "application/json", ...headers } })
-      );
+    if (pathOf(url) === "/api/incident-counts" || pathOf(url) === "/api/incidents") {
+      return overrides.incidents?.() ?? answerIncidents(url, list, headers)!;
     }
     if (path.startsWith("/api/entity-risk")) return overrides.entities?.() ?? jsonResponse(ENTITY_RISK);
     if (path.startsWith("/api/decisions/recent")) return overrides.decisions?.() ?? jsonResponse(RECENT);
@@ -255,7 +253,7 @@ describe("OverviewPage", () => {
       incidents: () =>
         fail
           ? jsonResponse({ error: { code: "internal_error", message: "Database down." } }, 500)
-          : jsonResponse({ items }),
+          : null,
     });
     render(
       <MemoryRouter>

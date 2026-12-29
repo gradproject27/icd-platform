@@ -79,6 +79,17 @@ interface Summary {
 }
 
 describe("stub server", () => {
+  it("filters, pages and counts like the API", async () => {
+    const { url } = await start();
+    const page = (await (await fetch(`${url}/incidents?risk_level=high&limit=2&offset=1`)).json()) as { items: Summary[]; total: number };
+    expect([page.items.length, page.total]).toEqual([2, 5]);
+    expect(await (await fetch(`${url}/incident-counts`)).json()).toMatchObject({
+      total: 13,
+      by_risk_level: { high: 5, medium: 4, low: 2, none: 2 },
+      by_status: { new: 2, awaiting_human_decision: 5, escalated: 1, closed: 1 },
+    });
+  });
+
   it("lists 13 stub incidents, newest first, with X-ICD-Stub: 1", async () => {
     const { url } = await start();
     const response = await fetch(`${url}/incidents`);

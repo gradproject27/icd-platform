@@ -50,7 +50,7 @@ describe("AuditTrailPage", () => {
     expect(body[0]!).toHaveTextContent("cause");
     expect(body[0]!).toHaveTextContent("incident created by correlation");
     expect(body[6]!).toHaveTextContent("Decision recorded");
-    expect(body[6]!).toHaveTextContent("analyst-dev (SOC Analyst)");
+    expect(body[6]!).toHaveTextContent("analyst-dev (Security Analyst)");
     expect(body[10]!).toHaveTextContent("Refused");
     expect(screen.getByText(`${trail.items.length} of ${trail.items.length} records`)).toBeInTheDocument();
   });
@@ -100,17 +100,17 @@ describe("AuditTrailPage", () => {
     expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
   });
 
-  it("shows the System Administrator the trail", async () => {
-    serve({ role: "system_administrator" });
+  it("shows the Auditor the trail", async () => {
+    serve({ role: "auditor" });
     show();
     expect(await rows()).toHaveLength(trail.items.length);
   });
 
-  it.each<UserRole>(["soc_manager", "security_engineer"])("does not show the %s the trail, and reads nothing", async (role) => {
+  it.each<UserRole>(["risk_owner", "system_administrator"])("does not show the %s the trail, and reads nothing", async (role) => {
     const fetchMock = serve({ role });
     show();
     expect(await screen.findByRole("note")).toHaveTextContent(
-      "Only the SOC Analyst and System Administrator can view audit records.",
+      "Only the Security Analyst, Security Manager and Auditor can view audit records.",
     );
     expect(fetchMock.mock.calls.map(([url]) => String(url))).not.toContain(`/api/incidents/${ID}/audit`);
   });

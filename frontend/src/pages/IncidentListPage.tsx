@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import type { IncidentStatus, RiskLevel } from "../api/contracts";
 import { ApiError } from "../api/errors";
@@ -6,6 +6,7 @@ import { listIncidents } from "../api/incidents";
 import type { IncidentSummary } from "../api/proposed";
 import { DataTable, type DataTableColumn } from "../components/DataTable";
 import { PageState } from "../components/PageState";
+import { Pager } from "../components/Pager";
 import { RelativeAbsoluteTime } from "../components/RelativeAbsoluteTime";
 import { RiskChip, SeverityChip } from "../components/RiskChip";
 import { StatusChip } from "../components/StatusChip";
@@ -13,13 +14,15 @@ import { formatLocalDateTime } from "../countdown/clock";
 import { entitiesText, STUB_BANNER } from "../incidents/format";
 import { ANALYSIS_STATUS_LABELS, INCIDENT_STATUS_LABELS, RISK_LEVEL_LABELS, SIMULATED_LABEL } from "../labels";
 
-// Incident list (wireframes.md 4.3). Sorting and filtering happen in the browser (decision D8);
-// the filters and the sort live in the URL query, so a refresh keeps them.
+// Incident list (wireframes.md 4.3). The server filters, sorts, counts and pages (P0-11, replacing
+// decision D8); all of it lives in the URL query, so a refresh or a shared link keeps it.
+
+const PAGE_SIZE = 50;
 
 type LoadState =
   | { kind: "loading" }
   | { kind: "error"; message: string }
-  | { kind: "ready"; items: IncidentSummary[]; stub: boolean };
+  | { kind: "ready"; items: IncidentSummary[]; total: number; stub: boolean };
 
 type SortKey = "time" | "risk";
 type SortDir = "asc" | "desc";
@@ -38,25 +41,6 @@ const isLevelFilter = (value: string | null): value is LevelFilter =>
   LEVEL_FILTERS.some((option) => option.value === value);
 const isStatus = (value: string | null): value is IncidentStatus => STATUSES.includes(value as IncidentStatus);
 
-function compare(a: IncidentSummary, b: IncidentSummary, key: SortKey, dir: SortDir): number {
-  const sign = dir === "asc" ? 1 : -1;
-  if (key === "risk") {
-    const scoreA = a.incident.risk?.score ?? null;
-    const scoreB = b.incident.risk?.score ?? null;
-    // Not scored goes last in both directions.
-    if (scoreA === null || scoreB === null) {
-      if (scoreA !== scoreB) return scoreA === null ? 1 : -1;
-    } else if (scoreA !== scoreB) {
-      return sign * (scoreA - scoreB);
-    }
-  } else {
-    const timeA = Date.parse(a.incident.first_event_at);
-    const timeB = Date.parse(b.incident.first_event_at);
-    if (timeA !== timeB) return sign * (timeA - timeB);
-  }
-  return a.incident.incident_id.localeCompare(b.incident.incident_id);
-}
-
 export function IncidentListPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -70,10 +54,24 @@ export function IncidentListPage() {
   const sortKey: SortKey = searchParams.get("sort") === "risk" ? "risk" : "time";
   const sortDir: SortDir = searchParams.get("dir") === "asc" ? "asc" : "desc";
 
+  const q = searchParams.get("q") ?? "";
+  const offset = Math.max(0, Number(searchParams.get("offset")) || 0);
+
   useEffect(() => {
     const controller = new AbortController();
-    listIncidents(controller.signal).then(
-      ({ data, stub }) => setLoad({ kind: "ready", items: data.items, stub }),
+    const field = sortKey === "risk" ? "risk_score" : "first_event_at";
+    listIncidents(
+      {
+        riskLevel: level,
+        status: status ? [status] : [],
+        q,
+        sort: sortDir === "desc" ? `-${field}` : field,
+        limit: PAGE_SIZE,
+        offset,
+      },
+      controller.signal,
+    ).then(
+      ({ data, stub }) => setLoad({ kind: "ready", items: data.items, total: data.total, stub }),
       (error: unknown) => {
         if (controller.signal.aborted) return;
         const reason = error instanceof ApiError ? error.message : "Unexpected error.";
@@ -81,23 +79,17 @@ export function IncidentListPage() {
       },
     );
     return () => controller.abort();
-  }, [attempt]);
+  }, [level, status, q, sortKey, sortDir, offset, attempt]);
 
-  const rows = useMemo(() => {
-    if (load.kind !== "ready") return [];
-    return load.items
-      .filter(({ incident }) => {
-        if (level === "none" && incident.risk) return false;
-        if (level !== null && level !== "none" && incident.risk?.level !== level) return false;
-        return status === null || (incident.status ?? "new") === status;
-      })
-      .sort((a, b) => compare(a, b, sortKey, sortDir));
-  }, [load, level, status, sortKey, sortDir]);
+  const filtered = level !== null || status !== null || q !== "";
+  const rows = load.kind === "ready" ? load.items : [];
 
+  /** Any change of filter or order starts at the first page again. */
   const setParam = (name: string, value: string | null) => {
     const next = new URLSearchParams(searchParams);
     if (value === null || value === "") next.delete(name);
     else next.set(name, value);
+    if (name !== "offset") next.delete("offset");
     setSearchParams(next, { replace: true });
   };
 
@@ -108,13 +100,13 @@ export function IncidentListPage() {
     else next.set("sort", key);
     if (dir === "desc") next.delete("dir");
     else next.set("dir", dir);
+    next.delete("offset");
     setSearchParams(next, { replace: true });
   };
 
   const clearFilters = () => {
     const next = new URLSearchParams(searchParams);
-    next.delete("level");
-    next.delete("state");
+    ["level", "state", "q", "offset"].forEach((name) => next.delete(name));
     setSearchParams(next, { replace: true });
   };
 
@@ -124,7 +116,7 @@ export function IncidentListPage() {
   return (
     <section>
       <h1>Incidents</h1>
-      <p>Correlated incidents, newest first.</p>
+      <p>Correlated incidents. Choose a column heading to change the order.</p>
 
       {load.kind === "ready" && load.stub && (
         <p className="stub-banner" role="note">
@@ -143,7 +135,7 @@ export function IncidentListPage() {
           }}
         />
       )}
-      {load.kind === "ready" && load.items.length === 0 && (
+      {load.kind === "ready" && load.total === 0 && !filtered && (
         <>
           <PageState kind="empty" message="No incidents yet. Upload a dataset to start." />
           <p>
@@ -152,9 +144,22 @@ export function IncidentListPage() {
         </>
       )}
 
-      {load.kind === "ready" && load.items.length > 0 && (
+      {load.kind === "ready" && (load.total > 0 || filtered) && (
         <>
           <div className="filters">
+            <form
+              role="search"
+              aria-label="Find incidents"
+              onSubmit={(event) => {
+                event.preventDefault();
+                setParam("q", String(new FormData(event.currentTarget).get("q") ?? "").trim());
+              }}
+            >
+              <label>
+                ID or type <input key={q} name="q" type="search" defaultValue={q} />
+              </label>{" "}
+              <button type="submit">Find</button>
+            </form>
             <label>
               Risk level{" "}
               <select value={level ?? ""} onChange={(event) => setParam("level", event.target.value)}>
@@ -258,6 +263,13 @@ export function IncidentListPage() {
               onRowActivate={({ incident }) => navigate(`/incidents/${encodeURIComponent(incident.incident_id)}`)}
             />
           )}
+          <Pager
+            total={load.total}
+            limit={PAGE_SIZE}
+            offset={offset}
+            what="incidents"
+            onOffset={(value) => setParam("offset", value ? String(value) : null)}
+          />
         </>
       )}
     </section>

@@ -1,0 +1,49 @@
+{
+  "additionalProperties": false,
+  "description": "`intact` covers the records inside the chain. Records cut off at the end need a checkpoint\nkept outside this system (python -m app.audit verify --checkpoint).",
+  "properties": {
+    "backfilled": {
+      "title": "Backfilled",
+      "type": "integer"
+    },
+    "checked": {
+      "title": "Checked",
+      "type": "integer"
+    },
+    "head_hash": {
+      "title": "Head Hash",
+      "type": "string"
+    },
+    "head_position": {
+      "title": "Head Position",
+      "type": "integer"
+    },
+    "intact": {
+      "title": "Intact",
+      "type": "boolean"
+    },
+    "problems": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Problems",
+      "type": "array"
+    },
+    "verified_at": {
+      "format": "date-time",
+      "title": "Verified At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "intact",
+    "checked",
+    "backfilled",
+    "head_position",
+    "head_hash",
+    "problems",
+    "verified_at"
+  ],
+  "title": "AuditVerification",
+  "type": "object"
+}

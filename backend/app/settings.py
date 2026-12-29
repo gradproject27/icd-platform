@@ -15,6 +15,9 @@ class Settings:
     worker_poll_seconds: float
     heartbeat_seconds: float
     lease_seconds: float
+    retry_base_seconds: float = 5
+    retry_max_seconds: float = 300
+    job_max_runtime_seconds: float = 14400
 
 
 def _number(name: str, default: float) -> float:
@@ -35,4 +38,8 @@ def get_settings() -> Settings:
         worker_poll_seconds=_number("WORKER_POLL_SECONDS", 1),
         heartbeat_seconds=_number("WORKER_HEARTBEAT_SECONDS", 5),
         lease_seconds=_number("WORKER_LEASE_SECONDS", 60),
+        retry_base_seconds=_number("JOB_RETRY_BASE_SECONDS", 5),
+        retry_max_seconds=_number("JOB_RETRY_MAX_SECONDS", 300),
+        # Above the longest backend timeout (ICD_HPC_TIMEOUT_SECONDS, 7200 by default).
+        job_max_runtime_seconds=_number("JOB_MAX_RUNTIME_SECONDS", 14400),
     )

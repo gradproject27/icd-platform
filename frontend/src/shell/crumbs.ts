@@ -10,6 +10,10 @@ const TOP_PAGES: Record<string, string> = {
   entities: PAGE_LABELS.entities,
   upload: PAGE_LABELS.upload,
   configuration: PAGE_LABELS.configuration,
+  assets: PAGE_LABELS.assets,
+  "audit-log": PAGE_LABELS.auditLog,
+  users: PAGE_LABELS.users,
+  account: PAGE_LABELS.account,
 };
 
 const decode = (segment: string) => {

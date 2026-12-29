@@ -13,11 +13,19 @@ from sqlalchemy import Engine, delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from app.assets.matching import AssetIndex
+from app.assets.store import index_for
 from app.contracts import Event, Incident, LabelStatus
 from app.correlation.config import CorrelationConfig, load_config
 from app.correlation.engine import correlate
 from app.correlation.keys import key_values, key_values_of
-from app.correlation.risk import EventConfidences, RiskConfig, score_incidents
+from app.correlation.risk import (
+    EventConfidences,
+    RiskConfig,
+    asset_of,
+    matched_assets,
+    score_incidents,
+)
 from app.incidents.models import IncidentEventRow, IncidentRow, RiskAssessmentRow
 from app.jobs.errors import JobLost
 from app.jobs.queue import holds
@@ -55,11 +63,13 @@ def store_incidents(
     incidents: Sequence[Incident],
     config_version: str,
     owner: tuple[str, str] | None = None,
+    assets: dict[str, list[dict]] | None = None,
 ) -> int:
     """Store C3's incidents for one upload in one transaction. Returns how many were stored.
 
     Raises IncidentConflict if an incident ID is stored for another upload, and MissingEvents
     if an incident links an event that is not stored for this upload. Nothing is written then.
+    `assets` holds, by incident ID, the register entries its score is about.
     `owner` is (job_id, worker_id) when a job stores them: the write happens only while that
     worker still holds the job, otherwise JobLost.
     """
@@ -123,11 +133,13 @@ def store_incidents(
                 for link in incident.events
             ],
         )
-        _record_assessments(session, upload_id, incidents)
+        _record_assessments(session, upload_id, incidents, assets or {})
     return len(incidents)
 
 
-def _record_assessments(session: Session, upload_id: str, incidents: Sequence[Incident]) -> None:
+def _record_assessments(
+    session: Session, upload_id: str, incidents: Sequence[Incident], assets: dict[str, list[dict]]
+) -> None:
     """One append-only risk_assessments row per scored incident (design 9A.3).
 
     A risk-v0 score (phase null) is recorded as phase initial: it is the score the incident was
@@ -142,6 +154,7 @@ def _record_assessments(session: Session, upload_id: str, incidents: Sequence[In
             "config_version": incident.risk.config_version,
             "computed_at": incident.risk.computed_at,
             "data": incident.risk.model_dump(mode="json"),
+            "assets": assets.get(incident.incident_id),
         }
         for incident in incidents
         if incident.risk is not None
@@ -154,11 +167,16 @@ def load_assessments(engine: Engine, incident_id: str) -> list[dict]:
     """Every recorded score of one incident, oldest first (the audit of design 9A.3)."""
     with Session(engine) as session:
         rows = session.execute(
-            select(RiskAssessmentRow.phase, RiskAssessmentRow.recorded_at, RiskAssessmentRow.data)
+            select(
+                RiskAssessmentRow.phase,
+                RiskAssessmentRow.recorded_at,
+                RiskAssessmentRow.data,
+                RiskAssessmentRow.assets,
+            )
             .where(RiskAssessmentRow.incident_id == incident_id)
             .order_by(RiskAssessmentRow.assessment_id)
         ).all()
-    return [{"phase": p, "recorded_at": r, "risk": d} for p, r, d in rows]
+    return [{"phase": p, "recorded_at": r, "risk": d, "assets": a} for p, r, d, a in rows]
 
 
 def load_incident(engine: Engine, incident_id: str) -> Incident | None:
@@ -226,6 +244,20 @@ def _events_that_can_matter(
     return flagged + context, reference
 
 
+def _register(session: Session, events: Sequence[Event]) -> AssetIndex:
+    """The register entries that a score of these events can need."""
+    return index_for(
+        session, {asset_of(e) for e in events if e.label.status == LabelStatus.FLAGGED}
+    )
+
+
+def _snapshots(
+    incidents: Sequence[Incident], events: Sequence[Event], register: AssetIndex
+) -> dict[str, list[dict]]:
+    by_id = {e.event_id: e for e in events}
+    return {i.incident_id: matched_assets(i, by_id, register) for i in incidents}
+
+
 def correlate_upload(
     engine: Engine,
     upload_id: str,
@@ -244,6 +276,7 @@ def correlate_upload(
     config = config or load_config()
     with Session(engine) as session:
         events, reference = _events_that_can_matter(session, upload_id, config)
+        register = _register(session, events)
     result = correlate(events, config, now, scope=upload_id)
     incidents = list(
         score_incidents(
@@ -254,9 +287,11 @@ def correlate_upload(
             config,
             reference=reference,
             confidences=confidences,
-        )  # fmt: skip
+            register=register,
+        )
     )
-    store_incidents(engine, upload_id, incidents, result.config_version, owner)
+    snapshots = _snapshots(incidents, events, register)
+    store_incidents(engine, upload_id, incidents, result.config_version, owner, snapshots)
     return incidents
 
 
@@ -285,16 +320,25 @@ def rescore_upload(
         if not rows:
             return []
         events, reference = _events_that_can_matter(session, upload_id, config)
+        register = _register(session, events)
     incidents = [Incident.model_validate(data) for data, _ in rows]
     scored = list(
         score_incidents(
-            incidents, events, now, risk, config, reference=reference, confidences=confidences
+            incidents,
+            events,
+            now,
+            risk,
+            config,
+            reference=reference,
+            confidences=confidences,
+            register=register,
         )
     )
     # The grouping is unchanged, so each incident keeps the correlation version it was built with.
+    snapshots = _snapshots(scored, events, register)
     by_version: dict[str, list[Incident]] = {}
     for incident, (_, version) in zip(scored, rows, strict=True):
         by_version.setdefault(version, []).append(incident)
     for version, batch in by_version.items():
-        store_incidents(engine, upload_id, batch, version, owner)
+        store_incidents(engine, upload_id, batch, version, owner, snapshots)
     return scored

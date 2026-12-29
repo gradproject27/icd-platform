@@ -1,7 +1,7 @@
 # C5 response engine configuration (Week 2). Read by config.py with tomllib.
 # Source: docs/response-workflow-spec.md (merged T1-13) and the decision register.
 # Any change to a value here must change config_version.
-config_version = "response-v1"  # v1: UNSW-NB15 testbed networks (decision C5-D2, 24 Nov)
+config_version = "response-v2"  # v2: safety gate (P0-08); v1: UNSW-NB15 testbed networks
 
 [freeze]
 confidence_threshold = 0.75  # OD-16: High confidence means 0.75 or more
@@ -17,6 +17,19 @@ internal = [
   # internal: 149.171.126.0/24 = victim servers, 59.166.0.0/24 = normal clients.
   # 175.45.176.0/24 (the attackers) stays EXTERNAL, so the attacker is the source IP to block.
   "149.171.126.0/24", "59.166.0.0/24",
+]
+
+[safety]
+# What the system may do without a person (P0-08, safety.py). Everything is simulated.
+# Tiers of registered assets (asset register) an automatic step may touch. Tiers 1 and 2 are
+# refused by the loader. An asset that is protected, unknown or uncertain is never touched: the
+# window opens without isolation, and when it expires the incident escalates to a person.
+automatic_tiers = [3, 4]
+# Never touched automatically, registered or not: this host, link-local, multicast, broadcast.
+# Add the networks of gateways, DNS, domain controllers and management interfaces here.
+protected_networks = [
+  "127.0.0.0/8", "169.254.0.0/16", "224.0.0.0/4", "255.255.255.255/32",
+  "::1/128", "fe80::/10", "ff00::/8",
 ]
 
 # Simulated response catalogue v0 (OD-20; formal approval at W7). Every scenario is a

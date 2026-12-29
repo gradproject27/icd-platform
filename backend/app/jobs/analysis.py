@@ -9,12 +9,17 @@ Queued at the end of every ingest job, one job per stored incident, highest risk
    (or the report cache answers), the answer is checked, and the report and the incident's
    analysis fields are stored;
 3. hands the updated incident to the response engine (`record_analysis`): a failed analysis is
-   T05 and never freezes; a valid report is T03 (freeze, response window) or T04 (F5).
+   T05, which escalates the incident to a person and never freezes; a valid report is T03
+   (freeze, response window) or T04 (F5).
 
 Failures (F6). A model that did not answer (check X1) is not a result: the job is queued again
 while attempts are left and fails with an hpc_* code after that; only then is the analysis
 recorded as failed with the response engine. A report that fails the checks IS a result: the
 job is done with analysis.report_valid = false.
+
+A job can also end without reaching step 3: its worker died on the last attempt, or the code
+crashed. `escalate_unfinished` finds those incidents and escalates them, so no incident waits for
+an analysis that will never come (P0-02).
 
 The model backend comes from the environment (ICD_ANALYSIS_BACKEND: stub, openai_http,
 hpc_batch; F3, F4). Backfill for incidents stored before this job existed:
@@ -28,12 +33,13 @@ from collections.abc import Callable
 from datetime import datetime, timedelta
 from typing import Any
 
-from sqlalchemy import Engine, select
-from sqlalchemy.orm import Session
+from sqlalchemy import Engine, or_, select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import Session, aliased
 
 from app.analysis.backends import Generator, generator_from_env
 from app.analysis.service import MAX_TRIES, AnalysisAttempt
-from app.analysis.store import analyze_incident
+from app.analysis.store import analyze_incident, mark_analysis_failed
 from app.api.schemas import AnalysisOutcome, ErrorCode, JobKind, JobStage, JobState
 from app.contracts import IncidentStatus
 from app.evidence.store import IncidentNotStored, load_incident_events
@@ -42,7 +48,9 @@ from app.jobs.errors import JobFailure, JobLost, JobRetry
 from app.jobs.queue import new_job, set_progress, utcnow
 from app.models import JobRow
 from app.response.clock import DatabaseClock
-from app.response.engine import ResponseEngine
+from app.response.engine import AnalysisFailure, ResponseEngine
+from app.response.lifecycle import TransitionRefused
+from app.response.models import IncidentLifecycleRow
 from app.settings import Settings
 
 log = logging.getLogger("icd.analysis_job")
@@ -185,7 +193,12 @@ def outcome(attempt: AnalysisAttempt) -> AnalysisOutcome:
     )
 
 
-def _record(response: ResponseEngine, engine: Engine, incident_id: str) -> None:
+def _record(
+    response: ResponseEngine,
+    engine: Engine,
+    incident_id: str,
+    failure: AnalysisFailure | None = None,
+) -> None:
     """Hand the stored result to the response engine, if the lifecycle is waiting for one."""
     status = response.status_of(incident_id)
     if status != IncidentStatus.UNDER_ANALYSIS:
@@ -195,7 +208,7 @@ def _record(response: ResponseEngine, engine: Engine, incident_id: str) -> None:
                  status.value if status else None)  # fmt: skip
         return
     incident, events = load_incident_events(engine, incident_id)
-    result = response.record_analysis(incident, events)
+    result = response.record_analysis(incident, events, failure)
     log.info("incident %s analysed: %s, froze=%s", incident_id, result.status.value,
              result.froze)  # fmt: skip
 
@@ -248,11 +261,85 @@ def run_analysis_job(
         code, message = failure
         if job.attempts < job.max_attempts:
             raise JobRetry(message)
-        _record(response, engine, incident_id)  # T05: the analysis failed for good
+        # T05: the analysis failed for good
+        _record(response, engine, incident_id, AnalysisFailure(code.value, None, job.attempts))
         raise JobFailure(code, message)
 
-    _record(response, engine, incident_id)
+    checks = ",".join(sorted({p.check for p in attempt.result.problems()})) or None
+    failure_reason = AnalysisFailure("report_rejected", checks, job.attempts)
+    _record(response, engine, incident_id, failure_reason)
     return {"analysis": outcome(attempt).model_dump(mode="json")}
+
+
+def _unfinished(engine: Engine) -> list[tuple[str, str | None, int]]:
+    """(incident_id, error_code, attempts) of stored incidents still waiting for an analysis
+    whose last analysis job failed, with no other analysis job queued or running."""
+    incident_of = JobRow.payload["incident_id"].astext
+    other = aliased(JobRow)
+    open_job = (
+        select(other.job_id)
+        .where(
+            other.kind == JobKind.ANALYSIS.value,
+            other.state.in_([JobState.QUEUED.value, JobState.RUNNING.value]),
+            other.payload["incident_id"].astext == incident_of,
+        )
+        .exists()
+    )
+    waiting = or_(
+        IncidentLifecycleRow.status.is_(None),
+        IncidentLifecycleRow.status.in_(
+            [IncidentStatus.NEW.value, IncidentStatus.UNDER_ANALYSIS.value]
+        ),
+    )
+    with Session(engine) as session:
+        rows = session.execute(
+            select(incident_of, JobRow.error_code, JobRow.attempts)
+            .join(IncidentRow, IncidentRow.incident_id == incident_of)
+            .outerjoin(
+                IncidentLifecycleRow, IncidentLifecycleRow.incident_id == IncidentRow.incident_id
+            )
+            .where(
+                JobRow.kind == JobKind.ANALYSIS.value,
+                JobRow.state == JobState.FAILED.value,
+                waiting,
+                ~open_job,
+            )
+            .distinct(incident_of)
+            .order_by(incident_of, JobRow.created_at.desc())
+        ).all()
+    return [(i, code, attempts) for i, code, attempts in rows]
+
+
+def escalate_unfinished(
+    engine: Engine,
+    clock: Callable[[], datetime] = utcnow,
+    engine_factory: EngineFactory = _response_engine,
+) -> list[str]:
+    """Hand every incident whose analysis job ended without a result to a person (T05).
+
+    Safe to run at any time and from two workers at once: the lifecycle row is locked and only
+    an incident still under analysis moves. Returns the incidents that were escalated."""
+    done = []
+    for incident_id, code, attempts in _unfinished(engine):
+        response = engine_factory(engine)
+        try:
+            incident = mark_analysis_failed(engine, incident_id, clock())
+            if response.status_of(incident_id) is None:
+                response.register(incident)
+            if response.status_of(incident_id) == IncidentStatus.NEW:
+                response.start_analysis(incident_id)
+            _record(
+                response,
+                engine,
+                incident_id,
+                AnalysisFailure(code or ErrorCode.INTERNAL_ERROR.value, None, attempts),
+            )
+        except (IncidentNotStored, TransitionRefused, IntegrityError):
+            # Another worker got there first, or the upload was replaced meanwhile.
+            log.info("incident %s no longer waits for its failed analysis", incident_id)
+            continue
+        done.append(incident_id)
+    return done
 
 
 def main(argv: list[str] | None = None) -> int:

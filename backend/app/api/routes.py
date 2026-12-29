@@ -30,7 +30,9 @@ from app.api.schemas import (
     Upload,
     UploadAccepted,
 )
-from app.contracts import Event, LabelStatus
+from app.audit.log import append_audit
+from app.auth.access import CurrentIdentity
+from app.contracts import AuditEventType, Event, LabelStatus
 from app.correlation.tactics import load_tactics_config
 from app.db import get_engine
 from app.ingest.ecs_export import to_ecs
@@ -75,6 +77,7 @@ def list_datasets() -> DatasetList:
 async def create_upload(
     response: Response,
     file: Annotated[UploadFile, File(description="The log or dataset file.")],
+    who: CurrentIdentity,
     dataset_id: Annotated[str, Form(description="One of the dataset IDs from GET /datasets.")],
 ) -> UploadAccepted:
     settings = get_settings()
@@ -129,6 +132,14 @@ async def create_upload(
             session.add(upload)
             session.flush()
             session.add(job)
+            append_audit(
+                session,
+                now,
+                AuditEventType.DATASET_UPLOADED,
+                {"upload_id": upload_id, "dataset_id": dataset.value, "sha256": sha256},
+                actor=who.user,
+                role=who.role,
+            )
 
     try:
         await run_in_threadpool(store)

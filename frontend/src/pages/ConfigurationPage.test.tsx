@@ -3,19 +3,22 @@ import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 import list from "../../../docs/api/examples/incident-list.json";
 import type { UserRole } from "../api/contracts";
+import type { IncidentSummary } from "../api/proposed";
 import { jsonResponse, mockFetch } from "../test/fetch";
+import { countIncidents } from "../../dev/incident-query.mjs";
+import { answerIncidents } from "../test/incidentApi";
 import { ConfigurationPage } from "./ConfigurationPage";
 
 // Test data: C1's incident list example (a real run on C3's fixture).
 
-function serve({ role = "security_engineer", incidents }: { role?: UserRole | null; incidents?: Response } = {}) {
+function serve({ role = "system_administrator", incidents }: { role?: UserRole | null; incidents?: Response } = {}) {
   const fetchMock = mockFetch();
   fetchMock.mockImplementation(async (url) => {
     const path = String(url);
     if (path === "/api/me") {
       return role ? jsonResponse({ user: "dev", role }) : jsonResponse({ error: { code: "not_authenticated", message: "No user." } }, 401);
     }
-    if (path === "/api/incidents") return incidents ?? jsonResponse(list);
+    if (path === "/api/incident-counts") return incidents ?? answerIncidents(url, list.items as IncidentSummary[])!;
     return jsonResponse({ error: { code: "not_found", message: "Not in this test." } }, 404);
   });
   return fetchMock;
@@ -64,7 +67,7 @@ describe("ConfigurationPage", () => {
   });
 
   it("shows the empty state with no incidents", async () => {
-    serve({ incidents: jsonResponse({ items: [] }) });
+    serve({ incidents: jsonResponse(countIncidents([])) });
     show();
     expect(await screen.findByText("No incidents yet, so no configuration version is in use.")).toBeInTheDocument();
   });
@@ -76,13 +79,10 @@ describe("ConfigurationPage", () => {
     expect(screen.getByRole("button", { name: "Retry" })).toBeInTheDocument();
   });
 
-  it.each<UserRole>(["soc_analyst", "soc_manager"])("is not shown to the %s, and reads nothing", async (role) => {
-    const fetchMock = serve({ role });
+  it.each<UserRole>(["soc_analyst", "auditor", "risk_owner"])("is shown to the %s", async (role) => {
+    serve({ role });
     show();
-    expect(await screen.findByRole("note")).toHaveTextContent(
-      "Only the Security Engineer and System Administrator can view the configuration.",
-    );
-    expect(fetchMock.mock.calls.map(([url]) => String(url))).not.toContain("/api/incidents");
+    expect(await screen.findByRole("table", { name: "Risk configuration (C3, risk.toml)" })).toBeInTheDocument();
   });
 
   it("is not shown when the API does not say who the user is", async () => {

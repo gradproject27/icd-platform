@@ -252,5 +252,8 @@
       },
       "recommended_scenario_id": "S2"
     }
-  ]
+  ],
+  "total": 2,
+  "limit": 1000,
+  "offset": 0
 }

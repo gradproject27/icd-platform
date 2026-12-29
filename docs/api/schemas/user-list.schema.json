@@ -1,0 +1,77 @@
+{
+  "$defs": {
+    "UserAccount": {
+      "additionalProperties": false,
+      "properties": {
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "disabled": {
+          "title": "Disabled",
+          "type": "boolean"
+        },
+        "locked": {
+          "title": "Locked",
+          "type": "boolean"
+        },
+        "must_change_password": {
+          "title": "Must Change Password",
+          "type": "boolean"
+        },
+        "role": {
+          "$ref": "#/$defs/UserRole"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        },
+        "username": {
+          "title": "Username",
+          "type": "string"
+        }
+      },
+      "required": [
+        "username",
+        "role",
+        "disabled",
+        "must_change_password",
+        "locked",
+        "created_at",
+        "updated_at"
+      ],
+      "title": "UserAccount",
+      "type": "object"
+    },
+    "UserRole": {
+      "description": "The five roles (P0-03). The first three stored values keep their older names, because\naudit records are never rewritten; security_engineer is only read from old records and\ncannot be given to an account any more.",
+      "enum": [
+        "soc_analyst",
+        "soc_manager",
+        "system_administrator",
+        "risk_owner",
+        "auditor",
+        "security_engineer"
+      ],
+      "title": "UserRole",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "items": {
+      "items": {
+        "$ref": "#/$defs/UserAccount"
+      },
+      "title": "Items",
+      "type": "array"
+    }
+  },
+  "required": [
+    "items"
+  ],
+  "title": "UserList",
+  "type": "object"
+}

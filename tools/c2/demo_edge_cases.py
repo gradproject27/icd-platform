@@ -15,6 +15,7 @@ Checks, in order (standard library only; prints counts, levels and reason codes,
 import argparse
 import hashlib
 import json
+import os
 import time
 import urllib.error
 import urllib.request
@@ -37,6 +38,8 @@ def call(method: str, url: str, body: bytes | None = None, content_type: str | N
     request = urllib.request.Request(url, data=body, method=method)
     if content_type:
         request.add_header("Content-Type", content_type)
+    if os.environ.get("ICD_COOKIE"):  # from tools/c1/login.py
+        request.add_header("Cookie", os.environ["ICD_COOKIE"])
     try:
         with urllib.request.urlopen(request, timeout=60) as response:
             return response.status, json.loads(response.read() or b"null")

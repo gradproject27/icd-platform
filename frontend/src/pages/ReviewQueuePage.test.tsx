@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import stubData from "../../dev/stub-data/incidents.json";
 import type { UserRole } from "../api/contracts";
 import { jsonResponse, mockFetch } from "../test/fetch";
+import { pathOf } from "../test/incidentApi";
 import { ReviewQueuePage } from "./ReviewQueuePage";
 
 // Test data: the committed stub incidents. Awaiting a decision: inc-stub-03 and inc-stub-12 are
@@ -17,7 +18,7 @@ function serve({ list, role }: { list?: Response; role?: UserRole | null } = {})
   const fetchMock = mockFetch();
   fetchMock.mockImplementation(async (url) => {
     const path = String(url);
-    if (path === "/api/incidents") return list ?? jsonResponse(LIST);
+    if (pathOf(url) === "/api/incidents") return list ?? jsonResponse(LIST);
     if (path === "/api/me") return role ? jsonResponse({ user: "dev", role }) : jsonResponse(NOT_SIGNED_IN, 401);
     return jsonResponse({ error: { code: "not_found", message: "Not in this test." } }, 404);
   });
@@ -59,27 +60,19 @@ describe("ReviewQueuePage", () => {
     expect(screen.queryByText(/Read-only/)).not.toBeInTheDocument();
   });
 
-  it.each<UserRole>(["soc_analyst", "soc_manager"])("shows the Escalated group to the %s", async (role) => {
-    serve({ role });
+  it.each<UserRole>(["soc_analyst", "soc_manager", "auditor"])("shows the Escalated group to the %s", async (role) => {
+    const fetchMock = serve({ role });
     show();
     expect(ids(await screen.findByRole("region", { name: /Escalated \(1\)/ }))).toEqual(["inc-stub-10"]);
+    expect(fetchMock.mock.calls.map(([url]) => String(url))).toContain(
+      "/api/incidents?limit=500&offset=0&status=awaiting_human_decision&status=escalated&sort=first_event_at",
+    );
   });
-
-  it.each<UserRole | null>(["security_engineer", "system_administrator", null])(
-    "hides the Escalated group from %s",
-    async (role) => {
-      serve({ role });
-      show();
-      await screen.findByRole("heading", { name: /Medium risk/ });
-      expect(screen.queryByRole("region", { name: /Escalated/ })).not.toBeInTheDocument();
-      expect(screen.getByText(/Escalated incidents are shown to the SOC Analyst and SOC Manager only/)).toBeInTheDocument();
-    },
-  );
 
   it("says the queue is read-only for a role that cannot decide", async () => {
     serve({ role: "soc_manager" });
     show();
-    expect(await screen.findByText("Read-only: only a SOC Analyst can decide.")).toBeInTheDocument();
+    expect(await screen.findByText("Read-only: only a Security Analyst can decide.")).toBeInTheDocument();
   });
 
   it("shows the empty state when nothing waits", async () => {

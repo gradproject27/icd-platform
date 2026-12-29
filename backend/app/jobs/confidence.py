@@ -22,13 +22,14 @@ from collections.abc import Callable
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import Engine
-from sqlalchemy.orm import Session
+from sqlalchemy import Engine, select, text
+from sqlalchemy.orm import Session, aliased
 
 from app.analysis.backends import BackendError
-from app.api.schemas import JobKind, JobStage
+from app.api.schemas import JobKind, JobStage, JobState
 from app.confidence import handoff
 from app.correlation.config import load_config
+from app.incidents.models import IncidentRow
 from app.incidents.store import _events_that_can_matter, load_incidents, rescore_upload
 from app.jobs.analysis import analysis_jobs_for_upload
 from app.jobs.errors import JobLost, JobRetry
@@ -43,6 +44,38 @@ def confidence_job_for_upload(upload_id: str, now: datetime, max_attempts: int) 
     return new_job(
         JobKind.CONFIDENCE, now=now, max_attempts=max_attempts, payload={"upload_id": upload_id}
     )
+
+
+def queue_missed_analyses(engine: Engine, now: datetime, max_attempts: int) -> list[str]:
+    """Queue the analysis jobs of uploads whose confidence job failed (a lost worker or a crash).
+
+    The confidence job normally queues them when it ends, so without this an upload whose job
+    never ended well would keep its incidents unanalysed for ever (P0-02). Runs under a lock, so
+    two workers cannot queue them twice. Returns the upload IDs."""
+    upload_of = JobRow.payload["upload_id"].astext
+    analysis = aliased(JobRow)
+    has_analysis = (
+        select(analysis.job_id)
+        .join(IncidentRow, IncidentRow.incident_id == analysis.payload["incident_id"].astext)
+        .where(analysis.kind == JobKind.ANALYSIS.value, IncidentRow.upload_id == upload_of)
+        .exists()
+    )
+    has_incident = select(IncidentRow.incident_id).where(IncidentRow.upload_id == upload_of)
+    with Session(engine) as session, session.begin():
+        session.execute(text("SELECT pg_advisory_xact_lock(hashtext('icd.missed_analyses'))"))
+        uploads = session.scalars(
+            select(upload_of)
+            .where(
+                JobRow.kind == JobKind.CONFIDENCE.value,
+                JobRow.state == JobState.FAILED.value,
+                ~has_analysis,
+                has_incident.exists(),
+            )
+            .distinct()
+        ).all()
+        for upload_id in uploads:
+            session.add_all(analysis_jobs_for_upload(engine, upload_id, now, max_attempts))
+    return list(uploads)
 
 
 def default_batch():

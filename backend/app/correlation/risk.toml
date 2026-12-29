@@ -6,7 +6,7 @@
 #   I   = max asset impact (FIPS 199)   unknown asset -> unknown_impact, flag asset_unknown
 #   score = round half up (100 * L * I)
 # Any change to a value here must change config_version.
-config_version = "risk-v0"
+config_version = "risk-v0.1"  # v0.1: incident's own decay clock (P0-09), asset register (P0-07)
 
 [thresholds]
 medium = 40  # 40 to 69 is Medium; below 40 is Low (OD-05)
@@ -54,7 +54,10 @@ success_values = ["allow", "allowed", "accept", "accepted", "success", "succeede
 failed_values = ["block", "blocked", "deny", "denied", "drop", "dropped", "reject", "rejected", "fail", "failed", "failure"]
 
 [decay]
-# D_i = 0.5 ^ ((W - t_i) / half_life), W = the latest event time in the input (dataset clock).
+# D_i = 0.5 ^ ((W - t_i) / half_life)
+# clock = "incident": W is the incident's own latest flagged event, so an unrelated event never
+#   changes its score (risk-v0.1). "upload": W is the latest event of the whole upload (risk-v0).
+clock = "incident"
 half_life_hours = 24
 # Successful compromise: D = 1.
 strong_attack_types = ["Backdoors", "Backdoor", "Worms"]
@@ -68,6 +71,14 @@ unknown = 1.0
 low = 0.33
 moderate = 0.67
 high = 1.0
+
+[impact.tiers]
+# Criticality tier in the asset register (P0-07) = FIPS 199 level. A proposal: the risk owner of
+# the organisation should confirm it. Tiers 3 and 4 alone stay below High, by the levels above.
+1 = "high"
+2 = "high"
+3 = "moderate"
+4 = "low"
 
 [assets]
 # host name or destination IP (fnmatch pattern) = FIPS 199 level. Empty for the real datasets,

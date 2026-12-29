@@ -1,0 +1,208 @@
+{
+  "$defs": {
+    "Asset": {
+      "additionalProperties": false,
+      "properties": {
+        "asset_id": {
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+          "title": "Asset Id",
+          "type": "string"
+        },
+        "business_function": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Business Function",
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "criticality_tier": {
+          "description": "1 = most critical, 4 = least.",
+          "maximum": 4,
+          "minimum": 1,
+          "title": "Criticality Tier",
+          "type": "integer"
+        },
+        "environment": {
+          "enum": [
+            "production",
+            "staging",
+            "development",
+            "test",
+            "other"
+          ],
+          "title": "Environment",
+          "type": "string"
+        },
+        "identifiers": {
+          "items": {
+            "$ref": "#/$defs/AssetIdentifier"
+          },
+          "maxItems": 64,
+          "minItems": 1,
+          "title": "Identifiers",
+          "type": "array"
+        },
+        "owner": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Owner",
+          "type": "string"
+        },
+        "protected": {
+          "default": false,
+          "description": "Never isolated, blocked or disabled automatically.",
+          "title": "Protected",
+          "type": "boolean"
+        },
+        "recovery_point_minutes": {
+          "anyOf": [
+            {
+              "maximum": 5256000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Recovery Point Minutes"
+        },
+        "recovery_time_minutes": {
+          "anyOf": [
+            {
+              "maximum": 5256000,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Recovery Time Minutes"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        },
+        "updated_by": {
+          "title": "Updated By",
+          "type": "string"
+        },
+        "version": {
+          "title": "Version",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "owner",
+        "business_function",
+        "criticality_tier",
+        "environment",
+        "identifiers",
+        "asset_id",
+        "version",
+        "created_at",
+        "updated_at",
+        "updated_by"
+      ],
+      "title": "Asset",
+      "type": "object"
+    },
+    "AssetIdentifier": {
+      "additionalProperties": false,
+      "properties": {
+        "fixed": {
+          "default": false,
+          "description": "For an address: it is assigned to this asset only (static or reserved). An address that is not fixed never identifies an asset by itself.",
+          "title": "Fixed",
+          "type": "boolean"
+        },
+        "kind": {
+          "enum": [
+            "hostname",
+            "ip"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "valid_from": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Start of validity, UTC. null = no known start, or, when another asset held the name before, from the moment that ended.",
+          "title": "Valid From"
+        },
+        "valid_to": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "End of validity, UTC (exclusive); null = still valid.",
+          "title": "Valid To"
+        },
+        "value": {
+          "maxLength": 253,
+          "minLength": 1,
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "value"
+      ],
+      "title": "AssetIdentifier",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "items": {
+      "items": {
+        "$ref": "#/$defs/Asset"
+      },
+      "title": "Items",
+      "type": "array"
+    },
+    "limit": {
+      "title": "Limit",
+      "type": "integer"
+    },
+    "offset": {
+      "title": "Offset",
+      "type": "integer"
+    },
+    "total": {
+      "title": "Total",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "items",
+    "total",
+    "limit",
+    "offset"
+  ],
+  "title": "AssetPage",
+  "type": "object"
+}

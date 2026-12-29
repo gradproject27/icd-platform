@@ -49,10 +49,13 @@ export const SCENARIO_LABELS: Record<ScenarioId, string> = {
 };
 
 export const ROLE_LABELS: Record<UserRole, string> = {
-  soc_analyst: "SOC Analyst",
-  soc_manager: "SOC Manager",
+  soc_analyst: "Security Analyst",
+  soc_manager: "Security Manager",
+  risk_owner: "Risk Owner",
+  auditor: "Auditor",
+  system_administrator: "Platform Administrator",
+  // Retired; only on records written before the five roles.
   security_engineer: "Security Engineer",
-  system_administrator: "System Administrator",
 };
 
 // Audit event types (response-workflow-spec.md section 11; auth doc). Records about simulated
@@ -79,6 +82,15 @@ export const AUDIT_EVENT_LABELS: Record<AuditEventType, string> = {
   "access.refused": "Access refused",
   "incident.created": "Incident created",
   "incident.updated": "Incident updated",
+  "response.safety_escalated": "Automatic response refused, escalated",
+  "asset.created": "Asset created",
+  "asset.updated": "Asset updated",
+  "asset.imported": "Assets imported",
+  "user.created": "Account created",
+  "user.updated": "Account changed",
+  "dataset.uploaded": "Dataset uploaded",
+  "analysis.requested": "Analysis requested",
+  "raw_record.viewed": "Original record viewed",
 };
 
 export const AUDIT_RESULT_LABELS: Record<AuditResult, string> = {
@@ -136,6 +148,10 @@ export const PAGE_LABELS = {
   entities: "Entities",
   upload: "Upload",
   configuration: "Configuration",
+  assets: "Assets",
+  auditLog: "Audit log",
+  users: "Users",
+  account: "Password",
   notFound: "Page not found",
 } as const;
 

@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router";
+import type { IncidentCounts } from "../api/c1";
 import type { AuditRecord } from "../api/contracts";
 import { ApiError } from "../api/errors";
-import { getEntityRisk, getRecentDecisions, listIncidents } from "../api/incidents";
+import { getEntityRisk, getIncidentCounts, getRecentDecisions, listIncidents } from "../api/incidents";
 import { getNotifications } from "../api/notifications";
-import type { EntityRiskList, IncidentSummary, RecentDecisionList } from "../api/proposed";
+import type { EntityRiskList, IncidentList, RecentDecisionList } from "../api/proposed";
 import { Countdown } from "../components/Countdown";
 import { PageState } from "../components/PageState";
 import { RiskChip, RiskShape } from "../components/RiskChip";
@@ -18,9 +19,6 @@ import {
 } from "../labels";
 import { BarTable, StackedBar, TimeColumns, type BarRow } from "../overview/charts";
 import {
-  awaitingDecision,
-  countByLevel,
-  countByStatus,
   LEVEL_ORDER,
   perTimeBucket,
   STATUS_ORDER,
@@ -29,10 +27,12 @@ import {
 
 // Overview (SOC UI phase 3): a summary built only from endpoints the dashboard already reads.
 // Every number links to the incident list filtered the same way. Nothing here scores, ranks or
-// decides: counts come from GET /incidents, risk from the risk engine as given.
+// decides: counts come from GET /incident-counts, risk from the risk engine as given.
 
 /** Live countdowns on the decision list (decision D17); the rest are listed with a link. */
 export const LIVE_COUNTDOWNS = 5;
+/** Awaiting incidents named on the page, newest first; the full list is one link away. */
+const LISTED_DECISIONS = 20;
 /** Window of the recent-decision panel. */
 export const RECENT_DECISION_HOURS = 24;
 const TOP_ENTITIES = 5;
@@ -65,7 +65,9 @@ function usePanel<T>(read: (signal: AbortSignal) => Promise<T>, what: string) {
   return { load, retry };
 }
 
-const readIncidents = (signal: AbortSignal) => listIncidents(signal);
+const readCounts = (signal: AbortSignal) => getIncidentCounts(signal);
+const readWaiting = (signal: AbortSignal) =>
+  listIncidents({ status: ["awaiting_human_decision"], limit: LISTED_DECISIONS }, signal);
 const readEntities = (signal: AbortSignal) => getEntityRisk(undefined, signal);
 const readDecisions = (signal: AbortSignal) => getRecentDecisions(RECENT_DECISION_HOURS, signal);
 const readNotifications = (signal: AbortSignal) => getNotifications(signal);
@@ -107,15 +109,15 @@ function Kpi({ label, value, note, to }: { label: string; value: number; note: s
   );
 }
 
-function IncidentSummaryPanels({ items }: { items: IncidentSummary[] }) {
-  const levels = useMemo(() => countByLevel(items), [items]);
-  const statuses = useMemo(() => countByStatus(items), [items]);
-  const series = useMemo(() => perTimeBucket(items), [items]);
+function IncidentSummaryPanels({ counts }: { counts: IncidentCounts }) {
+  const levels = counts.by_risk_level;
+  const statuses = counts.by_status;
+  const series = useMemo(() => perTimeBucket(counts.by_hour), [counts]);
 
   const levelRows: BarRow[] = LEVEL_ORDER.map((level) => ({
     key: level,
     label: LEVEL_LABEL[level],
-    count: levels[level],
+    count: levels[level] ?? 0,
     to: `/incidents?level=${level}`,
     tone: `risk-${level}`,
     shape: <RiskShape level={level} />,
@@ -123,7 +125,7 @@ function IncidentSummaryPanels({ items }: { items: IncidentSummary[] }) {
   const statusRows: BarRow[] = STATUS_ORDER.map((status) => ({
     key: status,
     label: INCIDENT_STATUS_LABELS[status],
-    count: statuses[status],
+    count: statuses[status] ?? 0,
     to: `/incidents?state=${status}`,
     tone: `status-${status}`,
   }));
@@ -131,15 +133,15 @@ function IncidentSummaryPanels({ items }: { items: IncidentSummary[] }) {
   return (
     <>
       <div className="kpi-row">
-        <Kpi label="Incidents" value={items.length} note="All correlated incidents" to="/incidents" />
+        <Kpi label="Incidents" value={counts.total} note="All correlated incidents" to="/incidents" />
         <Kpi
           label="Awaiting human decision [SIMULATED]"
-          value={statuses.awaiting_human_decision}
+          value={statuses.awaiting_human_decision ?? 0}
           note="Open the queue filtered by this state"
           to="/incidents?state=awaiting_human_decision"
         />
-        <Kpi label="High risk" value={levels.high} note="Level High from the risk engine" to="/incidents?level=high" />
-        <Kpi label="Escalated" value={statuses.escalated} note="Incidents in the state Escalated" to="/incidents?state=escalated" />
+        <Kpi label="High risk" value={levels.high ?? 0} note="Level High from the risk engine" to="/incidents?level=high" />
+        <Kpi label="Escalated" value={statuses.escalated ?? 0} note="Incidents in the state Escalated" to="/incidents?state=escalated" />
       </div>
 
       <div className="overview-grid">
@@ -163,8 +165,7 @@ function IncidentSummaryPanels({ items }: { items: IncidentSummary[] }) {
   );
 }
 
-function DecisionQueue({ items }: { items: IncidentSummary[] }) {
-  const waiting = awaitingDecision(items);
+function DecisionQueue({ list: { items: waiting, total } }: { list: IncidentList }) {
   if (waiting.length === 0) return <p className="muted">No incident is awaiting a human decision.</p>;
   const live = waiting.slice(0, LIVE_COUNTDOWNS);
   const rest = waiting.slice(LIVE_COUNTDOWNS);
@@ -193,7 +194,7 @@ function DecisionQueue({ items }: { items: IncidentSummary[] }) {
       </ol>
       {rest.length > 0 && (
         <p className="panel__note">
-          {rest.length} more awaiting a decision without a live countdown here:{" "}
+          {total - live.length} more awaiting a decision without a live countdown here:{" "}
           {rest.map((item, index) => (
             <span key={item.incident.incident_id}>
               {index > 0 && ", "}
@@ -202,7 +203,7 @@ function DecisionQueue({ items }: { items: IncidentSummary[] }) {
               </Link>
             </span>
           ))}
-          .
+          {total > waiting.length ? ", …" : "."}
         </p>
       )}
     </>
@@ -298,7 +299,8 @@ function NotificationsPanel({ items }: { items: AuditRecord[] }) {
 }
 
 export function OverviewPage() {
-  const incidents = usePanel(readIncidents, "incidents");
+  const incidents = usePanel(readCounts, "incidents");
+  const waiting = usePanel(readWaiting, "the incidents awaiting a decision");
   const entities = usePanel(readEntities, "the entity risk");
   const decisions = usePanel(readDecisions, "the recent decisions");
   const notifications = usePanel(readNotifications, "the notifications");
@@ -321,10 +323,10 @@ export function OverviewPage() {
         retry={incidents.retry}
         loading="Loading incidents…"
         render={({ data }) =>
-          data.items.length === 0 ? (
+          data.total === 0 ? (
             <PageState kind="empty" message="No incidents yet. Upload a dataset to start." />
           ) : (
-            <IncidentSummaryPanels items={data.items} />
+            <IncidentSummaryPanels counts={data} />
           )
         }
       />
@@ -336,10 +338,10 @@ export function OverviewPage() {
           action={<Link to="/incidents?state=awaiting_human_decision">All awaiting</Link>}
         >
           <PanelState
-            load={incidents.load}
-            retry={incidents.retry}
-            loading="Loading incidents…"
-            render={({ data }) => <DecisionQueue items={data.items} />}
+            load={waiting.load}
+            retry={waiting.retry}
+            loading="Loading the incidents awaiting a decision…"
+            render={({ data }) => <DecisionQueue list={data} />}
           />
         </Panel>
 

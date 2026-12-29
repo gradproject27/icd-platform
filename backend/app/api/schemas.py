@@ -97,6 +97,10 @@ class ErrorCode(StrEnum):
     ORIGINAL_NOT_AVAILABLE = "original_not_available"
     NOT_AUTHENTICATED = "not_authenticated"
     NOT_AUTHORIZED = "not_authorized"
+    LOGIN_FAILED = "login_failed"
+    PASSWORD_CHANGE_REQUIRED = "password_change_required"
+    CONFLICT = "conflict"
+    NOT_RESOLVED = "not_resolved"
     NOT_AWAITING_DECISION = "not_awaiting_decision"
     ALREADY_DECIDED = "already_decided"
     WINDOW_EXPIRED = "window_expired"
@@ -322,10 +326,36 @@ class IncidentSummary(_Contract):
     )
 
 
+class RiskLevelFilter(StrEnum):
+    HIGH = "high"
+    MEDIUM = "medium"
+    LOW = "low"
+    NOT_SCORED = "none"
+
+
 class IncidentList(_Contract):
-    """GET /incidents: newest first event first."""
+    """GET /incidents: one page. Newest first event first, unless `sort` says otherwise."""
 
     items: list[IncidentSummary]
+    total: Count = Field(description="Incidents that match the filters, on every page together.")
+    limit: Count
+    offset: Count
+
+
+class HourCount(_Contract):
+    hour: UtcDatetime = Field(description="Start of the hour, UTC.")
+    count: Count
+
+
+class IncidentCounts(_Contract):
+    """GET /incident-counts: totals over every stored incident, counted by the database."""
+
+    total: Count
+    by_status: dict[IncidentStatus, Count]
+    by_risk_level: dict[RiskLevelFilter, Count]
+    by_hour: list[HourCount] = Field(description="By first event; hours with none are left out.")
+    risk_config_versions: dict[str, Count] = Field(description="Scored incidents only.")
+    correlation_config_versions: dict[str, Count] = Field(description="Where it was recorded.")
 
 
 class IncidentEventItem(_Contract):
@@ -340,6 +370,9 @@ class IncidentEventList(_Contract):
     """GET /incidents/{incident_id}/events: the incident's events, oldest first."""
 
     items: list[IncidentEventItem]
+    total: Count = Field(description="Events linked to the incident, on every page together.")
+    limit: Count
+    offset: Count
 
 
 class KeyFactItem(_Contract):
@@ -585,7 +618,15 @@ class DecisionRecord(_Contract):
 
 
 class CurrentUser(_Contract):
-    """GET /me: who the API acts as. The development identity until login exists (S8-D9)."""
+    """GET /me and the answer of a login: who is signed in (P0-03)."""
 
     user: NonEmptyStr
     role: UserRole
+    permissions: list[NonEmptyStr] = Field(
+        default_factory=list,
+        description="What the role may do (app/auth/permissions.py). For display only: the server "
+        "checks every request.",
+    )
+    must_change_password: bool = Field(
+        default=False, description="Nothing else works until a new password is chosen."
+    )

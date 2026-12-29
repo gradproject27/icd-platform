@@ -16,7 +16,8 @@ from typing import Literal
 
 from pydantic import ValidationError
 
-from app.analysis.confidence import compute_confidence
+from app.analysis.confidence import ConfidenceBasis, confidence_basis
+from app.analysis.evidence_profile import DEFAULT_PROFILE, EvidenceProfile
 from app.analysis.grounding import GroundingResult, Problem, check_output, find_canaries
 from app.analysis.mapper import to_report
 from app.analysis.output import LlmOutput
@@ -44,6 +45,7 @@ class AnalysisResult:
     grounding: GroundingResult | None
     report: AnalysisReport | None
     errors: tuple[Problem, ...] = field(default_factory=tuple)
+    basis: ConfidenceBasis | None = None  # how the confidence was made (P0-01)
 
     @property
     def valid(self) -> bool:
@@ -67,7 +69,12 @@ def parse_output(text: str) -> LlmOutput:
     return LlmOutput.model_validate(data)
 
 
-def run_analysis(text: str, evidence: EvidencePackage, meta: ReportMeta) -> AnalysisResult:
+def run_analysis(
+    text: str,
+    evidence: EvidencePackage,
+    meta: ReportMeta,
+    profile: EvidenceProfile = DEFAULT_PROFILE,
+) -> AnalysisResult:
     """Parse, check, score and map one model answer."""
     try:
         output = parse_output(text)
@@ -81,8 +88,8 @@ def run_analysis(text: str, evidence: EvidencePackage, meta: ReportMeta) -> Anal
         return AnalysisResult(None, None, None, (Problem("P1", "output", str(exc)),))
 
     grounding = check_output(output, evidence, find_canaries(evidence))
-    confidence = compute_confidence(output, grounding, evidence)
-    if confidence is None:
+    basis = confidence_basis(output, grounding, evidence, profile)
+    if basis is None:
         return AnalysisResult(output, grounding, None)
 
     try:
@@ -94,11 +101,11 @@ def run_analysis(text: str, evidence: EvidencePackage, meta: ReportMeta) -> Anal
             generated_by=meta.generated_by,
             model_id=meta.model_id,
             prompt_version=meta.prompt_version,
-            confidence=confidence,
+            confidence=basis.confidence,
             grounding=grounding.counts(),
         )
     except ValidationError as exc:
         return AnalysisResult(output, grounding, None, (Problem("M1", "report", str(exc)),))
     if uncited_event_ids(report, evidence):
         return AnalysisResult(output, grounding, None, (Problem("M1", "report", "uncited IDs"),))
-    return AnalysisResult(output, grounding, report)
+    return AnalysisResult(output, grounding, report, basis=basis)

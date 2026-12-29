@@ -25,6 +25,7 @@ from datetime import datetime
 
 from app.analysis.backends import BackendError, Generator
 from app.analysis.cache import CacheEntry, ReportCache, cache_key
+from app.analysis.evidence_profile import DEFAULT_PROFILE, EvidenceProfile
 from app.analysis.grounding import Problem
 from app.analysis.pipeline import AnalysisResult, ReportMeta, run_analysis
 from app.analysis.prompt import PROMPT_VERSION, build_messages, repair_messages
@@ -127,10 +128,12 @@ def analyze_package(
     force: bool = False,
     prompt_version: str = PROMPT_VERSION,
     max_tries: int = MAX_TRIES,
+    profile: EvidenceProfile = DEFAULT_PROFILE,
 ) -> AnalysisAttempt:
     """Analyse one package (module docstring). Never raises for a model fault.
 
     max_tries=1 turns the schema retry off (replaying recorded answers, ablation X2).
+    profile says which entity fields the source can supply (evidence_profile.py).
     """
     if not evidence.masked:
         return _failed(
@@ -140,7 +143,7 @@ def analyze_package(
             None,
             Problem("S1", "evidence", "the package is not masked; it is never sent (NFR-S-07)"),
         )
-    key = cache_key(evidence, prompt_version, generator.model_id)
+    key = cache_key(evidence, prompt_version, generator.model_id, profile)
     if cache is not None and not force:
         entry = cache.get(key)
         if entry is not None and entry.report.evidence_package_id == evidence.package_id:
@@ -175,7 +178,7 @@ def analyze_package(
             model_id=generator.model_id,
             prompt_version=prompt_version,
         )
-        result = run_analysis(generation.text, evidence, meta)
+        result = run_analysis(generation.text, evidence, meta, profile)
         problems = result.problems()
         tries.append(
             Try(

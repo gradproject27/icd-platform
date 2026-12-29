@@ -119,3 +119,20 @@ export const IconUser = () => (
     <path d="M3.8 16.5c.9-2.8 3.3-4.3 6.2-4.3s5.3 1.5 6.2 4.3" />
   </Icon>
 );
+
+/** A server with a shield mark: what is protected. */
+export const IconAssets = () => (
+  <Icon>
+    <rect x="3" y="3" width="14" height="6" rx="1.2" />
+    <rect x="3" y="11" width="14" height="6" rx="1.2" />
+    <path d="M6 6h.1M6 14h.1M9 6h5M9 14h5" />
+  </Icon>
+);
+
+/** Linked rings: records that hold each other. */
+export const IconAudit = () => (
+  <Icon>
+    <circle cx="7.2" cy="7.2" r="4" />
+    <circle cx="12.8" cy="12.8" r="4" />
+  </Icon>
+);

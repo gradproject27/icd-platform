@@ -66,10 +66,16 @@ export type IncidentStatus =
 export type ScenarioId = "S1" | "S2" | "S3" | "S4";
 
 /**
- * GET /incidents: newest first event first.
+ * GET /incidents: one page. Newest first event first, unless `sort` says otherwise.
  */
 export interface IncidentList {
   items: IncidentSummary[];
+  limit: number;
+  offset: number;
+  /**
+   * Incidents that match the filters, on every page together.
+   */
+  total: number;
 }
 /**
  * GET /incidents/{incident_id}, and one item of GET /incidents.

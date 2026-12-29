@@ -102,11 +102,24 @@ jobs:
       - run: curl -fsS http://localhost:8000/health
       - run: curl -fsS http://localhost:8080/
       - run: curl -fsS http://localhost:8080/api/health
-      - name: Check migrations reached revision 0008
+      - name: Check every migration was applied
         run: |
+          newest=$(docker compose exec -T api alembic heads | cut -d' ' -f1)
           version=$(docker compose exec -T db psql -U icd -d icd -tAc "SELECT version_num FROM alembic_version")
-          echo "alembic_version: $version"
-          test "$version" = "0008"
+          echo "alembic_version: $version, newest: $newest"
+          test -n "$newest" && test "$version" = "$newest"
+      - name: Nothing is served without a login
+        run: test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/api/incidents)" = 401
+      - name: Make an account and sign in (a throw-away password for this run)
+        run: |
+          first=$(openssl rand -hex 16); second=$(openssl rand -hex 16)
+          ICD_NEW_PASSWORD=$first docker compose exec -T -e ICD_NEW_PASSWORD api python -m app.auth create-user smoke --role soc_analyst
+          cookie=$(ICD_USER=smoke ICD_PASSWORD=$first ICD_NEW_PASSWORD=$second python3 tools/c1/login.py)
+          echo "::add-mask::$cookie"
+          echo "ICD_COOKIE=$cookie" >> "$GITHUB_ENV"
+      - name: The application's database account cannot change the audit trail
+        run: |
+          if docker compose exec -T db sh -c 'PGPASSWORD=changemelocalonlytoo psql -h localhost -U icd_app -d icd -c "DELETE FROM audit_records"'; then exit 1; fi
       - name: Check the worker runs the response expiry loop (C5)
         run: docker compose logs worker | grep -q "response expiry loop started"
       - name: C1 Week 2 demo through nginx (uploads, quarantine, a failure with a reason)
@@ -116,19 +129,24 @@ jobs:
           docker compose stop worker
           # A new file: the demo already uploaded events.json, and the duplicate guard refuses it.
           { cat fixtures/correlation/events.json; echo; } > "$RUNNER_TEMP/crash-test.json"
-          job_id=$(curl -fsS -F dataset_id=fixture -F "file=@$RUNNER_TEMP/crash-test.json" http://localhost:8080/api/uploads | jq -r .job_id)
+          job_id=$(curl -fsS -H "Cookie: $ICD_COOKIE" -F dataset_id=fixture -F "file=@$RUNNER_TEMP/crash-test.json" http://localhost:8080/api/uploads | jq -r .job_id)
           sleep 3
-          state=$(curl -fsS "http://localhost:8080/api/jobs/$job_id" | jq -r .state)
+          state=$(curl -fsS -H "Cookie: $ICD_COOKIE" "http://localhost:8080/api/jobs/$job_id" | jq -r .state)
           echo "worker stopped: $state"
           test "$state" = queued
           docker compose start worker
           for _ in $(seq 1 60); do
-            state=$(curl -fsS "http://localhost:8080/api/jobs/$job_id" | jq -r .state)
+            state=$(curl -fsS -H "Cookie: $ICD_COOKIE" "http://localhost:8080/api/jobs/$job_id" | jq -r .state)
             if [ "$state" = done ] || [ "$state" = failed ]; then break; fi
             sleep 1
           done
           echo "worker started again: $state"
           test "$state" = done
+      - name: Backup, restore and audit check
+        run: |
+          export ICD_AUDIT_KEY=$(openssl rand -hex 32)
+          backup=$(tools/ops/backup.sh "$RUNNER_TEMP/backups" | tail -1)
+          ICD_CONFIRM_RESTORE=yes tools/ops/restore.sh "$backup"
       - name: Show logs on failure
         if: failure()
         run: docker compose ps && docker compose logs

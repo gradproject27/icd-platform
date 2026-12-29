@@ -64,6 +64,19 @@ EXAMPLE_SHAPES: dict[str, type[BaseModel]] = {
     "scenario-catalogue": ScenarioCatalogue,
     "recent-decision-list": RecentDecisionList,
     "entity-risk-list": EntityRiskList,
+    **{
+        name: SHAPES[name]
+        for name in (
+            "incident-counts",
+            "confidence-evidence",
+            "asset-page",
+            "asset-history",
+            "asset-import-result",
+            "audit-page",
+            "audit-verification",
+            "user-list",
+        )
+    },
 }
 
 EXAMPLES = sorted(path.stem for path in EXAMPLES_DIR.glob("*.json"))
