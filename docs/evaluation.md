@@ -59,8 +59,53 @@ Input: 700,001 events, 22,215 flagged, 22 Jan 2015 11:49 to 19:44 UTC. `correlat
 ## 6. Reproduce
 
 ```bash
-python -I tools/c2/unsw_download.py UNSW-NB15_1.csv --out data/   # never commit the file
+python -I tools/c2/unsw_download.py UNSW-NB15_1.csv NUSW-NB15_GT.csv --out data/   # never commit the files
 cd backend
 python -m app.evaluation.cli unsw-nb15 ../data/UNSW-NB15_1.csv --out ../evaluation
+python -m app.evaluation.cli unsw-nb15 ../data/UNSW-NB15_1.csv --gt-file ../data/NUSW-NB15_GT.csv --out ../evaluation-gt-c   # section 7
 python -m app.correlation.report unsw-nb15 ../data/UNSW-NB15_1.csv --out ../correlation-report --now 2026-11-24T00:00:00+00:00
 ```
+
+## 7. GT-C, B-cubed, the oracle and the remaining coupling (GT-D1 to GT-D4)
+
+Approved by the user on 8 Dec 2026 ([decision-log.md](decision-log.md), GT-D1 to GT-D4). Evaluation code only (`backend/app/evaluation/`): nothing in ingestion, correlation, incidents, jobs, response or risk changed, no database table is read or written, and the evaluation runs with no database configured. A test (`tests/evaluation/test_gt_c.py`) fails if the evaluation imports database, incident, job, response or risk code, or if any pipeline module imports the evaluation.
+
+### 7.1 What is added
+
+- **B-cubed precision, recall and F1** (GT-D2, `metrics.py`), beside the pairwise numbers, in every row. Pairwise counts grow with the square of group size, so a few large groups decide them; B-cubed weighs every flagged event the same. The pairwise numbers are unchanged.
+- **The oracle** (GT-D3): a "prediction" that groups by the GT-A key itself, scored like any grouping (`oracle` in `evaluation.json`). Against GT-A it scores 1 by construction; it is printed so every reader sees how much a score can owe to the fields GT-A shares with the correlator.
+- **GT-C** (GT-D1, `official_gt.py`, `--gt-file`): ground truth read from the official `NUSW-NB15_GT.csv`. Each flagged event is joined to the GT rows with the same start time, source IP and port, and destination IP and port; the row with the event's own category is kept (earliest first); a GT-C incident is a maximal run with the same **category, subcategory**, attacker IP and victim IP, at most the gap apart. The attack subcategory is not a column of the flow records, so it never reaches an Event and no part of the pipeline can read it.
+- **Ambiguous flows** (GT-D4): the join counts are reported: events joined, events with no GT row, events whose GT rows carry two or more categories, and events whose kept rows still carry two or more subcategories.
+
+### 7.2 What GT-C does not fix
+
+GT-C **reduces** the coupling between the ground truth and the predictor; it does **not** remove it. Read every GT-C number with these limits:
+
+| Shared with the correlator | In GT-A | In GT-C | Consequence |
+|---|---|---|---|
+| The `Label` (which events are flagged) | yes | yes | Both score grouping only, assuming perfect detection. No detection metric exists (scope rule) |
+| Attacker IP + victim IP (= the `ip_pair` correlation key) | yes | yes | Any grouping that never splits an IP pair, such as the correlator before the cap, has recall 1.000 against both, by construction |
+| Attack category (`attack_cat`, read for kill-chain stage and incident type, and by the BUG-04 type-split proposal) | yes | yes (same labelling) | A grouping that splits by category is favoured against both; against GT-C it still has to separate subcategories, which it cannot see |
+| Attack subcategory | no | yes | The only part of GT-C the pipeline cannot read |
+
+GT-C is therefore a finer and partly independent yardstick, not an independent one. Precision, incorrect merges and the gap to the oracle are the informative numbers; recall is not.
+
+### 7.3 Run on UNSW-NB15_1.csv (8 Dec 2026)
+
+`python -m app.evaluation.cli unsw-nb15 UNSW-NB15_1.csv --gt-file NUSW-NB15_GT.csv` in a cloud container (Python 3.13, no database): 1 min 21 s. Source files 168,979,718 and 86,426,111 bytes from the official folder, not committed. Output, counts only: [evaluation-runs/2026-12-08-unsw-nb15-1-gt-c/](evaluation-runs/2026-12-08-unsw-nb15-1-gt-c/).
+
+**Join (GT-D4):** 22,215 of 22,215 flagged events joined, 0 with no GT row, 0 with no GT row of their own category. **3,685 events (16.6%) match GT rows of two or more categories**: the official file lists several attacks for the same flow, and the evaluation keeps the record's own category. 1,279 events still match two or more subcategories of that category; the earliest row is used.
+
+**Shipped window (15/30 minutes), GT gap 60 minutes** (GT-A 295 incidents, GT-C 1,664):
+
+| Predicted | Truth | Incidents | Pairwise P | Pairwise R | Pairwise F1 | B-cubed P | B-cubed R | B-cubed F1 | Incorrect merges |
+|---|---|---|---|---|---|---|---|---|---|
+| As built (cap 500) | GT-A | 297 | 0.479 | 0.041 | 0.076 | 0.530 | 0.436 | 0.478 | 202 |
+| Before the cap | GT-A | 40 | 0.766 | 1.000 | 0.867 | 0.504 | 1.000 | 0.670 | 40 |
+| Oracle (GT-A key) | GT-A | 295 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 1.000 | 0 |
+| As built (cap 500) | GT-C | 297 | 0.350 | 0.031 | 0.057 | 0.418 | 0.488 | 0.450 | 202 |
+| Before the cap | GT-C | 40 | 0.748 | 1.000 | 0.856 | 0.384 | 1.000 | 0.555 | 40 |
+| Oracle (GT-A key) | GT-C | 295 | 0.976 | 1.000 | 0.988 | 0.634 | 1.000 | 0.776 | 229 |
+
+What it says (indicative): the oracle's B-cubed F1 against GT-C, 0.776, is the ceiling for any grouping built from the label, the IP pair and the category; the shipped correlator reaches 0.450. Recall of 1.000 for "before the cap" and for the oracle is the IP-pair coupling of section 7.2, not a finding.
+
