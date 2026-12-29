@@ -33,6 +33,7 @@ from urllib.parse import urlsplit
 REPO = Path(__file__).resolve().parents[2]
 LOGS = REPO / "fixtures" / "logs"
 ATTACKER = "203.0.113.50"
+LOG_DAY, OUTAGE_DAY = b"2026-12-28T", b"2026-12-21T"  # step 11: a separate attack, model down
 ROLES = {
     "analyst": "soc_analyst",
     "manager": "soc_manager",
@@ -322,7 +323,14 @@ class Run:
         up = ("up", "-d", "--no-deps", "--no-build", "--wait", "worker-ai")
         compose(*up, env=dead)
         try:
-            log = (LOGS / "linux-auth.log").read_bytes().replace(b"web-01", host.encode())
+            # A week earlier: at the same times, the same accounts make it the same attack, so its
+            # events would join the incident already analysed and no analysis could fail.
+            log = (
+                (LOGS / "linux-auth.log")
+                .read_bytes()
+                .replace(b"web-01", host.encode())
+                .replace(LOG_DAY, OUTAGE_DAY)
+            )
             job = analyst.upload("linux-auth", "auth-b.log", log)
             listed = analyst.get(f"/incidents?upload_id={job['upload_id']}")["items"]
             check(listed, "no incident without the model")
