@@ -44,7 +44,9 @@ def register_asset():
 
     def empty():
         with get_engine().begin() as connection:
-            connection.execute(text("TRUNCATE asset_identifiers, asset_revisions, assets"))
+            connection.execute(
+                text("TRUNCATE vulnerabilities, asset_identifiers, asset_revisions, assets")
+            )
 
     def register(name, tier=3, protected=False, *, kind="hostname", fixed=True, **times):
         return create_asset(

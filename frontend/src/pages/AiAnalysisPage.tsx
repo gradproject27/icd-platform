@@ -3,13 +3,14 @@ import type { IncidentSummary } from "../api/c1";
 import type { AnalysisStatus } from "../api/contracts";
 import { getIncidentCounts, listIncidents } from "../api/incidents";
 import { DataTable, type DataTableColumn } from "../components/DataTable";
+import { PageHeader } from "../components/Page";
 import { PageState } from "../components/PageState";
 import { Pager } from "../components/Pager";
 import { RiskChip } from "../components/RiskChip";
 import { StatusChip } from "../components/StatusChip";
 import { useLoad } from "../hooks/useLoad";
 import { oneOf, useUrlFilters } from "../hooks/useUrlFilters";
-import { ANALYSIS_STATUS_LABELS, SCENARIO_LABELS } from "../labels";
+import { ANALYSIS_STATUS_LABELS, SCENARIO_LABELS, PAGE_LABELS } from "../labels";
 
 // Where the AI analysis of each incident stands. A failed one never blocks a person: the evidence,
 // the risk and the decision do not need the model.
@@ -30,11 +31,10 @@ export function AiAnalysisPage() {
 
   return (
     <section>
-      <h1>AI analysis</h1>
-      <p>
+      <PageHeader title={PAGE_LABELS.aiAnalysis}>
         The model explains the evidence of an incident and cites the events it relies on. It never sets the risk score,
         approves a response or closes an incident.
-      </p>
+      </PageHeader>
       {by && (
         <div className="kpi-row">
           {STATUSES.map((value) => (
@@ -107,7 +107,7 @@ export function AiAnalysisPage() {
                 {
                   key: "recommended",
                   header: "Recommended (advice)",
-                  renderCell: ({ recommended_scenario_id: id }) => (id ? `${id}: ${SCENARIO_LABELS[id]} [SIMULATED]` : "No matching scenario"),
+                  renderCell: ({ recommended_scenario_id: id }) => (id ? `${id}: ${SCENARIO_LABELS[id]}` : "No matching scenario"),
                 },
                 { key: "state", header: "Incident state", renderCell: ({ incident }) => <StatusChip status={incident.status ?? "new"} /> },
                 {

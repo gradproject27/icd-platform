@@ -5,13 +5,14 @@ import type { SimulatedContainment } from "../api/proposed";
 import { listActions, listBlocks } from "../api/soc";
 import { DataTable, type DataTableColumn } from "../components/DataTable";
 import { SelectFilter } from "../components/Filters";
+import { PageHeader } from "../components/Page";
 import { PageState } from "../components/PageState";
 import { Pager } from "../components/Pager";
 import { RelativeAbsoluteTime } from "../components/RelativeAbsoluteTime";
 import { formatLocalDateTime } from "../countdown/clock";
 import { useLoad } from "../hooks/useLoad";
 import { oneOf, useUrlFilters } from "../hooks/useUrlFilters";
-import { ACTION_STATE_LABELS, ACTION_TRIGGER_LABELS, SCENARIO_LABELS } from "../labels";
+import { ACTION_STATE_LABELS, ACTION_TRIGGER_LABELS, SCENARIO_LABELS, PAGE_LABELS } from "../labels";
 
 // What was done, by whose decision, and what is still in force. Every action is a simulation.
 
@@ -38,11 +39,10 @@ export function ResponseCenterPage() {
 
   return (
     <section>
-      <h1>Response center</h1>
-      <p>
+      <PageHeader title={PAGE_LABELS.responses}>
         Every response so far, who approved it and what came of it. ICD records what an action would do and changes no real
         system.
-      </p>
+      </PageHeader>
       {waiting.load.kind === "error" && <PageState kind="error" message={waiting.load.message} onRetry={waiting.reload} />}
       {waiting.load.kind === "ready" && (
         <p className={waiting.load.data.data.total > 0 ? "box box--warn" : "note"} role="status">
@@ -51,7 +51,7 @@ export function ResponseCenterPage() {
           ) : (
             <>
               {waiting.load.data.data.total} {waiting.load.data.data.total === 1 ? "incident waits" : "incidents wait"} for a
-              person to decide. <Link to="/review">Open the review queue</Link>
+              person to decide. <Link to="/review">Open the Investigation Queue</Link>
             </>
           )}
         </p>
@@ -93,7 +93,7 @@ export function ResponseCenterPage() {
                     rowHeader: true,
                     renderCell: (action) => (
                       <>
-                        {SCENARIO_LABELS[action.scenario_id]} <span className="simulated-badge">[SIMULATED]</span>
+                        {SCENARIO_LABELS[action.scenario_id]}
                         <div className="cell-note">{targetText(action.target)}</div>
                       </>
                     ),
@@ -145,7 +145,7 @@ export function ResponseCenterPage() {
       </section>
 
       <section aria-labelledby="blocks-heading">
-        <h2 id="blocks-heading">Address blocks in force</h2>
+        <h2 id="blocks-heading">Simulated address blocks in force</h2>
         {blocks.load.kind === "loading" && <PageState kind="loading" message="Loading the blocks…" />}
         {blocks.load.kind === "error" && <PageState kind="error" message={blocks.load.message} onRetry={blocks.reload} />}
         {blocks.load.kind === "ready" && blocks.load.data.items.length === 0 && (
@@ -164,7 +164,7 @@ export function ResponseCenterPage() {
                   rowHeader: true,
                   renderCell: (block) => (
                     <>
-                      <span className="mono">{block.target}</span> <span className="simulated-badge">[SIMULATED]</span>
+                      <span className="mono">{block.target}</span>
                     </>
                   ),
                 },

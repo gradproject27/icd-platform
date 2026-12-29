@@ -444,7 +444,10 @@
         ],
         "alert_count": 4,
         "assignee": null,
-        "verdict": null
+        "verdict": null,
+        "upload_count": 1,
+        "continues": null,
+        "continued_by": []
       },
       "shared": [
         "203.0.113.50",

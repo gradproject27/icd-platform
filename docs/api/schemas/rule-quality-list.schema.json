@@ -1,0 +1,100 @@
+{
+  "$defs": {
+    "RuleQuality": {
+      "additionalProperties": false,
+      "description": "What people decided about the incidents behind a rule's alerts. Few verdicts prove little,\nso the counts are always shown with the share.",
+      "properties": {
+        "alerts": {
+          "minimum": 0,
+          "title": "Alerts",
+          "type": "integer"
+        },
+        "benign_true_positive": {
+          "minimum": 0,
+          "title": "Benign True Positive",
+          "type": "integer"
+        },
+        "enabled": {
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "explained": {
+          "description": "Alerts marked as expected activity.",
+          "minimum": 0,
+          "title": "Explained",
+          "type": "integer"
+        },
+        "false_positive": {
+          "minimum": 0,
+          "title": "False Positive",
+          "type": "integer"
+        },
+        "incidents": {
+          "minimum": 0,
+          "title": "Incidents",
+          "type": "integer"
+        },
+        "rule_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Rule Id",
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "icd_rule",
+            "source_tool"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "true_positive": {
+          "minimum": 0,
+          "title": "True Positive",
+          "type": "integer"
+        },
+        "undecided": {
+          "minimum": 0,
+          "title": "Undecided",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "rule_id",
+        "title",
+        "source",
+        "alerts",
+        "incidents",
+        "true_positive",
+        "benign_true_positive",
+        "false_positive",
+        "undecided",
+        "explained",
+        "enabled"
+      ],
+      "title": "RuleQuality",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "items": {
+      "items": {
+        "$ref": "#/$defs/RuleQuality"
+      },
+      "title": "Items",
+      "type": "array"
+    }
+  },
+  "required": [
+    "items"
+  ],
+  "title": "RuleQualityList",
+  "type": "object"
+}

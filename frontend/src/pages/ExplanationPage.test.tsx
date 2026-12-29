@@ -89,7 +89,7 @@ describe("ExplanationPage", () => {
     const why = section("Why there is or is not a response window");
     expect(why).toHaveTextContent("A 60-second response window was opened");
     expect(why).toHaveTextContent("risk level High, confidence 90%");
-    expect(why).toHaveTextContent("S2 Isolate the host and block the source IP [SIMULATED]");
+    expect(why).toHaveTextContent("S2 Isolate the host and block the source IP");
     expect(why).toHaveTextContent("not chosen by the AI");
   });
 

@@ -1,0 +1,139 @@
+{
+  "$defs": {
+    "ReviewedAccount": {
+      "additionalProperties": false,
+      "properties": {
+        "attention": {
+          "description": "Why somebody should look at it.",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Attention",
+          "type": "array"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "disabled": {
+          "title": "Disabled",
+          "type": "boolean"
+        },
+        "last_seen_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Of the sessions that ICD still holds.",
+          "title": "Last Seen At"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Note"
+        },
+        "outcome": {
+          "anyOf": [
+            {
+              "enum": [
+                "keep",
+                "change"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Outcome"
+        },
+        "reviewed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reviewed At"
+        },
+        "reviewed_by": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reviewed By"
+        },
+        "role": {
+          "$ref": "#/$defs/UserRole"
+        },
+        "username": {
+          "minLength": 1,
+          "title": "Username",
+          "type": "string"
+        }
+      },
+      "required": [
+        "username",
+        "role",
+        "disabled",
+        "created_at",
+        "last_seen_at",
+        "reviewed_at",
+        "reviewed_by",
+        "outcome",
+        "note",
+        "attention"
+      ],
+      "title": "ReviewedAccount",
+      "type": "object"
+    },
+    "UserRole": {
+      "description": "The five roles (P0-03). The first three stored values keep their older names, because\naudit records are never rewritten; security_engineer is only read from old records and\ncannot be given to an account any more.",
+      "enum": [
+        "soc_analyst",
+        "soc_manager",
+        "system_administrator",
+        "risk_owner",
+        "auditor",
+        "security_engineer"
+      ],
+      "title": "UserRole",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "items": {
+      "items": {
+        "$ref": "#/$defs/ReviewedAccount"
+      },
+      "title": "Items",
+      "type": "array"
+    }
+  },
+  "required": [
+    "items"
+  ],
+  "title": "AccessReview",
+  "type": "object"
+}

@@ -1,0 +1,53 @@
+{
+  "steps": [
+    {
+      "key": "accounts",
+      "title": "Create accounts for the team",
+      "done": true,
+      "detail": "5 active accounts, 1 Security Analyst. Only a Security Analyst can approve a response.",
+      "page": "/users"
+    },
+    {
+      "key": "assets",
+      "title": "Register your servers and computers",
+      "done": true,
+      "detail": "1 asset. Without them every response waits for a person, and the risk score cannot tell a test machine from a payment server.",
+      "page": "/assets"
+    },
+    {
+      "key": "logs",
+      "title": "Send the first log",
+      "done": true,
+      "detail": "2 uploads of a live log source.",
+      "page": "/upload"
+    },
+    {
+      "key": "push",
+      "title": "Let servers send their logs by themselves",
+      "done": true,
+      "detail": "1 push connector is switched on.",
+      "page": "/connectors"
+    },
+    {
+      "key": "model",
+      "title": "Connect a language model",
+      "done": false,
+      "detail": "No report was written by a real model yet. ICD detects, scores and correlates without one.",
+      "page": "/ai-analysis"
+    },
+    {
+      "key": "playbooks",
+      "title": "Write down how you respond",
+      "done": true,
+      "detail": "1 playbook is in use.",
+      "page": "/playbooks"
+    },
+    {
+      "key": "webhook",
+      "title": "Send notifications to your chat",
+      "done": true,
+      "detail": "1 webhook is switched on.",
+      "page": "/connectors"
+    }
+  ]
+}

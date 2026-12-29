@@ -102,10 +102,13 @@ describe("stub server", () => {
     expect(Object.keys(items[0]!).sort()).toEqual([
       "alert_count",
       "assignee",
+      "continued_by",
+      "continues",
       "detected_by",
       "entities",
       "incident",
       "recommended_scenario_id",
+      "upload_count",
       "verdict",
     ]);
   });

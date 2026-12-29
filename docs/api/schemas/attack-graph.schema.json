@@ -1,0 +1,206 @@
+{
+  "$defs": {
+    "GraphEntity": {
+      "additionalProperties": false,
+      "properties": {
+        "incidents": {
+          "minimum": 0,
+          "title": "Incidents",
+          "type": "integer"
+        },
+        "kind": {
+          "enum": [
+            "src_ip",
+            "user",
+            "host",
+            "dst_ip"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "value": {
+          "minLength": 1,
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "value",
+        "incidents"
+      ],
+      "title": "GraphEntity",
+      "type": "object"
+    },
+    "GraphIncident": {
+      "additionalProperties": false,
+      "properties": {
+        "first_event_at": {
+          "format": "date-time",
+          "title": "First Event At",
+          "type": "string"
+        },
+        "incident_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Incident Id",
+          "type": "string"
+        },
+        "incident_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Incident Type"
+        },
+        "last_event_at": {
+          "format": "date-time",
+          "title": "Last Event At",
+          "type": "string"
+        },
+        "level": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RiskLevel"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "score": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Score"
+        },
+        "status": {
+          "$ref": "#/$defs/IncidentStatus"
+        }
+      },
+      "required": [
+        "incident_id",
+        "incident_type",
+        "level",
+        "score",
+        "status",
+        "first_event_at",
+        "last_event_at"
+      ],
+      "title": "GraphIncident",
+      "type": "object"
+    },
+    "GraphLink": {
+      "additionalProperties": false,
+      "properties": {
+        "events": {
+          "minimum": 0,
+          "title": "Events",
+          "type": "integer"
+        },
+        "incident_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Incident Id",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "src_ip",
+            "user",
+            "host",
+            "dst_ip"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "value": {
+          "minLength": 1,
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "incident_id",
+        "kind",
+        "value",
+        "events"
+      ],
+      "title": "GraphLink",
+      "type": "object"
+    },
+    "IncidentStatus": {
+      "description": "Lifecycle state (FR-31, TD-11). new replaces the former name Detected.",
+      "enum": [
+        "new",
+        "under_analysis",
+        "awaiting_human_decision",
+        "response_in_progress",
+        "escalated",
+        "resolved",
+        "closed"
+      ],
+      "title": "IncidentStatus",
+      "type": "string"
+    },
+    "RiskLevel": {
+      "description": "Risk level derived from the score by C3's configurable thresholds (FR-20).",
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "title": "RiskLevel",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "entities": {
+      "items": {
+        "$ref": "#/$defs/GraphEntity"
+      },
+      "title": "Entities",
+      "type": "array"
+    },
+    "incidents": {
+      "items": {
+        "$ref": "#/$defs/GraphIncident"
+      },
+      "title": "Incidents",
+      "type": "array"
+    },
+    "links": {
+      "items": {
+        "$ref": "#/$defs/GraphLink"
+      },
+      "title": "Links",
+      "type": "array"
+    },
+    "total": {
+      "description": "Incidents in the window; the graph shows the riskiest.",
+      "minimum": 0,
+      "title": "Total",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "incidents",
+    "entities",
+    "links",
+    "total"
+  ],
+  "title": "AttackGraph",
+  "type": "object"
+}

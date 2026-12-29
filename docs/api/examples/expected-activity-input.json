@@ -1,0 +1,6 @@
+{
+  "field": "host",
+  "value": "db-01",
+  "reason": "Approved backup job",
+  "days": 30
+}

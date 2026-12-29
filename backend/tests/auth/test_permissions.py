@@ -34,6 +34,11 @@ EXPECTED = {
     "configuration.read": {A, M, R, U, P},
     "audit.read": {U, P},
     "users.manage": {P},
+    "detection.manage": {M},
+    "intel.write": {A, M},
+    "connectors.manage": {P},
+    "soc.manage": {M},
+    "compliance.read": {M, R, U, P},
 }
 
 
@@ -63,17 +68,26 @@ def test_only_login_logout_and_health_are_public():
     assert public == {("GET", "/health"), ("POST", "/auth/login"), ("POST", "/auth/logout")}
 
 
+def test_only_the_intake_of_a_connector_uses_the_token_of_a_connector(client):
+    by_token = {route for route, p in ROUTES.items() if p == Permission.CONNECTOR_TOKEN}
+    assert by_token == {("POST", "/ingest/{connector_id}")}
+    assert client.post("/ingest/x", content=b"{}").status_code == 401
+
+
 def test_the_retired_role_has_no_permission():
     assert permissions_of(UserRole.SECURITY_ENGINEER) == []
 
 
 def call(client, method, path):
     url = path.format(upload_id="x", job_id="x", incident_id="x", event_id="x", username="x",
-                      asset_id="x", alert_id="x", sha256="0" * 64)  # fmt: skip
+                      asset_id="x", alert_id="x", sha256="0" * 64, rule_id="x",
+                      entry_id=1, indicator_id=1, vulnerability_id=1, task_id=1, deadline_id=1,
+                      playbook_id="x", view_id=1, connector_id="x")  # fmt: skip
     return client.request(method, url)
 
 
-HTTP = [r for r in ROUTES if r[0] != "WS" and ROUTES[r] != Permission.PUBLIC]
+NO_SESSION = (Permission.PUBLIC, Permission.CONNECTOR_TOKEN)
+HTTP = [r for r in ROUTES if r[0] != "WS" and ROUTES[r] not in NO_SESSION]
 
 
 @pytest.mark.parametrize("role", ROLES)

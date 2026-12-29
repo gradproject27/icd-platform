@@ -29,7 +29,12 @@ Timestamp = DateTime(timezone=True)
 
 class IncidentRow(Base):
     __tablename__ = "incidents"
-    __table_args__ = (Index("incidents_by_upload", "upload_id", "first_event_at"),)
+    __table_args__ = (
+        Index("incidents_by_upload", "upload_id", "first_event_at"),
+        CheckConstraint(
+            "continues_reason IN ('decided', 'size_cap')", name="incidents_continues_reason"
+        ),
+    )
 
     incident_id: Mapped[str] = mapped_column(String(128), primary_key=True)
     upload_id: Mapped[str] = mapped_column(ForeignKey("uploads.upload_id"))
@@ -43,6 +48,11 @@ class IncidentRow(Base):
     updated_at: Mapped[datetime] = mapped_column(Timestamp)
     correlation_config_version: Mapped[str] = mapped_column(String(64))
     data: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    # The incident that these events belong with, and why they could not join it (migration 0016).
+    continues_incident_id: Mapped[str | None] = mapped_column(
+        ForeignKey("incidents.incident_id", ondelete="SET NULL"), index=True
+    )
+    continues_reason: Mapped[str | None] = mapped_column(String(16))
 
 
 class IncidentEventRow(Base):

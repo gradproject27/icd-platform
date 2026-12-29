@@ -1,0 +1,73 @@
+{
+  "$defs": {
+    "Advice": {
+      "additionalProperties": false,
+      "properties": {
+        "detail": {
+          "minLength": 1,
+          "title": "Detail",
+          "type": "string"
+        },
+        "key": {
+          "minLength": 1,
+          "title": "Key",
+          "type": "string"
+        },
+        "page": {
+          "minLength": 1,
+          "title": "Page",
+          "type": "string"
+        },
+        "severity": {
+          "enum": [
+            "high",
+            "medium",
+            "low"
+          ],
+          "title": "Severity",
+          "type": "string"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "severity",
+        "title",
+        "detail",
+        "page"
+      ],
+      "title": "Advice",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "checked": {
+      "description": "What was looked at.",
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Checked",
+      "type": "array"
+    },
+    "items": {
+      "description": "Most important first. Empty: nothing was found.",
+      "items": {
+        "$ref": "#/$defs/Advice"
+      },
+      "title": "Items",
+      "type": "array"
+    }
+  },
+  "required": [
+    "items",
+    "checked"
+  ],
+  "title": "AdviceList",
+  "type": "object"
+}

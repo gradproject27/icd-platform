@@ -1,0 +1,228 @@
+{
+  "$defs": {
+    "RiskLevel": {
+      "description": "Risk level derived from the score by C3's configurable thresholds (FR-20).",
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "title": "RiskLevel",
+      "type": "string"
+    },
+    "SlaIncident": {
+      "additionalProperties": false,
+      "properties": {
+        "assignee": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Assignee"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "due_at": {
+          "description": "The next target: to take it, or to decide it.",
+          "format": "date-time",
+          "title": "Due At",
+          "type": "string"
+        },
+        "incident_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Incident Id",
+          "type": "string"
+        },
+        "incident_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Incident Type"
+        },
+        "level": {
+          "$ref": "#/$defs/RiskLevel"
+        },
+        "overdue": {
+          "title": "Overdue",
+          "type": "boolean"
+        },
+        "waits_for": {
+          "enum": [
+            "take",
+            "decide"
+          ],
+          "title": "Waits For",
+          "type": "string"
+        }
+      },
+      "required": [
+        "incident_id",
+        "incident_type",
+        "level",
+        "assignee",
+        "created_at",
+        "due_at",
+        "waits_for",
+        "overdue"
+      ],
+      "title": "SlaIncident",
+      "type": "object"
+    },
+    "SlaLevel": {
+      "additionalProperties": false,
+      "properties": {
+        "decided_in_time": {
+          "minimum": 0,
+          "title": "Decided In Time",
+          "type": "integer"
+        },
+        "decided_late": {
+          "minimum": 0,
+          "title": "Decided Late",
+          "type": "integer"
+        },
+        "incidents": {
+          "minimum": 0,
+          "title": "Incidents",
+          "type": "integer"
+        },
+        "overdue": {
+          "description": "Undecided, and past the target.",
+          "minimum": 0,
+          "title": "Overdue",
+          "type": "integer"
+        },
+        "taken_in_time": {
+          "minimum": 0,
+          "title": "Taken In Time",
+          "type": "integer"
+        },
+        "taken_late": {
+          "minimum": 0,
+          "title": "Taken Late",
+          "type": "integer"
+        },
+        "target": {
+          "$ref": "#/$defs/SlaTargetState"
+        },
+        "waiting": {
+          "description": "Undecided, and still inside the target.",
+          "minimum": 0,
+          "title": "Waiting",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "target",
+        "incidents",
+        "taken_in_time",
+        "taken_late",
+        "decided_in_time",
+        "decided_late",
+        "waiting",
+        "overdue"
+      ],
+      "title": "SlaLevel",
+      "type": "object"
+    },
+    "SlaTargetState": {
+      "additionalProperties": false,
+      "properties": {
+        "changed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Changed At"
+        },
+        "changed_by": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Null: ICD's default.",
+          "title": "Changed By"
+        },
+        "decide_minutes": {
+          "maximum": 129600,
+          "minimum": 1,
+          "title": "Decide Minutes",
+          "type": "integer"
+        },
+        "level": {
+          "$ref": "#/$defs/RiskLevel"
+        },
+        "take_minutes": {
+          "maximum": 129600,
+          "minimum": 1,
+          "title": "Take Minutes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "level",
+        "take_minutes",
+        "decide_minutes",
+        "changed_by",
+        "changed_at"
+      ],
+      "title": "SlaTargetState",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The clock starts when ICD creates the incident, not when the log line was written.",
+  "properties": {
+    "levels": {
+      "items": {
+        "$ref": "#/$defs/SlaLevel"
+      },
+      "title": "Levels",
+      "type": "array"
+    },
+    "open": {
+      "description": "Undecided incidents, most urgent first.",
+      "items": {
+        "$ref": "#/$defs/SlaIncident"
+      },
+      "title": "Open",
+      "type": "array"
+    },
+    "unscored": {
+      "description": "Incidents without a risk level have no target.",
+      "minimum": 0,
+      "title": "Unscored",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "levels",
+    "open",
+    "unscored"
+  ],
+  "title": "SlaReport",
+  "type": "object"
+}

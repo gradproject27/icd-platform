@@ -205,7 +205,7 @@ def reopen_incident(
 
 @router.get("/incidents/{incident_id}/related", response_model=RelatedIncidents)
 def related_incidents(incident_id: str) -> RelatedIncidents:
-    """Also incidents of other uploads: correlation groups the events of one upload only."""
+    """Incidents that share a host, address or account with this one, at any time."""
     engine = get_engine()
     linked = (IncidentEventRow.upload_id == EventRow.upload_id) & (
         IncidentEventRow.event_id == EventRow.event_id

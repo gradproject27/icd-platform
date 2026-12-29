@@ -12,7 +12,7 @@ locks the job row, so they cannot land after the job was taken back.
 """
 
 import uuid
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -82,7 +82,8 @@ def claim_next(
                 or_(JobRow.not_before.is_(None), JobRow.not_before <= now),
                 *lane,
             )
-            .order_by(JobRow.created_at, JobRow.job_id)
+            # Somebody waits for the answer to a question; the rest is first come, first served.
+            .order_by(JobRow.kind != JobKind.COPILOT.value, JobRow.created_at, JobRow.job_id)
             .limit(1)
             .with_for_update(skip_locked=True)
         ).first()
@@ -187,12 +188,15 @@ def finish(
     counts: dict[str, Any] | None = None,
     analysis: dict[str, Any] | None = None,
     follow_up: list[JobRow] | None = None,
+    last_step: Callable[[Session], list[JobRow]] | None = None,
 ) -> bool:
     """Mark the job done. `follow_up` jobs (an ingest job's analysis jobs, decision F1) are
-    queued in the same transaction, so they exist exactly when the job is done."""
+    queued in the same transaction, so they exist exactly when the job is done. `last_step` does
+    its work in that transaction too, and returns more jobs."""
     with Session(engine) as session, session.begin():
         if not holds(session.connection(), job_id, worker_id):
             return False
+        jobs = [*(follow_up or []), *(last_step(session) if last_step else [])]
         session.execute(
             update(JobRow)
             .where(JobRow.job_id == job_id)
@@ -205,7 +209,7 @@ def finish(
                 analysis=analysis,
             )
         )
-        session.add_all(follow_up or [])
+        session.add_all(jobs)
     return True
 
 
@@ -261,8 +265,9 @@ def fail(
 
 
 def delete_upload_rows(connection: Connection | Session, upload_id: str) -> None:
-    """Delete everything stored from one upload: its alerts, incidents (with their event links),
-    events and quarantined records."""
+    """Delete everything stored from one unfinished upload: its alerts, incidents (with their event
+    links), events and quarantined records. No incident of another upload links its events: those
+    join in the transaction that marks the job as done (incidents/growth.py)."""
     for model in (AlertRow, IncidentRow, EventRow, QuarantineRow):
         connection.execute(delete(model).where(model.upload_id == upload_id))
 

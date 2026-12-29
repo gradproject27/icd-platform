@@ -1,0 +1,46 @@
+{
+  "items": [
+    {
+      "kind": "incident",
+      "id": "inc-f1249e734849d459",
+      "title": "Abuse Elevation Control Mechanism",
+      "detail": "inc-f1249e734849d459, risk high"
+    },
+    {
+      "kind": "alert",
+      "id": "alr-6ede3108ff00672c",
+      "title": "Account added to an administrators group",
+      "detail": "web-01"
+    },
+    {
+      "kind": "alert",
+      "id": "alr-3a7606d2ea458b41",
+      "title": "New local account created",
+      "detail": "web-01"
+    },
+    {
+      "kind": "alert",
+      "id": "alr-75dc61a6e225a686",
+      "title": "Sensitive command run with sudo",
+      "detail": "web-01, deploy"
+    },
+    {
+      "kind": "alert",
+      "id": "alr-6baad5aef9a3b065",
+      "title": "Successful sign-in after repeated failures",
+      "detail": "web-01, 203.0.113.50"
+    },
+    {
+      "kind": "alert",
+      "id": "alr-11f26ce9aa50d900",
+      "title": "Repeated failed sign-ins from one address",
+      "detail": "web-01, 203.0.113.50"
+    },
+    {
+      "kind": "asset",
+      "id": "asset-web-01",
+      "title": "asset-web-01",
+      "detail": "Tier 2, Public website"
+    }
+  ]
+}

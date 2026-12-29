@@ -7,6 +7,7 @@ A duplicate event_id within one upload is quarantined, never dropped.
 
 from collections import Counter
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Any
 
@@ -18,12 +19,16 @@ from app.api.schemas import LIVE_SOURCES, DatasetSource, ErrorCode, IntakeCounts
 from app.confidence.handoff import pending
 from app.contracts import Event
 from app.detection.store import detect_upload, link_alerts
+from app.incidents.growth import Growth
 from app.incidents.store import IncidentConflict, MissingEvents, correlate_upload
 from app.ingest.interface import IntakeContext, ParseError, Parser, Quarantined
 from app.ingest.registry import PARSERS
+from app.jobs.analysis import analysis_jobs_for
 from app.jobs.errors import JobFailure, JobLost
 from app.jobs.queue import delete_upload_rows, holds, set_progress, unfinished_uploads
 from app.models import EventRow, JobRow, QuarantineRow, UploadRow
+from app.response.clock import DatabaseClock
+from app.response.engine import ResponseEngine
 from app.settings import Settings
 
 BATCH_SIZE = 1000
@@ -183,6 +188,15 @@ class _Intake:
         }
 
 
+@dataclass(frozen=True)
+class IngestResult:
+    """`last_step` is for the transaction that marks the job as done (queue.finish); None when the
+    incidents are stored already."""
+
+    counts: dict[str, Any]
+    last_step: Callable[[Session], list[JobRow]] | None = None
+
+
 def run_ingest(
     engine: Engine,
     job: JobRow,
@@ -191,8 +205,8 @@ def run_ingest(
     clock: Callable[[], datetime],
     parsers: dict[DatasetSource, Parser] = PARSERS,
     confidence_pending: bool = False,
-) -> dict[str, Any]:
-    """Process one upload. Returns the final counts, or raises JobFailure or JobLost."""
+) -> IngestResult:
+    """Process one upload, or raise JobFailure or JobLost."""
     assert job.upload_id is not None
     with Session(engine) as session:
         upload = session.get(UploadRow, job.upload_id)
@@ -272,6 +286,21 @@ def run_ingest(
 
     # Decision D3 (docs/incident-storage.md): the job is done only once its incidents are stored.
     progress(JobStage.CORRELATING, counts)
+    if live:
+        # Its events can join incidents of other uploads, so nothing is stored before the job ends.
+        with Session(engine) as session:
+            growth = Growth(
+                session, upload.upload_id, upload.dataset_id, clock(),
+                ResponseEngine(engine, DatabaseClock(engine)),
+            )  # fmt: skip
+
+        def last_step(session: Session) -> list[JobRow]:
+            changed = growth.apply(session)
+            if alerts:
+                link_alerts(session, upload.upload_id, changed)
+            return analysis_jobs_for(session, changed, clock(), settings.job_max_attempts)
+
+        return IngestResult(counts, last_step)
     try:
         correlate_upload(
             engine, upload.upload_id, clock(), owner=owner,
@@ -280,5 +309,6 @@ def run_ingest(
     except (IncidentConflict, MissingEvents, ValueError) as exc:
         raise JobFailure(ErrorCode.CORRELATION_FAILED, f"Correlation failed: {exc}") from exc
     if alerts:
-        link_alerts(engine, upload.upload_id)
-    return counts
+        with Session(engine) as session, session.begin():
+            link_alerts(session, upload.upload_id)
+    return IngestResult(counts)

@@ -9,7 +9,7 @@ import type {
   ScenarioId,
   UserRole,
 } from "./api/contracts";
-import type { ActionState, IncidentSummary, SafetyReason, Severity, Verdict } from "./api/c1";
+import type { ActionState, DatasetSource, IncidentSummary, JobKind, SafetyReason, Severity, Verdict } from "./api/c1";
 
 // The one place that maps contract enum values to UI labels. Typed with the generated enum types,
 // so a value C3 adds to (or removes from) a schema is a compile error here until it is labelled.
@@ -56,6 +56,40 @@ export const DETECTED_BY_LABELS: Record<IncidentSummary["detected_by"][number], 
   dataset_label: "Dataset label (test data)",
 };
 
+/** Where logs come from. The first four are formats of real systems, the others are test datasets. */
+export const DATASET_LABELS: Record<DatasetSource, string> = {
+  "linux-auth": "Linux sign-in log",
+  "web-access": "Web access log",
+  "windows-events": "Windows events",
+  "wazuh-alerts": "Wazuh alerts",
+  fixture: "ICD example data",
+  precinct6: "Precinct 6 dataset",
+  "unsw-nb15": "UNSW-NB15 dataset",
+  "cic-ids2017": "CIC-IDS2017 dataset",
+  "loghub-bgl": "Loghub BGL dataset",
+  "loghub-thunderbird": "Loghub Thunderbird dataset",
+  otrf: "OTRF dataset",
+  "nf-unsw-nb15-v3": "NF-UNSW-NB15 v3 dataset",
+  "nf-cse-cic-ids2018-v3": "NF-CSE-CIC-IDS2018 v3 dataset",
+};
+/** The sources that ICD's own detection rules read. */
+export const LIVE_SOURCES = ["linux-auth", "web-access", "windows-events", "wazuh-alerts"] as const satisfies readonly DatasetSource[];
+
+/** The stages of the pipeline. */
+export const JOB_KIND_LABELS: Record<JobKind, string> = {
+  ingest: "Read, detect and correlate",
+  confidence: "Check the confidence",
+  analysis: "Write the AI analysis",
+  copilot: "Answer the Copilot",
+};
+
+export const ENTITY_LABELS: Record<string, string> = {
+  host: "Host",
+  user: "Account",
+  src_ip: "Source address",
+  dst_ip: "Destination address",
+};
+
 export const ACTION_STATE_LABELS: Record<ActionState, string> = {
   proposed: "Proposed",
   approved: "Approved, running",
@@ -79,7 +113,6 @@ export const SAFETY_REASON_LABELS: Record<SafetyReason, string> = {
 };
 
 export const SEVERITY_UNAVAILABLE_LABEL = "Severity unavailable";
-export const SIMULATED_LABEL = "[SIMULATED]";
 
 export const ANALYSIS_STATUS_LABELS: Record<AnalysisStatus, string> = {
   not_started: "Not started",
@@ -89,7 +122,7 @@ export const ANALYSIS_STATUS_LABELS: Record<AnalysisStatus, string> = {
 };
 
 // Simulated response catalogue v0 (docs/response-workflow-spec.md section 9). Every scenario is a
-// simulation; screens add the SIMULATED label next to it.
+// simulation.
 export const SCENARIO_LABELS: Record<ScenarioId, string> = {
   S1: "Keep the host isolated and flag it for investigation",
   S2: "Isolate the host and block the source IP",
@@ -107,8 +140,7 @@ export const ROLE_LABELS: Record<UserRole, string> = {
   security_engineer: "Security Engineer",
 };
 
-// Audit event types (response-workflow-spec.md section 11; auth doc). Records about simulated
-// actions add the SIMULATED badge on screen.
+// Audit event types (response-workflow-spec.md section 11; auth doc).
 export const AUDIT_EVENT_LABELS: Record<AuditEventType, string> = {
   status_changed: "Status changed",
   transition_refused: "Transition refused",
@@ -122,7 +154,7 @@ export const AUDIT_EVENT_LABELS: Record<AuditEventType, string> = {
   "scenario.selected": "Scenario selected",
   "scenario.no_match": "No scenario matched",
   "action.simulated": "Action simulated",
-  "isolation.released": "Isolation released",
+  "isolation.released": "Simulated isolation released",
   "notification.sent": "Notification sent",
   "auth.login_succeeded": "Login succeeded",
   "auth.login_failed": "Login failed",
@@ -144,6 +176,24 @@ export const AUDIT_EVENT_LABELS: Record<AuditEventType, string> = {
   "case.note_added": "Note added",
   "case.verdict_recorded": "Verdict recorded",
   "incident.report_exported": "Incident report exported",
+  "detection.rule_switched": "Detection rule switched",
+  "expected_activity.added": "Activity marked as expected",
+  "expected_activity.ended": "Expected activity ended",
+  "indicator.created": "Indicator added",
+  "indicator.updated": "Indicator changed",
+  "indicator.imported": "Indicators imported",
+  "vulnerability.changed": "Vulnerability changed",
+  "vulnerability.imported": "Vulnerabilities imported",
+  "case.task_added": "Task added",
+  "case.task_changed": "Task changed",
+  "case.deadline_changed": "Deadline changed",
+  "playbook.changed": "Playbook changed",
+  "playbook.started": "Playbook started",
+  "shift.handed_over": "Shift handed over",
+  "sla.targets_changed": "Targets changed",
+  "connector.changed": "Connector changed",
+  "access.reviewed": "Account reviewed",
+  "copilot.asked": "Copilot asked",
 };
 
 export const AUDIT_RESULT_LABELS: Record<AuditResult, string> = {
@@ -155,7 +205,7 @@ export const AUDIT_RESULT_LABELS: Record<AuditResult, string> = {
 
 // Why C5 sent a notification (engine reasons; spec T03, T09, T11).
 export const NOTIFICATION_REASON_LABELS: Record<string, string> = {
-  freeze_started: "Response window opened, host isolated (SIMULATED)",
+  freeze_started: "Response window opened, simulated isolation started",
   analysis_failed: "AI analysis failed: a person must decide",
   safety_escalated: "The safety policy left the decision to a person: escalated",
   no_match: "Window expired and no scenario matched: escalated",
@@ -197,20 +247,45 @@ export const NO_FREEZE_REASON_LABELS: Record<string, string> = {
 // Page names for the app shell: sidebar links and breadcrumbs (SOC UI phase 2). The sidebar link
 // names are the accessible names the tests query; do not change them.
 export const PAGE_LABELS = {
-  overview: "Overview",
-  incidents: "Incidents",
+  overview: "Dashboard",
+  insights: "SOC Insights",
+  operations: "SOC Operations",
   alerts: "Alerts",
-  rules: "Detection rules",
-  aiAnalysis: "AI analysis",
-  responses: "Response center",
+  review: "Investigation Queue",
+  incidents: "Incidents",
   cases: "Cases",
-  review: "Review queue",
-  entities: "Risk",
+  campaigns: "Campaigns",
+  hunt: "Hunt",
+  evaluate: "Evaluate on History",
+  rules: "Detection Rules",
+  coverage: "MITRE Coverage",
+  tuning: "Detection Tuning",
+  shifts: "Shifts",
+  threatIntel: "Threat Intel",
+  graph: "Attack Graph",
+  copilot: "AI Copilot",
+  aiAnalysis: "AI Analysis",
+  advisor: "Coverage Advisor",
+  entities: "Entity Risk",
+  vulnerabilities: "Vulnerabilities",
+  playbooks: "Playbooks",
+  responses: "Response Center",
+  decoys: "Honeytokens",
+  fileIntegrity: "File Integrity",
+  getStarted: "Get Started",
+  connectors: "Connectors",
   upload: "Upload",
-  configuration: "Configuration",
-  assets: "Assets",
-  auditLog: "Audit log",
+  assets: "Assets & Hosts",
   users: "Users",
+  roles: "Roles & Permissions",
+  accessReview: "Access Review",
+  expected: "Expected Activity",
+  compliance: "Compliance",
+  team: "Team Analytics",
+  sla: "SLA Tracking",
+  digest: "Executive Digest",
+  auditLog: "Audit Log",
+  configuration: "Settings",
   account: "Password",
   notFound: "Page not found",
 } as const;
@@ -221,15 +296,14 @@ export const INCIDENT_SUBPAGE_LABELS = {
   "case-report": "Incident report",
   decision: "Pending decision",
   explanation: "Explanation",
+  work: "Tasks and playbooks",
+  copilot: "Copilot",
   graph: "Entity graph",
   audit: "Audit trail",
 } as const;
 
 // The first tab of the incident workspace (SOC UI phase 5): the incident detail page itself.
 export const INCIDENT_DETAILS_TAB_LABEL = "Details";
-
-// The shell's SIMULATED strip (decision D5, wireframes section 2.4).
-export const SIMULATED_BANNER_TEXT = "Responses in ICD are SIMULATED. No real system is changed.";
 
 // Recent decisions (GET /decisions/recent, P6). Moved unchanged from ScenarioMeta.tsx.
 export const DECISION_LABELS: Record<string, string> = {

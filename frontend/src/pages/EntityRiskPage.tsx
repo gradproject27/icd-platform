@@ -4,9 +4,12 @@ import { ApiError } from "../api/errors";
 import { getEntityRisk } from "../api/incidents";
 import type { EntityRiskList } from "../api/proposed";
 import { DataTable, type DataTableColumn } from "../components/DataTable";
+import { PageHeader } from "../components/Page";
 import { PageState } from "../components/PageState";
 import { SeverityChip } from "../components/RiskChip";
+import { Segments } from "../components/Segments";
 import { formatLocalDateTime } from "../countdown/clock";
+import { PAGE_LABELS } from "../labels";
 
 // Entity risk (P3 of the competitor feature study): per source-side entity, a rank-weighted
 // roll-up of its incidents' risk scores and the ATT&CK tactics of its flagged events, as the
@@ -41,11 +44,10 @@ export function EntityRiskPage() {
 
   return (
     <section>
-      <h1>Entity risk</h1>
-      <p className="note">
+      <PageHeader title={PAGE_LABELS.entities} actions={<Segments label="View" items={[["/entities", "Entities"], ["/alerts", "Alerts"]]} current="/entities" />}>
         Each source-side entity (source IP, else user, else host of its flagged events) with a roll-up of its incidents'
         risk scores. A read-only view: it never changes an incident's score or level and never starts a response.
-      </p>
+      </PageHeader>
       {load.kind === "loading" && <PageState kind="loading" message="Loading entity risk…" />}
       {load.kind === "error" && (
         <PageState
@@ -77,11 +79,11 @@ function EntityTable({ data }: { data: EntityRiskList }) {
       <DataTable
         caption="Entities, highest score first"
         captionClassName="factor-table__caption"
-        className="factor-table"
+        className="table"
         columns={[
           { key: "entity", header: "Entity", rowHeader: true, renderCell: (item) => <span className="mono">{item.entity}</span> },
           { key: "level", header: "Level", renderCell: (item) => <SeverityChip risk={item} /> },
-          { key: "score", header: "Score", renderCell: (item) => <span className="num">{item.score} / 100</span> },
+          { key: "score", header: "Score", renderCell: (item) => <span className="num nowrap">{item.score} / 100</span> },
           {
             key: "incidents",
             header: "Incidents (score)",

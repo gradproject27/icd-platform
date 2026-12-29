@@ -18,10 +18,7 @@ const NOW = Date.parse("2026-11-02T09:15:00.000Z");
 const iso = (ms: number) => new Date(ms).toISOString();
 
 const summaries = new Map(
-  stubData.items.map(({ incident, entities, recommended_scenario_id }) => [
-    incident.incident_id,
-    { incident, entities, recommended_scenario_id } as IncidentSummary,
-  ]),
+  stubData.items.map((item) => [item.incident.incident_id, item as unknown as IncidentSummary]),
 );
 
 const openWindow = (incidentId: string) => ({
@@ -155,10 +152,9 @@ describe("PendingDecisionPage", () => {
     expect(header()).toHaveTextContent(/Last event\d{4}-\d\d-\d\d \d\d:\d\d/);
     expect(header()).toHaveTextContent("Entitiesdb-01, file-01, web-01 +6");
     expect(screen.getByRole("timer")).toHaveTextContent("1:00");
-    expect(screen.getByText(/Simulated isolation is active for this incident/)).toHaveTextContent("[SIMULATED]");
+    expect(screen.getByText(/Simulated isolation is active for this incident/)).toBeInTheDocument();
 
     const recommendation = screen.getByRole("region", { name: /Recommended response/ });
-    expect(recommendation).toHaveTextContent("[SIMULATED]");
     expect(recommendation).toHaveTextContent("S2 Isolate the host and block the source IP.");
     expect(recommendation).toHaveTextContent("Chosen by the catalogue lookup, not by the AI.");
 
@@ -166,13 +162,13 @@ describe("PendingDecisionPage", () => {
       .getAllByRole("radio")
       .map((radio) => radio.closest("label")?.textContent);
     expect(labels).toEqual([
-      "Approve recommended action (S2, SIMULATED)",
-      "Reject and release simulated isolation (SIMULATED)",
-      "Select another scenario (SIMULATED):",
-      "S1 Keep the host isolated and flag it for investigation (SIMULATED)",
-      "S2 Isolate the host and block the source IP (SIMULATED)",
-      "S3 Isolate the host and disable the involved account (SIMULATED)",
-      "S4 Release isolation and raise monitoring (SIMULATED)",
+      "Approve recommended action (S2)",
+      "Reject and release simulated isolation",
+      "Select another scenario:",
+      "S1 Keep the host isolated and flag it for investigation",
+      "S2 Isolate the host and block the source IP",
+      "S3 Isolate the host and disable the involved account",
+      "S4 Release isolation and raise monitoring",
     ]);
     expect(screen.getByRole("button", { name: "Review decision" })).toBeDisabled();
   });
@@ -182,14 +178,14 @@ describe("PendingDecisionPage", () => {
     renderPage("inc-stub-01");
     await advance(0);
 
-    fireEvent.click(option("Approve recommended action (S2, SIMULATED)"));
+    fireEvent.click(option("Approve recommended action (S2)"));
     fireEvent.click(screen.getByRole("button", { name: "Review decision" }));
     await advance(10_000);
 
     const confirm = screen.getByRole("region", { name: "Confirm your decision" });
     expect(confirm).toHaveTextContent("Incident inc-stub-01");
-    expect(confirm).toHaveTextContent("Decision: Approve recommended action (SIMULATED)");
-    expect(confirm).toHaveTextContent("Scenario: S2 Isolate the host and block the source IP [SIMULATED]");
+    expect(confirm).toHaveTextContent("Decision: Approve recommended action");
+    expect(confirm).toHaveTextContent("Scenario: S2 Isolate the host and block the source IP");
     expect(confirm).toHaveTextContent("Comment: (none)");
     expect(confirm).toHaveTextContent("No real system is changed. The action is simulated and audited.");
     expect(confirm).toHaveTextContent("0:50 left");
@@ -202,8 +198,8 @@ describe("PendingDecisionPage", () => {
     expect(postedBody(fetchMock)).toEqual({ decision: "approve", scenario_id: "S2", window_id: "win-0001", comment: null });
     const recorded = screen.getByRole("region", { name: "Decision recorded" });
     expect(recorded).toHaveTextContent("By stub-analyst at");
-    expect(recorded).toHaveTextContent("Decision: Approve recommended action (SIMULATED)");
-    expect(recorded).toHaveTextContent("Scenario: S2 Isolate the host and block the source IP [SIMULATED]");
+    expect(recorded).toHaveTextContent("Decision: Approve recommended action");
+    expect(recorded).toHaveTextContent("Scenario: S2 Isolate the host and block the source IP");
     expect(recorded).toHaveTextContent("Status: Response in Progress");
     // The page header follows the new state too, not only the recorded-decision box.
     expect(header()).toHaveTextContent("StateResponse in Progress");
@@ -215,14 +211,14 @@ describe("PendingDecisionPage", () => {
     renderPage("inc-stub-01");
     await advance(0);
 
-    fireEvent.click(option("Reject and release simulated isolation (SIMULATED)"));
+    fireEvent.click(option("Reject and release simulated isolation"));
     fireEvent.click(screen.getByRole("button", { name: "Review decision" }));
     expect(screen.getByRole("region", { name: "Confirm your decision" })).toHaveTextContent(
-      "Decision: Reject and release simulated isolation (SIMULATED)",
+      "Decision: Reject and release simulated isolation",
     );
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
 
-    expect(option("Reject and release simulated isolation (SIMULATED)")).toBeChecked();
+    expect(option("Reject and release simulated isolation")).toBeChecked();
   });
 
   it("without a window: no countdown, no isolation, 'Reject the recommendation', and select with a comment", async () => {
@@ -245,11 +241,11 @@ describe("PendingDecisionPage", () => {
     expect(screen.getByText("No response window. No automatic action will run.")).toBeInTheDocument();
     expect(screen.queryByRole("timer")).not.toBeInTheDocument();
     expect(screen.queryByText(/Simulated isolation is active/)).not.toBeInTheDocument();
-    expect(option("Reject the recommendation (SIMULATED)")).toBeInTheDocument();
+    expect(option("Reject the recommendation")).toBeInTheDocument();
     expect(header()).toHaveTextContent("RiskMedium 55");
 
-    fireEvent.click(option("S4 Release isolation and raise monitoring (SIMULATED)"));
-    expect(option("Select another scenario (SIMULATED):")).toBeChecked();
+    fireEvent.click(option("S4 Release isolation and raise monitoring"));
+    expect(option("Select another scenario:")).toBeChecked();
     fireEvent.change(screen.getByLabelText(/^Comment/), { target: { value: "  Monitor only  " } });
     fireEvent.click(screen.getByRole("button", { name: "Review decision" }));
     expect(screen.getByRole("region", { name: "Confirm your decision" })).toHaveTextContent("Comment: Monitor only");
@@ -259,7 +255,7 @@ describe("PendingDecisionPage", () => {
 
     expect(postedBody(fetchMock)).toEqual({ decision: "select", scenario_id: "S4", window_id: null, comment: "Monitor only" });
     const recorded = screen.getByRole("region", { name: "Decision recorded" });
-    expect(recorded).toHaveTextContent("Decision: Select another scenario (SIMULATED)");
+    expect(recorded).toHaveTextContent("Decision: Select another scenario");
     expect(recorded).toHaveTextContent("Comment: Monitor only");
   });
 
@@ -271,10 +267,10 @@ describe("PendingDecisionPage", () => {
     expect(screen.getByRole("region", { name: /Recommended response/ })).toHaveTextContent(
       "No catalogue scenario matches this incident.",
     );
-    expect(option(/Approve recommended action \(SIMULATED\)/)).toBeDisabled();
+    expect(option(/Approve recommended action/)).toBeDisabled();
     expect(screen.getByText("No recommended scenario")).toBeInTheDocument();
-    expect(option("Reject the recommendation (SIMULATED)")).toBeEnabled();
-    expect(option("S1 Keep the host isolated and flag it for investigation (SIMULATED)")).toBeEnabled();
+    expect(option("Reject the recommendation")).toBeEnabled();
+    expect(option("S1 Keep the host isolated and flag it for investigation")).toBeEnabled();
   });
 
   it("reports a decision refused because the window expired (409) and closes the options", async () => {
@@ -285,7 +281,7 @@ describe("PendingDecisionPage", () => {
     renderPage("inc-stub-01");
     await advance(0);
 
-    fireEvent.click(option("Approve recommended action (S2, SIMULATED)"));
+    fireEvent.click(option("Approve recommended action (S2)"));
     fireEvent.click(screen.getByRole("button", { name: "Review decision" }));
     fireEvent.click(screen.getByRole("button", { name: "Submit decision" }));
     await advance(0);
@@ -306,7 +302,7 @@ describe("PendingDecisionPage", () => {
     renderPage("inc-stub-03");
     await advance(0);
 
-    fireEvent.click(option("Reject the recommendation (SIMULATED)"));
+    fireEvent.click(option("Reject the recommendation"));
     fireEvent.click(screen.getByRole("button", { name: "Review decision" }));
     fireEvent.click(screen.getByRole("button", { name: "Submit decision" }));
     await advance(0);
@@ -326,10 +322,10 @@ describe("PendingDecisionPage", () => {
     await advance(0);
 
     const recorded = screen.getByRole("region", { name: "Decision recorded" });
-    expect(recorded).toHaveTextContent("Decision: Reject and release simulated isolation (SIMULATED)");
+    expect(recorded).toHaveTextContent("Decision: Reject and release simulated isolation");
     expect(recorded).toHaveTextContent("Scenario: none");
     expect(recorded).toHaveTextContent("Comment: False positive");
-    expect(recorded).toHaveTextContent("Simulated isolation released. [SIMULATED]");
+    expect(recorded).toHaveTextContent("Simulated isolation released.");
     expect(recorded).not.toHaveTextContent("Action ");
     expect(screen.queryByRole("group", { name: "Your decision" })).not.toBeInTheDocument();
   });
@@ -348,7 +344,7 @@ describe("PendingDecisionPage", () => {
     await advance(0);
 
     const recorded = screen.getByRole("region", { name: "Decision recorded" });
-    expect(recorded).toHaveTextContent("Decision: Reject the recommendation (SIMULATED)");
+    expect(recorded).toHaveTextContent("Decision: Reject the recommendation");
     expect(recorded).not.toHaveTextContent("isolation released");
   });
 
@@ -362,7 +358,7 @@ describe("PendingDecisionPage", () => {
     await advance(0);
 
     const recorded = screen.getByRole("region", { name: "Decision recorded" });
-    expect(recorded).toHaveTextContent("Action act-stub-inc-stub-01-1 (SIMULATED): Approved, running…");
+    expect(recorded).toHaveTextContent("Action act-stub-inc-stub-01-1: Approved, running…");
     const decisionReads = () => fetchMock.mock.calls.filter(([url]) => String(url).endsWith("/decision")).length;
     const before = decisionReads();
     await advance(1_000);
@@ -377,7 +373,7 @@ describe("PendingDecisionPage", () => {
     const pad = (n: number) => String(n).padStart(2, "0");
     const at = new Date(executedAt);
     expect(recorded).toHaveTextContent(
-      `Action act-stub-inc-stub-01-1 (SIMULATED): Simulated, succeeded at ${pad(at.getHours())}:${pad(at.getMinutes())}:${pad(at.getSeconds())}`,
+      `Action act-stub-inc-stub-01-1: Simulated, succeeded at ${pad(at.getHours())}:${pad(at.getMinutes())}:${pad(at.getSeconds())}`,
     );
     expect(header()).toHaveTextContent("StateResolved");
 
@@ -395,7 +391,7 @@ describe("PendingDecisionPage", () => {
     await advance(0);
 
     expect(screen.getByRole("region", { name: "Decision recorded" })).toHaveTextContent(
-      "Action act-stub-inc-stub-01-1 (SIMULATED): Simulated, failed: Simulator unavailable",
+      "Action act-stub-inc-stub-01-1: Simulated, failed: Simulator unavailable",
     );
   });
 
@@ -488,7 +484,7 @@ describe("PendingDecisionPage", () => {
     renderPage("inc-stub-03");
     await advance(0);
 
-    fireEvent.click(option("Reject the recommendation (SIMULATED)"));
+    fireEvent.click(option("Reject the recommendation"));
     fireEvent.click(screen.getByRole("button", { name: "Review decision" }));
     fireEvent.click(screen.getByRole("button", { name: "Submit decision" }));
     await advance(0);
@@ -553,7 +549,7 @@ describe("PendingDecisionPage", () => {
     renderPage("inc-stub-01");
     await advance(0);
 
-    expect(option("Approve recommended action (S2, SIMULATED)")).toBeInTheDocument();
+    expect(option("Approve recommended action (S2)")).toBeInTheDocument();
     expect(screen.queryByRole("radio", { name: /^No response needed/ })).not.toBeInTheDocument();
   });
 
@@ -564,7 +560,7 @@ describe("PendingDecisionPage", () => {
 
     expect(screen.queryByText(/The options are closed/)).not.toBeInTheDocument();
     expect(screen.queryByRole("radio", { name: /Reject/ })).not.toBeInTheDocument();
-    expect(option("Select another scenario (SIMULATED):")).toBeEnabled();
+    expect(option("Select another scenario:")).toBeEnabled();
     expect(option(/^No response needed/)).toBeEnabled();
   });
 
@@ -656,9 +652,8 @@ describe("PendingDecisionPage", () => {
     await advance(1_000);
     const box = screen.getByRole("region", { name: "Selected by the system at the deadline" });
     expect(box).toHaveTextContent("S2");
-    expect(box).toHaveTextContent("[SIMULATED]");
     expect(box).toHaveTextContent("Status: Resolved");
-    expect(within(box).getByRole("status")).toHaveTextContent("Action act-9 (SIMULATED): simulated, succeeded");
+    expect(within(box).getByRole("status")).toHaveTextContent("Action act-9: simulated, succeeded");
     expect(within(header()).getByText("Resolved")).toBeInTheDocument();
     expect(screen.queryByRole("group", { name: "Your decision" })).not.toBeInTheDocument();
   });

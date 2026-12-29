@@ -1,0 +1,16 @@
+{
+  "incident_id": "inc-c26f7ef338998431",
+  "indicators": [
+    {
+      "indicator_id": 1,
+      "purpose": "threat",
+      "kind": "ip",
+      "value": "203.0.113.50",
+      "severity": "high",
+      "source": "Our own incidents",
+      "note": "Password attack on web-01",
+      "events": 1
+    }
+  ],
+  "weaknesses": []
+}

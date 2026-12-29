@@ -1,0 +1,109 @@
+{
+  "$defs": {
+    "PlaybookScope": {
+      "additionalProperties": false,
+      "description": "Which incidents a playbook is offered for. Empty lists: any.",
+      "properties": {
+        "incident_types": {
+          "default": [],
+          "items": {
+            "maxLength": 120,
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 30,
+          "title": "Incident Types",
+          "type": "array"
+        },
+        "min_level": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RiskLevel"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "title": "PlaybookScope",
+      "type": "object"
+    },
+    "PlaybookStep": {
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "default": "manual",
+          "enum": [
+            "manual",
+            "decision"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "title": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title"
+      ],
+      "title": "PlaybookStep",
+      "type": "object"
+    },
+    "RiskLevel": {
+      "description": "Risk level derived from the score by C3's configurable thresholds (FR-20).",
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "title": "RiskLevel",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "applies_to": {
+      "$ref": "#/$defs/PlaybookScope"
+    },
+    "description": {
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Description",
+      "type": "string"
+    },
+    "enabled": {
+      "default": true,
+      "title": "Enabled",
+      "type": "boolean"
+    },
+    "name": {
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    },
+    "steps": {
+      "items": {
+        "$ref": "#/$defs/PlaybookStep"
+      },
+      "maxItems": 40,
+      "minItems": 1,
+      "title": "Steps",
+      "type": "array"
+    }
+  },
+  "required": [
+    "name",
+    "description",
+    "applies_to",
+    "steps"
+  ],
+  "title": "PlaybookInput",
+  "type": "object"
+}

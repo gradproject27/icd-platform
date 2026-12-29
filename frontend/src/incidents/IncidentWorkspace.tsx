@@ -1,9 +1,10 @@
-import { useId, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { Link } from "react-router";
 import type { IncidentStatus } from "../api/contracts";
 import type { IncidentSummary } from "../api/proposed";
-import { INCIDENT_DETAILS_TAB_LABEL, INCIDENT_SUBPAGE_LABELS, SIMULATED_LABEL } from "../labels";
+import { INCIDENT_DETAILS_TAB_LABEL, INCIDENT_SUBPAGE_LABELS } from "../labels";
 import { STUB_BANNER } from "./format";
+import { Continuation } from "./Continuation";
 import { IncidentHeader } from "./IncidentHeader";
 
 // The investigation workspace (SOC UI phase 5): the incident detail page and its sub-pages share
@@ -11,12 +12,14 @@ import { IncidentHeader } from "./IncidentHeader";
 // the explanation, the graph and the audit trail keeps the incident in view. The routes and deep
 // links are the same as before; each tab is an ordinary link to its own page.
 
-export type WorkspaceTab = "detail" | "report" | "explanation" | "graph" | "audit" | "case-report";
+export type WorkspaceTab = "detail" | "report" | "explanation" | "work" | "copilot" | "graph" | "audit" | "case-report";
 
 const TABS: { tab: WorkspaceTab; path: string; label: string }[] = [
   { tab: "detail", path: "", label: INCIDENT_DETAILS_TAB_LABEL },
   { tab: "report", path: "/report", label: INCIDENT_SUBPAGE_LABELS.report },
   { tab: "explanation", path: "/explanation", label: INCIDENT_SUBPAGE_LABELS.explanation },
+  { tab: "work", path: "/work", label: INCIDENT_SUBPAGE_LABELS.work },
+  { tab: "copilot", path: "/copilot", label: INCIDENT_SUBPAGE_LABELS.copilot },
   { tab: "graph", path: "/graph", label: INCIDENT_SUBPAGE_LABELS.graph },
   { tab: "audit", path: "/audit", label: INCIDENT_SUBPAGE_LABELS.audit },
   { tab: "case-report", path: "/case-report", label: INCIDENT_SUBPAGE_LABELS["case-report"] },
@@ -49,7 +52,6 @@ export function IncidentWorkspace({ incidentId, title, current, status, children
 
 function WorkspaceTabs({ incidentId, current, status }: { incidentId: string; current: WorkspaceTab; status: IncidentStatus | null }) {
   const base = `/incidents/${encodeURIComponent(incidentId)}`;
-  const badgeId = useId();
   const decisionOpen = status !== null && DECISION_STATES.has(status);
   return (
     <nav className="workspace-tabs" aria-label="Incident">
@@ -68,12 +70,9 @@ function WorkspaceTabs({ incidentId, current, status }: { incidentId: string; cu
       </ul>
       {decisionOpen && (
         <p className="workspace-tabs__action">
-          <Link to={`${base}/decision`} className="workspace-tabs__decision" aria-describedby={badgeId}>
+          <Link to={`${base}/decision`} className="workspace-tabs__decision">
             {INCIDENT_SUBPAGE_LABELS.decision}
-          </Link>{" "}
-          <span id={badgeId} className="simulated-badge">
-            {SIMULATED_LABEL}
-          </span>
+          </Link>
         </p>
       )}
     </nav>
@@ -90,6 +89,7 @@ export function WorkspaceContext({ summary, stub }: { summary: IncidentSummary; 
         </p>
       )}
       <IncidentHeader summary={summary} chips />
+      <Continuation summary={summary} />
     </>
   );
 }

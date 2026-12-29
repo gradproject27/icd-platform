@@ -6,14 +6,17 @@ import { listIncidents } from "../api/incidents";
 import type { IncidentSummary } from "../api/proposed";
 import { DetectedBy } from "../components/AlertChips";
 import { DataTable, type DataTableColumn } from "../components/DataTable";
+import { PageHeader } from "../components/Page";
 import { PageState } from "../components/PageState";
 import { Pager } from "../components/Pager";
 import { RelativeAbsoluteTime } from "../components/RelativeAbsoluteTime";
 import { RiskChip } from "../components/RiskChip";
+import { SavedViews } from "../components/SavedViews";
 import { StatusChip } from "../components/StatusChip";
 import { formatLocalDateTime } from "../countdown/clock";
 import { entitiesText, STUB_BANNER } from "../incidents/format";
-import { ANALYSIS_STATUS_LABELS, INCIDENT_STATUS_LABELS, RISK_LEVEL_LABELS, SIMULATED_LABEL } from "../labels";
+import { ANALYSIS_STATUS_LABELS, INCIDENT_STATUS_LABELS, PAGE_LABELS, RISK_LEVEL_LABELS } from "../labels";
+import { useTimeWindow } from "../shell/timeWindow";
 
 // Incident list (wireframes.md 4.3). The server filters, sorts, counts and pages (P0-11, replacing
 // decision D8); all of it lives in the URL query, so a refresh or a shared link keeps it.
@@ -55,6 +58,9 @@ export function IncidentListPage() {
   const sortKey: SortKey = searchParams.get("sort") === "risk" ? "risk" : "time";
   const sortDir: SortDir = searchParams.get("dir") === "asc" ? "asc" : "desc";
 
+  const { hours, label } = useTimeWindow();
+  const view = new URLSearchParams(searchParams);
+  view.delete("offset");
   const q = searchParams.get("q") ?? "";
   const offset = Math.max(0, Number(searchParams.get("offset")) || 0);
 
@@ -66,6 +72,7 @@ export function IncidentListPage() {
         riskLevel: level,
         status: status ? [status] : [],
         q,
+        hours,
         sort: sortDir === "desc" ? `-${field}` : field,
         limit: PAGE_SIZE,
         offset,
@@ -80,9 +87,9 @@ export function IncidentListPage() {
       },
     );
     return () => controller.abort();
-  }, [level, status, q, sortKey, sortDir, offset, attempt]);
+  }, [level, status, q, hours, sortKey, sortDir, offset, attempt]);
 
-  const filtered = level !== null || status !== null || q !== "";
+  const filtered = level !== null || status !== null || q !== "" || hours !== null;
   const rows = load.kind === "ready" ? load.items : [];
 
   /** Any change of filter or order starts at the first page again. */
@@ -116,8 +123,10 @@ export function IncidentListPage() {
 
   return (
     <section>
-      <h1>Incidents</h1>
-      <p>Correlated incidents. Choose a column heading to change the order.</p>
+      <PageHeader title={PAGE_LABELS.incidents} actions={<Link className="button" to="/campaigns">Campaigns</Link>}>
+        Related suspicious events, grouped and scored. {label}. Choose a column heading to change the order.
+      </PageHeader>
+      <SavedViews page="incidents" query={view.toString()} onOpen={(query) => setSearchParams(new URLSearchParams(query), { replace: true })} />
 
       {load.kind === "ready" && load.stub && (
         <p className="stub-banner" role="note">
@@ -247,8 +256,8 @@ export function IncidentListPage() {
                       <>
                         <StatusChip status={status} />
                         {status === "awaiting_human_decision" && (
-                          <Link className="status-chip__action" to={`/incidents/${encodeURIComponent(incident.incident_id)}/decision`} aria-label={`Decide on ${incident.incident_id} ${SIMULATED_LABEL}`}>
-                            Decide {SIMULATED_LABEL}
+                          <Link className="status-chip__action" to={`/incidents/${encodeURIComponent(incident.incident_id)}/decision`} aria-label={`Decide on ${incident.incident_id}`}>
+                            Decide
                           </Link>
                         )}
                       </>

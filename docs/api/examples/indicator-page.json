@@ -1,0 +1,24 @@
+{
+  "items": [
+    {
+      "indicator_id": 1,
+      "purpose": "threat",
+      "kind": "ip",
+      "value": "203.0.113.50",
+      "severity": "high",
+      "source": "Our own incidents",
+      "note": "Password attack on web-01",
+      "active": true,
+      "valid_until": null,
+      "created_by": "soc-analyst",
+      "created_at": "2026-12-29T14:15:37.269411Z",
+      "sightings": 14,
+      "last_seen_at": "2026-12-28T03:41:00Z"
+    }
+  ],
+  "total": 1,
+  "active": 1,
+  "seen": 1,
+  "limit": 25,
+  "offset": 0
+}

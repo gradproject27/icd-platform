@@ -7,14 +7,13 @@ import { useCurrentUser } from "../auth/useCurrentUser";
 import { PageState } from "../components/PageState";
 import { RoleGate } from "../components/RoleGate";
 import { formatLocalDateTime } from "../countdown/clock";
-import { AUDIT_GROUP_LABELS, AUDIT_GROUP_OF, detailPairs, type AuditGroup } from "../incidents/audit";
+import { AUDIT_GROUP_LABELS, AUDIT_GROUP_OF, shownDetails, type AuditGroup } from "../incidents/audit";
 import { IncidentWorkspace, WorkspaceContext } from "../incidents/IncidentWorkspace";
 import { useIncident, type IncidentLoad } from "../incidents/useIncident";
 import { AUDIT_EVENT_LABELS, AUDIT_RESULT_LABELS, ROLE_LABELS } from "../labels";
 
-// Audit trail of one incident (S8-D11): C5's append-only records (C-14, FR-35) as written. Every
-// record about a simulated action carries the SIMULATED badge (NFR-SF-07). Filters live in the URL
-// query, like the incident list.
+// Audit trail of one incident (S8-D11): C5's append-only records (C-14, FR-35) as written. Filters live
+// in the URL query, like the incident list.
 
 /** The page shows the incident beside its records, so it needs both permissions. */
 const VIEWERS = rolesWith("incidents.read").filter((role) => rolesWith("incidents.read_audit").includes(role));
@@ -186,7 +185,7 @@ function AuditRecords({ incidentId, load, retry }: RecordsProps) {
 }
 
 function AuditRow({ record }: { record: AuditRecord }) {
-  const details = detailPairs(record);
+  const details = shownDetails(record);
   return (
     <tr>
       <td>
@@ -196,12 +195,6 @@ function AuditRow({ record }: { record: AuditRecord }) {
       </td>
       <td title={record.event_type}>
         {AUDIT_EVENT_LABELS[record.event_type]}
-        {record.simulated && (
-          <>
-            {" "}
-            <span className="simulated-badge">[SIMULATED]</span>
-          </>
-        )}
       </td>
       <td>
         {record.actor}

@@ -5,11 +5,12 @@ import { getIncidentCounts } from "../api/incidents";
 import type { IncidentCounts } from "../api/c1";
 import { rolesWith } from "../auth/roles";
 import { can, useCurrentUser } from "../auth/useCurrentUser";
+import { PageHeader } from "../components/Page";
 import { PageState } from "../components/PageState";
 import { RoleGate } from "../components/RoleGate";
 import { ScenarioMetaTable } from "../incidents/ScenarioMeta";
 import { STUB_BANNER } from "../incidents/format";
-import { SCENARIO_LABELS } from "../labels";
+import { SCENARIO_LABELS, PAGE_LABELS } from "../labels";
 
 // Configuration, read-only (S8-D13). The API serves no configuration yet (gap: GET /config/risk,
 // C3), so this page shows only what the incidents carry: which risk and correlation configuration
@@ -36,8 +37,7 @@ export function ConfigurationPage() {
   const current = useCurrentUser();
   return (
     <section>
-      <h1>Configuration</h1>
-      <p>Read-only. What configured the risk scores, the grouping and the simulated responses.</p>
+      <PageHeader title={PAGE_LABELS.configuration}>Read-only. What configured the risk scores, the grouping and the simulated responses.</PageHeader>
       <RoleGate current={current} allowed={rolesWith("configuration.read")} what="the configuration">
         <Configuration />
       </RoleGate>
@@ -113,7 +113,7 @@ function Configuration() {
 
       <section className="box" aria-labelledby="config-catalogue">
         <h2 id="config-catalogue">
-          Response catalogue v0 <span className="simulated-badge">[SIMULATED]</span>
+          Response catalogue v0
         </h2>
         <p className="muted">Every scenario is a simulation. S4 is never selected automatically (OD-20).</p>
         <table className="table">
@@ -127,7 +127,7 @@ function Configuration() {
             {SCENARIOS.map((id) => (
               <tr key={id}>
                 <th scope="row">{id}</th>
-                <td>{SCENARIO_LABELS[id]} (SIMULATED)</td>
+                <td>{SCENARIO_LABELS[id]}</td>
               </tr>
             ))}
           </tbody>

@@ -1,0 +1,192 @@
+{
+  "$defs": {
+    "Connector": {
+      "additionalProperties": false,
+      "properties": {
+        "connector_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Connector Id",
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "created_by": {
+          "minLength": 1,
+          "title": "Created By",
+          "type": "string"
+        },
+        "dataset_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DatasetSource"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Push: the kind of log it takes."
+        },
+        "delivered": {
+          "minimum": 0,
+          "title": "Delivered",
+          "type": "integer"
+        },
+        "enabled": {
+          "title": "Enabled",
+          "type": "boolean"
+        },
+        "format": {
+          "anyOf": [
+            {
+              "enum": [
+                "json",
+                "text"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Format"
+        },
+        "kind": {
+          "enum": [
+            "push",
+            "webhook"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "last_error": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Last Error"
+        },
+        "last_error_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Last Error At"
+        },
+        "last_ok_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Last file taken, or message delivered.",
+          "title": "Last Ok At"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "source_host": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Source Host"
+        },
+        "target": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Webhook: scheme and host only; the path is secret.",
+          "title": "Target"
+        },
+        "test_waiting": {
+          "description": "A test message was asked for and is not sent yet.",
+          "title": "Test Waiting",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "connector_id",
+        "kind",
+        "name",
+        "dataset_id",
+        "source_host",
+        "target",
+        "format",
+        "enabled",
+        "created_by",
+        "created_at",
+        "last_ok_at",
+        "last_error",
+        "last_error_at",
+        "delivered",
+        "test_waiting"
+      ],
+      "title": "Connector",
+      "type": "object"
+    },
+    "DatasetSource": {
+      "description": "Dataset an upload belongs to. Becomes Event.provenance.dataset_id.\n\nThe same IDs as the sources in contracts/label-mapping.json, plus `fixture` for\nsynthetic test files that are already a JSON list of Events, and the LIVE_SOURCES.",
+      "enum": [
+        "fixture",
+        "precinct6",
+        "unsw-nb15",
+        "cic-ids2017",
+        "loghub-bgl",
+        "loghub-thunderbird",
+        "otrf",
+        "nf-unsw-nb15-v3",
+        "nf-cse-cic-ids2018-v3",
+        "linux-auth",
+        "web-access",
+        "windows-events",
+        "wazuh-alerts"
+      ],
+      "title": "DatasetSource",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "items": {
+      "items": {
+        "$ref": "#/$defs/Connector"
+      },
+      "title": "Items",
+      "type": "array"
+    }
+  },
+  "required": [
+    "items"
+  ],
+  "title": "ConnectorList",
+  "type": "object"
+}

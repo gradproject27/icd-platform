@@ -2,6 +2,7 @@ import { useParams } from "react-router";
 import type { AnalysisReport, AuditRecord, Incident, LinkKey, RiskAssessment, ScenarioId } from "../api/contracts";
 import { getAuditTrail, getIncidentEvents, getReport } from "../api/incidents";
 import type { IncidentEventItem } from "../api/proposed";
+import { counted } from "../components/count";
 import { EventRef } from "../components/EventRef";
 import { PageState } from "../components/PageState";
 import { formatLocalDateTime } from "../countdown/clock";
@@ -179,7 +180,7 @@ function GroupingExplanation({ incident, events }: { incident: Incident; events:
       ) : (
         <>
           <p>
-            {events.length} events: {flagged} suspicious (a detection rule, another tool or a dataset label flagged them), {events.length - flagged} context. Context events
+            {counted(events.length, "event")}: {flagged} suspicious (a detection rule, another tool or a dataset label flagged them), {events.length - flagged} context. Context events
             share an entity in the time window and are never treated as flagged.
           </p>
           {first && (
@@ -269,7 +270,7 @@ function WindowExplanation({ audit }: { audit: AuditRecord[] | null }) {
             Recommended response:{" "}
             {recommended ? (
               <>
-                {recommended} {SCENARIO_LABELS[recommended]} <span className="simulated-badge">[SIMULATED]</span>. Advice from the
+                {recommended} {SCENARIO_LABELS[recommended]}. Advice from the
                 catalogue lookup, not chosen by the AI and not run until an analyst or the window expiry decides.
               </>
             ) : (

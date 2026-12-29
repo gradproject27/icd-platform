@@ -82,6 +82,8 @@ services:
       ICD_ALLOWED_ORIGINS: ${ICD_ALLOWED_ORIGINS:-}
       ICD_DEV_USER: ${ICD_DEV_USER:-}
       ICD_DEV_ROLE: ${ICD_DEV_ROLE:-}
+      # Read only to say whether the AI Copilot can answer; the api itself never calls a model.
+      ICD_ANALYSIS_BACKEND: ${ICD_ANALYSIS_BACKEND:-stub}
     volumes:
       - uploads:/data/uploads
     ports:
@@ -141,6 +143,7 @@ services:
       ICD_LLM_SITE: ${ICD_LLM_SITE:-local}
       ICD_LLM_API_KEY: ${ICD_LLM_API_KEY:-}
       ICD_LLM_NO_THINKING: ${ICD_LLM_NO_THINKING:-}
+      ICD_LLM_JSON_SCHEMA: ${ICD_LLM_JSON_SCHEMA:-}
       # replay (task 31): recorded real-model answers; empty = every file in app/analysis/replay_data
       ICD_REPLAY_FILES: ${ICD_REPLAY_FILES:-}
       ICD_HPC_SSH_TARGET: ${ICD_HPC_SSH_TARGET:-}

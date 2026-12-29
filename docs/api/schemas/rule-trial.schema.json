@@ -1,0 +1,85 @@
+{
+  "$defs": {
+    "DatasetSource": {
+      "description": "Dataset an upload belongs to. Becomes Event.provenance.dataset_id.\n\nThe same IDs as the sources in contracts/label-mapping.json, plus `fixture` for\nsynthetic test files that are already a JSON list of Events, and the LIVE_SOURCES.",
+      "enum": [
+        "fixture",
+        "precinct6",
+        "unsw-nb15",
+        "cic-ids2017",
+        "loghub-bgl",
+        "loghub-thunderbird",
+        "otrf",
+        "nf-unsw-nb15-v3",
+        "nf-cse-cic-ids2018-v3",
+        "linux-auth",
+        "web-access",
+        "windows-events",
+        "wazuh-alerts"
+      ],
+      "title": "DatasetSource",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "dataset_id": {
+      "$ref": "#/$defs/DatasetSource"
+    },
+    "hours": {
+      "anyOf": [
+        {
+          "maximum": 8784,
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Hours"
+    },
+    "min_events": {
+      "anyOf": [
+        {
+          "maximum": 10000,
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Min Events"
+    },
+    "rule_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Rule Id",
+      "type": "string"
+    },
+    "window_minutes": {
+      "anyOf": [
+        {
+          "maximum": 1440,
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Window Minutes"
+    }
+  },
+  "required": [
+    "rule_id",
+    "dataset_id"
+  ],
+  "title": "RuleTrial",
+  "type": "object"
+}

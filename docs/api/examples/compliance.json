@@ -1,0 +1,156 @@
+{
+  "checked_at": "2026-12-29T14:15:38.442353Z",
+  "controls": [
+    {
+      "key": "login",
+      "title": "Everybody signs in with their own account",
+      "state": "ok",
+      "finding": "Sign-in is required and five roles separate the duties.",
+      "iso_27001": [
+        "A.5.15",
+        "A.8.5"
+      ],
+      "nist_csf": [
+        "PR.AA"
+      ]
+    },
+    {
+      "key": "mfa",
+      "title": "A second factor at sign-in",
+      "state": "attention",
+      "finding": "ICD has no second factor yet. Protect the address with your VPN or reverse proxy.",
+      "iso_27001": [
+        "A.8.5"
+      ],
+      "nist_csf": [
+        "PR.AA"
+      ]
+    },
+    {
+      "key": "access-review",
+      "title": "Accounts are reviewed",
+      "state": "attention",
+      "finding": "Unused, or without a review in the last 90 days: 5 active accounts.",
+      "iso_27001": [
+        "A.5.18"
+      ],
+      "nist_csf": [
+        "PR.AA"
+      ]
+    },
+    {
+      "key": "audit",
+      "title": "The audit trail is complete and unchanged",
+      "state": "ok",
+      "finding": "41 records checked just now; the chain of hashes holds.",
+      "iso_27001": [
+        "A.8.15",
+        "A.5.28"
+      ],
+      "nist_csf": [
+        "PR.PS",
+        "RS.AN"
+      ]
+    },
+    {
+      "key": "raw",
+      "title": "Reading log lines leaves a trace",
+      "state": "ok",
+      "finding": "Only three roles may read log lines. Recorded so far: 1 reading.",
+      "iso_27001": [
+        "A.5.33",
+        "A.8.11"
+      ],
+      "nist_csf": [
+        "PR.DS"
+      ]
+    },
+    {
+      "key": "assets",
+      "title": "Assets are registered with an owner",
+      "state": "ok",
+      "finding": "1 asset is registered, each with an owner and a criticality.",
+      "iso_27001": [
+        "A.5.9"
+      ],
+      "nist_csf": [
+        "ID.AM"
+      ]
+    },
+    {
+      "key": "monitoring",
+      "title": "Logs arrive and are checked",
+      "state": "ok",
+      "finding": "2 live log files arrived in the last 2 days.",
+      "iso_27001": [
+        "A.8.16"
+      ],
+      "nist_csf": [
+        "DE.CM",
+        "DE.AE"
+      ]
+    },
+    {
+      "key": "incidents",
+      "title": "Incidents are decided and closed",
+      "state": "ok",
+      "finding": "Open for more than 7 days: 0 incidents.",
+      "iso_27001": [
+        "A.5.25",
+        "A.5.26"
+      ],
+      "nist_csf": [
+        "RS.MA"
+      ]
+    },
+    {
+      "key": "response",
+      "title": "No action runs without a person or a written rule",
+      "state": "ok",
+      "finding": "0 actions are recorded, 0 of them not simulated. ICD itself changes no real system.",
+      "iso_27001": [
+        "A.5.26"
+      ],
+      "nist_csf": [
+        "RS.MI"
+      ]
+    },
+    {
+      "key": "vulnerabilities",
+      "title": "Known weaknesses are handled",
+      "state": "attention",
+      "finding": "Open and critical or high: 1.",
+      "iso_27001": [
+        "A.8.8"
+      ],
+      "nist_csf": [
+        "ID.RA"
+      ]
+    },
+    {
+      "key": "intel",
+      "title": "Threat intelligence is used",
+      "state": "ok",
+      "finding": "1 indicator is compared with the logs.",
+      "iso_27001": [
+        "A.5.7"
+      ],
+      "nist_csf": [
+        "ID.RA"
+      ]
+    },
+    {
+      "key": "backup",
+      "title": "Backups exist and can be restored",
+      "state": "unknown",
+      "finding": "ICD cannot see your backups from inside. The administrator checks them with docs/deployment.md.",
+      "iso_27001": [
+        "A.8.13"
+      ],
+      "nist_csf": [
+        "PR.DS",
+        "RC.RP"
+      ]
+    }
+  ]
+}

@@ -27,10 +27,12 @@ from sqlalchemy.orm import Session
 from app.analysis.confidence import ConfidenceBasis
 from app.analysis.grounding import MASKED_TOKEN
 from app.analysis.store import latest_report, load_confidence_basis
+from app.api.alerts import alert_counts_for_incident
 from app.api.errors import ApiException
 from app.api.schemas import (
     AuditTrail,
     ContainmentList,
+    ContinuedIncident,
     DecisionRecord,
     DecisionRequest,
     EntityRiskIncident,
@@ -188,12 +190,29 @@ def _summaries(engine: Engine, rows: list[IncidentRow]) -> list[IncidentSummary]
             .join(AlertRow, AlertRow.alert_id == AlertEventRow.alert_id)
             .where(
                 IncidentEventRow.incident_id.in_(ids),
-                AlertRow.upload_id == IncidentEventRow.upload_id,  # as alerts_of_incident
+                alert_counts_for_incident(),
                 AlertEventRow.role == "match",
             )
             .distinct()
         ):
             raised[incident_id][source].add(alert_id)
+        uploads = dict(
+            session.execute(
+                select(
+                    IncidentEventRow.incident_id,
+                    func.count(IncidentEventRow.upload_id.distinct()),
+                )
+                .where(IncidentEventRow.incident_id.in_(ids))
+                .group_by(IncidentEventRow.incident_id)
+            ).all()
+        )
+        continued_by: dict[str, list[str]] = defaultdict(list)
+        for later, before in session.execute(
+            select(IncidentRow.incident_id, IncidentRow.continues_incident_id)
+            .where(IncidentRow.continues_incident_id.in_(ids))
+            .order_by(IncidentRow.first_event_at, IncidentRow.incident_id)
+        ):
+            continued_by[before].append(later)
         cases = {
             row.incident_id: row
             for row in session.scalars(
@@ -220,6 +239,15 @@ def _summaries(engine: Engine, rows: list[IncidentRow]) -> list[IncidentSummary]
                 alert_count=sum(len(found) for found in alerts.values()),
                 assignee=case.assignee if case else None,
                 verdict=case.verdict if case else None,
+                upload_count=uploads.get(row.incident_id, 0),
+                continues=(
+                    ContinuedIncident(
+                        incident_id=row.continues_incident_id, reason=row.continues_reason
+                    )
+                    if row.continues_incident_id
+                    else None
+                ),
+                continued_by=continued_by[row.incident_id],
                 incident=incident,
                 entities=_entities(by_incident[row.incident_id]),
                 recommended_scenario_id=(
@@ -267,6 +295,11 @@ _ANALYSIS = func.coalesce(
 _LEVEL = func.coalesce(IncidentRow.risk_level, RiskLevelFilter.NOT_SCORED.value)
 
 
+def _with_events_of(upload_id: str):
+    """The incidents an upload started or added to."""
+    return select(IncidentEventRow.incident_id).where(IncidentEventRow.upload_id == upload_id)
+
+
 @router.get("/incidents", response_model=IncidentList)
 def list_incidents(
     who: CurrentIdentity,
@@ -284,6 +317,9 @@ def list_incidents(
     verdict: Annotated[list[Verdict] | None, Query()] = None,
     open_only: Annotated[bool, Query(description="Leave out resolved and closed.")] = False,
     analysis_status: Annotated[list[AnalysisStatus] | None, Query()] = None,
+    hours: Annotated[
+        int | None, Query(ge=1, le=24 * 366, description="With activity in the last hours.")
+    ] = None,
     sort: IncidentSort = IncidentSort.NEWEST,
     limit: Annotated[int, Query(ge=1, le=MAX_INCIDENTS)] = MAX_INCIDENTS,
     offset: Annotated[int, Query(ge=0)] = 0,
@@ -309,8 +345,10 @@ def list_incidents(
         query = query.where(_STATUS.not_in(_FINISHED))
     if analysis_status:
         query = query.where(_ANALYSIS.in_([s.value for s in analysis_status]))
+    if hours is not None:
+        query = query.where(IncidentRow.last_event_at >= utcnow() - timedelta(hours=hours))
     if upload_id is not None:
-        query = query.where(IncidentRow.upload_id == upload_id)
+        query = query.where(IncidentRow.incident_id.in_(_with_events_of(upload_id)))
     if status:
         query = query.where(_STATUS.in_([s.value for s in status]))
     if risk_level:
@@ -406,7 +444,7 @@ def entity_risk_list(
     with Session(get_engine()) as session:
         query = select(IncidentRow).order_by(IncidentRow.last_event_at.desc())
         if upload_id is not None:
-            query = query.where(IncidentRow.upload_id == upload_id)
+            query = query.where(IncidentRow.incident_id.in_(_with_events_of(upload_id)))
         rows = list(session.scalars(query.limit(MAX_INCIDENTS)))
         # Only flagged events count, and they are read one batch at a time (P0-11).
         flagged = session.scalars(

@@ -30,6 +30,10 @@ export interface AlertQuery {
   source?: string | null;
   ruleId?: string | null;
   incidentId?: string;
+  technique?: string | null;
+  /** Leave out, or show only, what the team has explained. */
+  expected?: "yes" | "no" | null;
+  hours?: number | null;
   q?: string;
   sort?: "newest" | "severity";
   limit: number;
@@ -43,10 +47,13 @@ export function listAlerts(query: AlertQuery, signal?: AbortSignal): Promise<Ale
     source: query.source,
     rule_id: query.ruleId,
     incident_id: query.incidentId,
+    technique: query.technique,
+    expected: query.expected,
+    hours: query.hours,
     q: query.q,
     sort: query.sort,
   };
-  Object.entries(optional).forEach(([name, value]) => value && params.set(name, value));
+  Object.entries(optional).forEach(([name, value]) => value && params.set(name, String(value)));
   return request<AlertList>(`/alerts?${params}`, { signal });
 }
 

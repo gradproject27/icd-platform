@@ -15,6 +15,7 @@ import { CasePanel } from "../incidents/CasePanel";
 import { CloseIncident } from "../incidents/CloseIncident";
 import { IncidentWorkspace, WorkspaceContext } from "../incidents/IncidentWorkspace";
 import { KeyFacts } from "../incidents/KeyFacts";
+import { KnownContext } from "../incidents/KnownContext";
 import { RelatedIncidents } from "../incidents/RelatedIncidents";
 import { RiskAndConfidence } from "../incidents/RiskAndConfidence";
 import { useIncident } from "../incidents/useIncident";
@@ -87,6 +88,7 @@ function IncidentDetail({ incidentId }: { incidentId: string }) {
       <div className="workspace__grid">
         <div className="workspace__aside">
           <CasePanel incidentId={incidentId} status={incident.status} onChanged={refresh} />
+          <KnownContext incidentId={incidentId} />
           <KeyFacts incidentId={incidentId} facts={extra.facts} />
           <RelatedIncidents incidentId={incidentId} />
         </div>

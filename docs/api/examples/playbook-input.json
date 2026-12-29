@@ -1,0 +1,19 @@
+{
+  "name": "Password attack",
+  "description": "Failed sign-ins",
+  "applies_to": {
+    "incident_types": [],
+    "min_level": null
+  },
+  "steps": [
+    {
+      "kind": "manual",
+      "title": "Ask"
+    },
+    {
+      "kind": "decision",
+      "title": "Decide"
+    }
+  ],
+  "enabled": true
+}

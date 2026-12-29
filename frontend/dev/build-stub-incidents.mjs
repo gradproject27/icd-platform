@@ -95,6 +95,9 @@ export function buildStubData({ expected, events, overlay }) {
       alert_count: 0,
       assignee: null,
       verdict: null,
+      upload_count: 1,
+      continues: null,
+      continued_by: [],
     };
   });
 

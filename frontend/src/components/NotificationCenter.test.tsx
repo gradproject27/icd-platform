@@ -61,7 +61,7 @@ describe("NotificationCenter", () => {
     fireEvent.click(button());
     const item = within(panel()).getByRole("listitem");
     expect(within(item).getByRole("link", { name: INCIDENT })).toHaveAttribute("href", `/incidents/${INCIDENT}`);
-    expect(item).toHaveTextContent("Response window opened, host isolated (SIMULATED)");
+    expect(item).toHaveTextContent("Response window opened, simulated isolation started");
     expect(item).toHaveTextContent("(to Security Analyst, Security Manager)");
   });
 

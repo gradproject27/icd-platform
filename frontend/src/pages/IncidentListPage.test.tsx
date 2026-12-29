@@ -5,7 +5,7 @@ import stubData from "../../dev/stub-data/incidents.json";
 import type { IncidentSummary } from "../api/proposed";
 import { formatLocalDateTime } from "../countdown/clock";
 import { STUB_BANNER } from "../incidents/format";
-import { mockFetch } from "../test/fetch";
+import { jsonResponse, mockFetch } from "../test/fetch";
 import { answerIncidents } from "../test/incidentApi";
 import { IncidentListPage } from "./IncidentListPage";
 
@@ -181,12 +181,17 @@ describe("IncidentListPage", () => {
 
   it("shows loading, then the error block, and Retry loads again", async () => {
     const fetchMock = mockFetch();
-    fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
-    fetchMock.mockImplementation(async (url) => answerIncidents(url, items, { "X-ICD-Stub": "1" })!);
+    let down = true;
+    fetchMock.mockImplementation(async (url) => {
+      const list = answerIncidents(url, items, { "X-ICD-Stub": "1" });
+      if (list && down) throw new TypeError("Failed to fetch");
+      return list ?? jsonResponse({ items: [] });
+    });
     renderAt();
 
     expect(screen.getByText("Loading incidents…")).toBeInTheDocument();
     expect(await screen.findByRole("alert")).toHaveTextContent("Could not load incidents. Cannot reach the ICD API.");
+    down = false;
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(await screen.findByRole("table")).toBeInTheDocument();
   });

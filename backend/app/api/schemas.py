@@ -76,6 +76,7 @@ NEEDS_SOURCE_HOST = frozenset({DatasetSource.WEB_ACCESS})
 class JobKind(StrEnum):
     INGEST = "ingest"
     ANALYSIS = "analysis"
+    COPILOT = "copilot"  # a question about one incident (app/soc/copilot.py)
     CONFIDENCE = "confidence"  # risk-v1 phase 2 on HPC (design 9A.3, RV1-D17)
 
 
@@ -348,6 +349,15 @@ class IncidentEntities(_Contract):
     ips: list[str] = Field(description="Source and destination IPs, sorted, unique.")
 
 
+class ContinuedIncident(_Contract):
+    """The incident that the events of this one belong with, had it still been open."""
+
+    incident_id: NonEmptyStr
+    reason: Literal["decided", "size_cap"] = Field(
+        description="decided: a person had already decided about it. size_cap: it was full."
+    )
+
+
 class IncidentSummary(_Contract):
     """GET /incidents/{incident_id}, and one item of GET /incidents."""
 
@@ -363,6 +373,11 @@ class IncidentSummary(_Contract):
     alert_count: Count
     assignee: str | None = Field(description="Who works on it; null = nobody.")
     verdict: Literal["true_positive", "benign_true_positive", "false_positive"] | None
+    upload_count: Count = Field(description="Uploads that its events came from.")
+    continues: ContinuedIncident | None = Field(
+        description="Set when related events could not join an earlier incident."
+    )
+    continued_by: list[NonEmptyStr] = Field(description="Incidents that continue this one.")
 
 
 class RiskLevelFilter(StrEnum):

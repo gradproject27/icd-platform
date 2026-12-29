@@ -6,9 +6,9 @@
 
 | Check | Result |
 |---|---|
-| Backend tests with PostgreSQL | 1,967 passed, 0 failed, run in four parts |
-| Backend tests without a database | 1,629 passed, 338 skipped |
-| Dashboard tests | 380 passed, 0 failed |
+| Backend tests with PostgreSQL | 2,180 passed, 0 failed, run in parts, on the branch `claude/aisoc-parity` |
+| Backend tests without a database | 1,748 passed, 432 skipped |
+| Dashboard tests | 483 passed, 0 failed |
 | Ruff, ESLint, TypeScript, contract drift, production build | clean |
 | Acceptance run on a new installation | 17 of 17 steps ([record](../demo-runs/2026-12-29-soc-acceptance.md)) |
 | CI | **All five jobs green** on pull request #78, commit `5d657fe`, 29 December 2026: lint, dashboard, secret scan, backend tests (1,846 passed in 3 minutes) and the Compose smoke test |
@@ -22,6 +22,7 @@ Before this work, `main` had 1,150 backend and 246 dashboard tests in its README
 | One upload can go through the API to a closed incident, with the right audit records | `backend/tests/e2e/test_upload_to_closure.py` |
 | An attack goes from the log file to a checked report | `backend/tests/e2e/test_logs_to_report.py` |
 | A regular attack of 499 to 8,000 events gives the fewest incidents, never one per event | `backend/tests/e2e/test_large_attacks.py` |
+| One attack in 1, 5 or 50 files, in any order, is one incident; a decided incident never changes; a failed job changes nothing | `backend/tests/e2e/test_growing_incidents.py` |
 | Large uploads stay below PostgreSQL's limit of parameters | `backend/tests/incidents/test_large_uploads.py` |
 | Raw log text reaches only roles that may read it, and each view is recorded | `backend/tests/e2e/test_raw_log_access.py` |
 | File names, Wazuh descriptions and joined names do not reach the model | `backend/tests/evidence/test_neutral_evidence.py` |

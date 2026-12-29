@@ -7,11 +7,15 @@ import type { AuditEventType } from "../api/contracts";
 import { ApiError } from "../api/errors";
 import { can, useCurrentUser } from "../auth/useCurrentUser";
 import { DataTable, type DataTableColumn } from "../components/DataTable";
+import { counted } from "../components/count";
+import { NoticeLine, PageHeader } from "../components/Page";
 import { PageState } from "../components/PageState";
+import { csv, download } from "../download";
+import { useAction } from "../hooks/useAction";
 import { sha256OfFile } from "../upload/format";
 import { formatLocalDateTime } from "../countdown/clock";
-import { detailPairs } from "../incidents/audit";
-import { AUDIT_EVENT_LABELS, AUDIT_RESULT_LABELS, ROLE_LABELS } from "../labels";
+import { detailPairs, shownDetails } from "../incidents/audit";
+import { AUDIT_EVENT_LABELS, AUDIT_RESULT_LABELS, ROLE_LABELS, PAGE_LABELS } from "../labels";
 
 // The whole audit trail, newest first, and the check that nobody changed it (Auditor and
 // Platform Administrator). The records of one incident are on the incident itself.
@@ -25,6 +29,7 @@ const NEVER_WRITTEN: AuditEventType[] = ["incident.created", "incident.updated",
 const EVENT_TYPES = (Object.keys(AUDIT_EVENT_LABELS) as AuditEventType[]).filter((type) => !NEVER_WRITTEN.includes(type)).sort((a, b) =>
   AUDIT_EVENT_LABELS[a].localeCompare(AUDIT_EVENT_LABELS[b]),
 );
+const EXPORT_LIMIT = 20_000;
 const reasonOf = (cause: unknown) => (cause instanceof ApiError ? cause.message : "Unexpected error.");
 
 export function AuditLogPage() {
@@ -63,8 +68,7 @@ export function AuditLogPage() {
 
   return (
     <section>
-      <h1>Audit log</h1>
-      <p>Every recorded action, newest first. Records can be added but not changed or deleted by the application.</p>
+      <PageHeader title={PAGE_LABELS.auditLog} actions={<ExportButton eventType={eventType} actor={actor} />}>Every recorded action, newest first. Records can be added but not changed or deleted by the application.</PageHeader>
       <div className="audit-checks">
         <Verification />
         <ReportCheck />
@@ -125,10 +129,7 @@ export function AuditLogPage() {
                   key: "event",
                   header: "Event",
                   renderCell: ({ record }) => (
-                    <>
-                      {AUDIT_EVENT_LABELS[record.event_type]}
-                      {record.simulated && <span className="simulated-badge"> [SIMULATED]</span>}
-                    </>
+                    AUDIT_EVENT_LABELS[record.event_type]
                   ),
                 },
                 {
@@ -159,7 +160,7 @@ export function AuditLogPage() {
                   key: "details",
                   header: "Details",
                   renderCell: ({ record }) =>
-                    detailPairs(record)
+                    shownDetails(record)
                       .map(([key, value]) => `${key}: ${value}`)
                       .join("; ") || "-",
                 },
@@ -177,6 +178,41 @@ export function AuditLogPage() {
         </>
       )}
     </section>
+  );
+}
+
+/** Every record of the current filter as CSV, for a spreadsheet. The proof stays the chain, not this file. */
+function ExportButton({ eventType, actor }: { eventType: AuditEventType | null; actor: string }) {
+  const { busy, notice, run } = useAction();
+  const collect = async () => {
+    const items: Item[] = [];
+    let before: number | null = null;
+    do {
+      const page: AuditPage = await getAuditPage({ eventType, actor, before });
+      items.push(...page.items);
+      before = page.next_before;
+    } while (before !== null && items.length < EXPORT_LIMIT);
+    return { items, more: before !== null };
+  };
+  const save = ({ items }: { items: Item[] }) =>
+    download(
+      `icd-audit-${new Date().toISOString().slice(0, 10)}.csv`,
+      csv([
+        ["number", "time_utc", "event", "actor", "role", "result", "incident", "simulated", "details"],
+        ...items.map(({ seq, record }) => [
+          seq, record.occurred_at, record.event_type, record.actor, record.actor_role, record.result, record.incident_id, record.simulated,
+          detailPairs(record).map(([key, value]) => `${key}: ${value}`).join("; "),
+        ]),
+      ]),
+      "text/csv",
+    );
+  return (
+    <>
+      <NoticeLine notice={notice} />
+      <button type="button" disabled={busy} onClick={() => void run(collect(), ({ items, more }) => (more ? `The newest ${items.length} records are in the file; there are more.` : `${counted(items.length, "record")} saved.`), save)}>
+        {busy ? "Reading…" : "Download CSV"}
+      </button>
+    </>
   );
 }
 

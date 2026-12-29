@@ -1,0 +1,21 @@
+{
+  "members": [
+    {
+      "user": "soc-analyst",
+      "open": 1,
+      "overdue": 0,
+      "decided": 0,
+      "verdicts": 0,
+      "notes": 0
+    },
+    {
+      "user": "soc-manager",
+      "open": 0,
+      "overdue": 0,
+      "decided": 0,
+      "verdicts": 0,
+      "notes": 0
+    }
+  ],
+  "without_owner": 1
+}

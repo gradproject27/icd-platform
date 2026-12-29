@@ -1,0 +1,48 @@
+{
+  "items": [
+    {
+      "campaign_id": "inc-f1249e734849d459",
+      "incidents": [
+        {
+          "incident_id": "inc-f1249e734849d459",
+          "incident_type": "Abuse Elevation Control Mechanism",
+          "level": "high",
+          "score": 96,
+          "status": "awaiting_human_decision",
+          "first_event_at": "2026-12-28T03:17:00Z",
+          "last_event_at": "2026-12-28T03:31:00Z"
+        },
+        {
+          "incident_id": "inc-c26f7ef338998431",
+          "incident_type": "Brute Force",
+          "level": "medium",
+          "score": 64,
+          "status": "awaiting_human_decision",
+          "first_event_at": "2026-12-28T03:40:00Z",
+          "last_event_at": "2026-12-28T03:44:00Z"
+        }
+      ],
+      "shared": [
+        {
+          "kind": "src_ip",
+          "value": "203.0.113.50",
+          "incidents": 2
+        },
+        {
+          "kind": "user",
+          "value": "admin",
+          "incidents": 2
+        }
+      ],
+      "targets": [
+        "10.0.0.15",
+        "file-01",
+        "web-01"
+      ],
+      "first_event_at": "2026-12-28T03:17:00Z",
+      "last_event_at": "2026-12-28T03:44:00Z"
+    }
+  ],
+  "incidents": 2,
+  "ignored": []
+}

@@ -1,0 +1,81 @@
+{
+  "$defs": {
+    "Handover": {
+      "additionalProperties": false,
+      "properties": {
+        "author": {
+          "minLength": 1,
+          "title": "Author",
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "ends_at": {
+          "format": "date-time",
+          "title": "Ends At",
+          "type": "string"
+        },
+        "figures": {
+          "additionalProperties": {
+            "type": "integer"
+          },
+          "description": "Counted by ICD when it was written.",
+          "title": "Figures",
+          "type": "object"
+        },
+        "handover_id": {
+          "title": "Handover Id",
+          "type": "integer"
+        },
+        "starts_at": {
+          "format": "date-time",
+          "title": "Starts At",
+          "type": "string"
+        },
+        "summary": {
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        }
+      },
+      "required": [
+        "handover_id",
+        "author",
+        "starts_at",
+        "ends_at",
+        "summary",
+        "figures",
+        "created_at"
+      ],
+      "title": "Handover",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "items": {
+      "items": {
+        "$ref": "#/$defs/Handover"
+      },
+      "title": "Items",
+      "type": "array"
+    },
+    "now": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "description": "The same figures now, for the last 8 hours.",
+      "title": "Now",
+      "type": "object"
+    }
+  },
+  "required": [
+    "items",
+    "now"
+  ],
+  "title": "HandoverList",
+  "type": "object"
+}

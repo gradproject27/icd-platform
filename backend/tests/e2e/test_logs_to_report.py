@@ -163,15 +163,38 @@ def test_the_same_line_from_two_servers_is_two_events(people, send):
     assert again["events_stored"] == 0
 
 
-def test_an_attack_seen_from_two_servers_keeps_each_incidents_alerts_apart(people, send):
-    """The second server's alert looks back at the first one's events; the first stays as it was."""
+def alerts_everywhere(manager, incident_id):
+    """The number of alerts in the list, on the incident and in its report."""
+    one = manager.get(f"/incidents/{incident_id}").json()
+    listed = manager.get("/alerts", params={"incident_id": incident_id}).json()["total"]
+    file = manager.post(f"/incidents/{incident_id}/report-export").json()
+    return one["alert_count"], listed, len(json.loads(file["content"])["alerts"])
+
+
+def test_an_attack_seen_from_two_servers_is_one_incident(people, send):
+    """The same address and account in the same minutes, one file per server."""
     log = (LOGS / "linux-auth.log").read_bytes()
     manager = people["soc_manager"]
     first, _ = send("linux-auth", "a.log", log)
     second, _ = send("linux-auth", "b.log", log.replace(b"web-01", b"web-02"))
-    for upload in (first, second):
-        one = manager.get("/incidents", params={"upload_id": upload}).json()["items"][0]
-        incident_id = one["incident"]["incident_id"]
-        listed = manager.get("/alerts", params={"incident_id": incident_id}).json()["total"]
-        file = manager.post(f"/incidents/{incident_id}/report-export").json()
-        assert one["alert_count"] == listed == len(json.loads(file["content"])["alerts"]) == 6
+    listed = manager.get("/incidents").json()["items"]
+    assert len(listed) == 1 and listed[0]["entities"]["hosts"] == ["web-01", "web-02"]
+    assert alerts_everywhere(manager, listed[0]["incident"]["incident_id"]) == (12, 12, 12)
+
+
+def test_two_incidents_of_one_attack_keep_their_alerts_apart(people, send):
+    """The second server's alert looks back at the first one's events; the first incident was
+    decided already, so it stays as it was."""
+    log = (LOGS / "linux-auth.log").read_bytes()
+    manager = people["soc_manager"]
+    ids = []
+    for content in (log, log.replace(b"web-01", b"web-02")):
+        upload, _ = send("linux-auth", f"{len(ids)}.log", content)
+        (one,) = manager.get("/incidents", params={"upload_id": upload}).json()["items"]
+        ids.append(one["incident"]["incident_id"])
+        window = manager.get(f"/response-windows/{ids[-1]}").json()
+        done = {"decision": "reject", "window_id": window["window_id"]}
+        answer = people["soc_analyst"].post(f"/incidents/{ids[-1]}/decisions", json=done)
+        assert answer.status_code == 201, answer.text
+    assert ids[0] != ids[1]
+    assert [alerts_everywhere(manager, i) for i in ids] == [(6, 6, 6), (6, 6, 6)]

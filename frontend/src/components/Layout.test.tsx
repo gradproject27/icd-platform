@@ -2,9 +2,11 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { App } from "../App";
-import { SIMULATED_BANNER_TEXT } from "../labels";
+import { rolesWith } from "../auth/roles";
+import { NAV_ITEMS } from "../shell/navigation";
 import { SIDEBAR_STORAGE_KEY } from "../shell/useSidebarCollapsed";
 import { mockWebSocket } from "../test/fakeWebSocket";
+import { answerConsole } from "../test/consoleApi";
 import { HEALTH_OK, jsonResponse, mockFetch } from "../test/fetch";
 import { answerIncidents } from "../test/incidentApi";
 import { Layout } from "./Layout";
@@ -47,7 +49,7 @@ function mockApi(me: unknown = { detail: "nobody" }, meStatus = 401) {
     if (path.startsWith("/api/incidents/")) {
       return jsonResponse({ error: { code: "not_found", message: "No such incident." } }, 404);
     }
-    return jsonResponse(HEALTH_OK);
+    return answerConsole(url) ?? jsonResponse(HEALTH_OK);
   });
   mockWebSocket();
 }
@@ -64,21 +66,12 @@ describe("Layout: sidebar", () => {
     const names = within(nav)
       .getAllByRole("link")
       .map((link) => link.textContent);
-    expect(names).toEqual([
-      "Overview",
-      "Alerts",
-      "Incidents",
-      "Cases",
-      "AI analysis",
-      "Risk",
-      "Assets",
-      "Review queue",
-      "Response center",
-      "Upload",
-      "Detection rules",
-      "Configuration",
-    ]);
-    expect(within(nav).getByRole("link", { name: "Overview" })).toHaveAttribute("href", "/overview");
+    expect(names).toEqual(NAV_ITEMS.filter((item) => rolesWith(item.needs).includes("soc_analyst")).map((item) => item.label));
+    // The administration of accounts and the audit log are not an analyst's.
+    expect(names).toContain("Investigation Queue");
+    expect(names).not.toContain("Users");
+    expect(names).not.toContain("Audit Log");
+    expect(within(nav).getByRole("link", { name: "Dashboard" })).toHaveAttribute("href", "/overview");
     expect(within(nav).getByRole("link", { name: "Upload" })).toHaveAttribute("href", "/upload");
     await screen.findByText("API online");
   });
@@ -86,7 +79,7 @@ describe("Layout: sidebar", () => {
   it("marks the current page link as active", async () => {
     await renderShell("/entities");
     const nav = screen.getByRole("navigation", { name: "Main" });
-    expect(within(nav).getByRole("link", { name: "Risk" })).toHaveAttribute("aria-current", "page");
+    expect(within(nav).getByRole("link", { name: "Entity Risk" })).toHaveAttribute("aria-current", "page");
     expect(within(nav).getByRole("link", { name: "Incidents" })).not.toHaveAttribute("aria-current");
     await screen.findByText("API online");
   });
@@ -100,7 +93,7 @@ describe("Layout: sidebar", () => {
     expect(collapse).toHaveAttribute("aria-pressed", "true");
     expect(container.querySelector(".shell")).toHaveClass("shell--collapsed");
     expect(window.localStorage.getItem(SIDEBAR_STORAGE_KEY)).toBe("1");
-    expect(screen.getByRole("link", { name: "Review queue" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Investigation Queue" })).toBeInTheDocument();
     await screen.findByText("API online");
     unmount();
 
@@ -160,23 +153,26 @@ describe("Layout: mobile drawer", () => {
 });
 
 describe("Layout: top bar", () => {
-  it("jumps to an incident by ID, trimmed and encoded, then clears the field", async () => {
+  const palette = () => screen.getByRole("combobox", { name: /^Search incidents/ });
+
+  it("opens the search with Ctrl K and jumps to an incident by ID, trimmed and encoded", async () => {
     await renderShell("/review");
-    const search = screen.getByRole("search", { name: "Go to incident" });
-    const input = within(search).getByLabelText("Incident ID");
-    fireEvent.change(input, { target: { value: "  inc a/1 " } });
-    fireEvent.click(within(search).getByRole("button", { name: "Go" }));
-    expect(screen.getByTestId("where")).toHaveTextContent("/incidents/inc%20a%2F1");
-    expect(input).toHaveValue("");
+    fireEvent.keyDown(document, { key: "k", ctrlKey: true });
+    fireEvent.change(palette(), { target: { value: "  inc-a/1 " } });
+    fireEvent.keyDown(palette(), { key: "Enter" });
+    expect(screen.getByTestId("where")).toHaveTextContent("/incidents/inc-a%2F1");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     await screen.findByText("API online");
   });
 
-  it("does nothing on an empty quick jump", async () => {
+  it("finds pages by name, and only the ones the role can use", async () => {
     await renderShell("/review");
-    const search = screen.getByRole("search", { name: "Go to incident" });
-    fireEvent.change(within(search).getByLabelText("Incident ID"), { target: { value: "   " } });
-    fireEvent.click(within(search).getByRole("button", { name: "Go" }));
-    expect(screen.getByTestId("where")).toHaveTextContent("/review");
+    fireEvent.click(screen.getByRole("button", { name: /^Search/ }));
+    fireEvent.change(palette(), { target: { value: "connec" } });
+    expect(await screen.findAllByRole("option")).not.toHaveLength(0);
+    fireEvent.change(palette(), { target: { value: "audit log" } });
+    expect(screen.queryByRole("option", { name: /^Audit Log/ })).not.toBeInTheDocument();
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
     await screen.findByText("API online");
   });
 
@@ -220,7 +216,7 @@ describe("Layout: top bar", () => {
   });
 });
 
-describe("Layout: SIMULATED banner", () => {
+describe("Layout: shell on every page", () => {
   const routes = [
     "/overview",
     "/incidents",
@@ -245,9 +241,7 @@ describe("Layout: SIMULATED banner", () => {
         <App />
       </MemoryRouter>,
     );
-    expect(await screen.findByText(SIMULATED_BANNER_TEXT)).toBeInTheDocument();
-    expect(SIMULATED_BANNER_TEXT).toContain("SIMULATED");
-    await screen.findByText("API online");
+    expect(await screen.findByText("API online")).toBeInTheDocument();
     // Let the page's own reads settle before the next route.
     await act(async () => {});
   });
@@ -260,7 +254,7 @@ describe("Layout: SIMULATED banner", () => {
       </MemoryRouter>,
     );
     await screen.findByRole("heading", { name: "Sign in to ICD" });
-    expect(screen.queryByText(SIMULATED_BANNER_TEXT)).not.toBeInTheDocument();
+    expect(screen.queryByText("API online")).not.toBeInTheDocument();
     expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
   });
 });

@@ -120,11 +120,11 @@ Priorities P0 to P8 are the milestones of the [roadmap](ICD_PRODUCT_ROADMAP.md).
 | | |
 |---|---|
 | AiSOC | Key entity and tactic, one hour, in Redis (`correlator.py`); one attack gave 3 incident numbers (RUN) |
-| ICD | Host, address pair, account; every link has a reason; stored. Works per upload, and splits above 500 events |
-| What differs | ICD's incident lasts and explains itself. But 300 failed sign-ins in one file give 1 incident; the same lines in five files gave 5 incidents and 5 alerts (measured on 29 December 2026). AiSOC joins alerts that arrive later, for one hour |
+| ICD | Host, address pair, account; every link has a reason; stored. Continues over uploads of one log source, and splits above 500 events |
+| What differs | ICD's incident lasts and explains itself. 300 failed sign-ins give one incident in 1, 5 or 50 files (tested on 29 December 2026). AiSOC joins alerts that arrive later, for one hour, and also from different tools; ICD does not join two kinds of logs yet |
 | Security | A lost Redis drops AiSOC's incidents |
 | Use | ICD shows why events belong together |
-| Plan for ICD | Let incidents grow over uploads. Show the parts of one attack as one group, with one decision for the group |
+| Plan for ICD | Growing over uploads is built. Next: show the parts of one attack as one group, with one decision for the group |
 | Done when, and tests | 2,000 regular events appear as one line in the list. Measure pairwise recall again on UNSW-NB15 |
 
 ## 7 Alert management
@@ -148,7 +148,7 @@ Priorities P0 to P8 are the milestones of the [roadmap](ICD_PRODUCT_ROADMAP.md).
 | | |
 |---|---|
 | AiSOC | Incidents expire in Redis; the case is made by hand (RUN) |
-| ICD | States T01 to T18, history, decision, reopening |
+| ICD | States T01 to T19, history, decision, reopening |
 | What differs | ICD's incident is a record with rules |
 | Security | Every change is audited in both |
 | Use | ICD's page is too long |

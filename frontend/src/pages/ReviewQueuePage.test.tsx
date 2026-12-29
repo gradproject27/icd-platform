@@ -55,7 +55,7 @@ describe("ReviewQueuePage", () => {
       "href",
       "/incidents/inc-stub-03/decision",
     );
-    expect(within(medium).getAllByText("S2 (SIMULATED)").length).toBeGreaterThan(0);
+    expect(within(medium).getAllByText("S2").length).toBeGreaterThan(0);
     expect(within(group(/Low risk/)).getByText("No matching scenario")).toBeInTheDocument();
     expect(screen.queryByText(/Read-only/)).not.toBeInTheDocument();
   });

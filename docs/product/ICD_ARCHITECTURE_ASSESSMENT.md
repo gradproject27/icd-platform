@@ -9,7 +9,7 @@
 | Branch | 7 commits ahead of `main`, merge base `693fd12` |
 | Pull requests | #78 (draft, this branch), #76 (database fixes), #77 (evaluation). None merged |
 | CI of `5d657fe` | All five jobs green, the first complete run of this branch |
-| Migrations | `0001` to `0015`. `0009` and `0010` are missing on purpose; #76 uses them |
+| Migrations | `0001` to `0016`. `0009` and `0010` are missing on purpose; #76 uses them |
 | **Safe to merge** | **No.** See section 7 |
 
 ## 2. What was read
@@ -17,7 +17,7 @@
 | Part | Files | How |
 |---|---|---|
 | `backend/app` | 24,613 lines, 23 modules | The purpose of every module; the main path, security, AI and response code in full |
-| `backend/tests` | 1,967 tests | Names and coverage by area; all run |
+| `backend/tests` | 2,029 tests | Names and coverage by area; all run |
 | `frontend/src` | 24,088 lines, 25 pages | Routes, navigation, incident pages, tokens; all tests run |
 | Configuration, Compose, CI, migrations | all | Read |
 | `docs/` | 50+ documents | Product and design documents |
@@ -53,7 +53,7 @@ The paths are below `backend/app/`. The screens are `frontend/src/pages/`: Uploa
 | `auth` | Login, sessions, five roles, one matrix | `db`, `audit` | A route without an entry cannot be called; lockout | No MFA, no single sign-on |
 | `ingest` | Parsers, one interface | `contracts` | A bad line never stops the file | Upload only, no live source |
 | `detection` | Rules file, engine, alerts | `ingest` events | Broken rule file refused at start | 17 rules; error rate not measured |
-| `correlation` | Grouping, risk, entity risk, patterns | `contracts`, `assets` | Same input gives same output | **One upload at a time:** the same attack in five files gives five incidents; 500 events per incident, parts are linked, not joined |
+| `correlation` | Grouping, risk, entity risk, patterns | `contracts`, `assets` | Same input gives same output | **One log source at a time:** web and sign-in logs of one attack give two incidents; 500 events per incident, parts are linked, not joined |
 | `assets` | Register with history, CSV import, matching | `audit` | Unknown stays unknown | No discovery, no vulnerabilities |
 | `evidence` | Selection and masking | `incidents` | A leak stops the package | 50 events per incident |
 | `analysis` | Prompts, checks, cache, backends | `evidence` | An unsupported claim refuses the report | One question, no tools, no steps |
@@ -93,7 +93,7 @@ State of 29 December 2026, after the second round of corrections.
 | M3 | Two ingest workers could lose an attack | **Closed**: one upload of a source at a time, by a lock in the database |
 | M5 | Web rules fired on harmless addresses | **Improved** (`detection-v2`), tested with our own examples. The rate on real traffic is not measured |
 | M8 | One bad Wazuh line failed the file | **Closed**, also for broken characters |
-| M9 | The order of uploads could hide a break-in | **Closed** for the alert. The late events do not join the incident yet (P1) |
+| M9 | The order of uploads could hide a break-in | **Closed** for the alert. Since P1 the late events join the incident too |
 | M10 | Real repeats are left out as already known | **Made visible**, not solved: ICD cannot know whether a file grew or is new. A live source with a stored position solves it (P2) |
 | N2 (new) | Rows left by a stopped worker could hide events from the next upload | **Closed**, with tests |
 | M7 | `main` is not protected | Open, repository owner |
@@ -102,4 +102,4 @@ State of 29 December 2026, after the second round of corrections.
 
 ## 8. What ICD cannot do yet
 
-An incident does not continue over uploads: 300 failed sign-ins in one file give 1 incident; the same lines in five files gave 5 incidents and 5 alerts (measured on 29 December 2026). No live source. No search over events. An investigation is one question to a model, without steps or tools. No threat intelligence. No known weaknesses of software. No tasks in a case. No costs, no metrics, no alarms. The incident page is one long page: with 45 events it is about 8,800 pixels high.
+An incident continues over uploads, but not over two kinds of logs. No live source. No search over events. An investigation is one question to a model, without steps or tools. No threat intelligence. No known weaknesses of software. No tasks in a case. No costs, no metrics, no alarms. The incident page is one long page: with 45 events it is about 8,800 pixels high.

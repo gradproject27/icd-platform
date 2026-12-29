@@ -174,7 +174,10 @@
       ],
       "alert_count": 0,
       "assignee": null,
-      "verdict": null
+      "verdict": null,
+      "upload_count": 1,
+      "continues": null,
+      "continued_by": []
     },
     {
       "fixture_label": "G1",
@@ -259,7 +262,10 @@
       ],
       "alert_count": 0,
       "assignee": null,
-      "verdict": null
+      "verdict": null,
+      "upload_count": 1,
+      "continues": null,
+      "continued_by": []
     },
     {
       "fixture_label": "C2",
@@ -360,7 +366,10 @@
       ],
       "alert_count": 0,
       "assignee": null,
-      "verdict": null
+      "verdict": null,
+      "upload_count": 1,
+      "continues": null,
+      "continued_by": []
     },
     {
       "fixture_label": "D2a",
@@ -437,7 +446,10 @@
       ],
       "alert_count": 0,
       "assignee": null,
-      "verdict": null
+      "verdict": null,
+      "upload_count": 1,
+      "continues": null,
+      "continued_by": []
     },
     {
       "fixture_label": "C1",
@@ -536,7 +548,10 @@
       ],
       "alert_count": 0,
       "assignee": null,
-      "verdict": null
+      "verdict": null,
+      "upload_count": 1,
+      "continues": null,
+      "continued_by": []
     },
     {
       "fixture_label": "E",
@@ -579,7 +594,10 @@
       ],
       "alert_count": 0,
       "assignee": null,
-      "verdict": null
+      "verdict": null,
+      "upload_count": 1,
+      "continues": null,
+      "continued_by": []
     },
     {
       "fixture_label": "D1",
@@ -664,7 +682,10 @@
       ],
       "alert_count": 0,
       "assignee": null,
-      "verdict": null
+      "verdict": null,
+      "upload_count": 1,
+      "continues": null,
+      "continued_by": []
     },
     {
       "fixture_label": "F",
@@ -739,7 +760,10 @@
       ],
       "alert_count": 0,
       "assignee": null,
-      "verdict": null
+      "verdict": null,
+      "upload_count": 1,
+      "continues": null,
+      "continued_by": []
     },
     {
       "fixture_label": "G2a",
@@ -816,7 +840,10 @@
       ],
       "alert_count": 0,
       "assignee": null,
-      "verdict": null
+      "verdict": null,
+      "upload_count": 1,
+      "continues": null,
+      "continued_by": []
     },
     {
       "fixture_label": "G2b",
@@ -893,7 +920,10 @@
       ],
       "alert_count": 0,
       "assignee": null,
-      "verdict": null
+      "verdict": null,
+      "upload_count": 1,
+      "continues": null,
+      "continued_by": []
     },
     {
       "fixture_label": "D2b",
@@ -970,7 +1000,10 @@
       ],
       "alert_count": 0,
       "assignee": null,
-      "verdict": null
+      "verdict": null,
+      "upload_count": 1,
+      "continues": null,
+      "continued_by": []
     },
     {
       "fixture_label": "G3",
@@ -1047,7 +1080,10 @@
       ],
       "alert_count": 0,
       "assignee": null,
-      "verdict": null
+      "verdict": null,
+      "upload_count": 1,
+      "continues": null,
+      "continued_by": []
     },
     {
       "fixture_label": "G4",
@@ -1087,7 +1123,10 @@
       ],
       "alert_count": 0,
       "assignee": null,
-      "verdict": null
+      "verdict": null,
+      "upload_count": 1,
+      "continues": null,
+      "continued_by": []
     }
   ]
 }

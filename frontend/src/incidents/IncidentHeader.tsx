@@ -50,6 +50,10 @@ export function IncidentHeader({ summary, chips = false }: { summary: IncidentSu
               <DetectedBy by={summary.detected_by} />
             </dd>
           </div>
+          <div>
+            <dt>Log files</dt>
+            <dd>{summary.upload_count}</dd>
+          </div>
         </>
       )}
       <div>

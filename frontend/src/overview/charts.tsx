@@ -7,7 +7,7 @@ import type { TimeSeries } from "./metrics";
 // and the legend are real tables or lists, and the time chart has a table under "Show as table".
 // Colour is never the only signal: every bar has its label and count as text next to it.
 
-export type BarRow = { key: string; label: string; count: number; to: string; tone: string; shape?: ReactNode };
+export type BarRow = { key: string; label: string; count: number; to?: string; tone: string; shape?: ReactNode };
 
 /** Horizontal bars as a table: label, count (a link to the list behind it), bar. */
 export function BarTable({ caption, rows, what = "incidents" }: { caption: string; rows: BarRow[]; what?: string }) {
@@ -29,9 +29,13 @@ export function BarTable({ caption, rows, what = "incidents" }: { caption: strin
               {row.label}
             </th>
             <td className="bar-table__count">
-              <Link to={row.to} aria-label={`${row.count} ${row.label} ${what}`}>
-                {row.count}
-              </Link>
+              {row.to ? (
+                <Link to={row.to} aria-label={`${row.count} ${row.label} ${what}`}>
+                  {row.count}
+                </Link>
+              ) : (
+                row.count
+              )}
             </td>
             <td className="bar-table__bar" aria-hidden="true">
               <svg viewBox="0 0 100 10" preserveAspectRatio="none">
@@ -49,7 +53,7 @@ export function BarTable({ caption, rows, what = "incidents" }: { caption: strin
 }
 
 /** One stacked bar of shares, then a legend list with each count as a link. */
-export function StackedBar({ label, rows }: { label: string; rows: BarRow[] }) {
+export function StackedBar({ label, rows, what = "incidents" }: { label: string; rows: BarRow[]; what?: string }) {
   const total = rows.reduce((sum, row) => sum + row.count, 0);
   let x = 0;
   const summary = rows.map((row) => `${row.label} ${row.count}`).join(", ");
@@ -72,9 +76,13 @@ export function StackedBar({ label, rows }: { label: string; rows: BarRow[] }) {
           <li key={row.key} className={`tone--${row.tone}${row.count === 0 ? " legend__item--zero" : ""}`}>
             <span className="legend__swatch" aria-hidden="true" />
             <span className="legend__label">{row.label}</span>
-            <Link to={row.to} className="legend__count" aria-label={`${row.count} ${row.label} incidents`}>
-              {row.count}
-            </Link>
+            {row.to ? (
+              <Link to={row.to} className="legend__count" aria-label={`${row.count} ${row.label} ${what}`}>
+                {row.count}
+              </Link>
+            ) : (
+              <span className="legend__count">{row.count}</span>
+            )}
           </li>
         ))}
       </ul>
@@ -82,20 +90,23 @@ export function StackedBar({ label, rows }: { label: string; rows: BarRow[] }) {
   );
 }
 
+const MIN_COLUMNS = 12;
+
 const bucketLabel = (start: number, unit: TimeSeries["unit"]) => {
   const text = formatLocalDateTime(new Date(start).toISOString());
   return unit === "hour" ? text.slice(0, 16) : text.slice(0, 10);
 };
 
 /** Columns per hour (or day), with axis labels at both ends and a table alternative. */
-export function TimeColumns({ series, what }: { series: TimeSeries; what: string }) {
+export function TimeColumns({ series, what, counted = "Incidents" }: { series: TimeSeries; what: string; counted?: string }) {
   const { buckets, unit } = series;
   const max = Math.max(1, ...buckets.map((bucket) => bucket.count));
   const first = buckets[0];
   const last = buckets.at(-1);
   if (!first || !last) return null;
   const peak = buckets.reduce((best, bucket) => (bucket.count > best.count ? bucket : best), first);
-  const width = buckets.length * 10;
+  // A few buckets keep the width of a column; they do not grow into blocks.
+  const width = Math.max(buckets.length, MIN_COLUMNS) * 10;
   const summary =
     `${what} per ${unit}, from ${bucketLabel(first.start, unit)} to ${bucketLabel(last.start, unit)}. ` +
     `Highest: ${peak.count} at ${bucketLabel(peak.start, unit)}.`;
@@ -126,7 +137,7 @@ export function TimeColumns({ series, what }: { series: TimeSeries; what: string
           <thead>
             <tr>
               <th scope="col">{unit === "hour" ? "Hour (local, dataset time)" : "Day (local, dataset time)"}</th>
-              <th scope="col">Incidents</th>
+              <th scope="col">{counted}</th>
             </tr>
           </thead>
           <tbody>

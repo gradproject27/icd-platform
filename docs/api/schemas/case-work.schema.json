@@ -1,0 +1,251 @@
+{
+  "$defs": {
+    "CaseDeadline": {
+      "additionalProperties": false,
+      "properties": {
+        "created_by": {
+          "minLength": 1,
+          "title": "Created By",
+          "type": "string"
+        },
+        "deadline_id": {
+          "title": "Deadline Id",
+          "type": "integer"
+        },
+        "due_at": {
+          "format": "date-time",
+          "title": "Due At",
+          "type": "string"
+        },
+        "met_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Met At"
+        },
+        "met_by": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Met By"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "starts_at": {
+          "format": "date-time",
+          "title": "Starts At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "deadline_id",
+        "name",
+        "starts_at",
+        "due_at",
+        "created_by",
+        "met_at",
+        "met_by"
+      ],
+      "title": "CaseDeadline",
+      "type": "object"
+    },
+    "CaseTask": {
+      "additionalProperties": false,
+      "properties": {
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "created_by": {
+          "minLength": 1,
+          "title": "Created By",
+          "type": "string"
+        },
+        "finished_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Finished At"
+        },
+        "finished_by": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Finished By"
+        },
+        "kind": {
+          "enum": [
+            "manual",
+            "decision"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Note"
+        },
+        "run_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Run Id"
+        },
+        "state": {
+          "enum": [
+            "open",
+            "done",
+            "skipped"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "task_id": {
+          "title": "Task Id",
+          "type": "integer"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "task_id",
+        "run_id",
+        "kind",
+        "title",
+        "state",
+        "note",
+        "created_by",
+        "created_at",
+        "finished_by",
+        "finished_at"
+      ],
+      "title": "CaseTask",
+      "type": "object"
+    },
+    "PlaybookRun": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "playbook_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Playbook Id",
+          "type": "string"
+        },
+        "playbook_version": {
+          "title": "Playbook Version",
+          "type": "integer"
+        },
+        "run_id": {
+          "title": "Run Id",
+          "type": "integer"
+        },
+        "started_at": {
+          "format": "date-time",
+          "title": "Started At",
+          "type": "string"
+        },
+        "started_by": {
+          "minLength": 1,
+          "title": "Started By",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run_id",
+        "playbook_id",
+        "playbook_version",
+        "name",
+        "started_by",
+        "started_at"
+      ],
+      "title": "PlaybookRun",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "deadlines": {
+      "items": {
+        "$ref": "#/$defs/CaseDeadline"
+      },
+      "title": "Deadlines",
+      "type": "array"
+    },
+    "incident_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Incident Id",
+      "type": "string"
+    },
+    "runs": {
+      "items": {
+        "$ref": "#/$defs/PlaybookRun"
+      },
+      "title": "Runs",
+      "type": "array"
+    },
+    "tasks": {
+      "items": {
+        "$ref": "#/$defs/CaseTask"
+      },
+      "title": "Tasks",
+      "type": "array"
+    }
+  },
+  "required": [
+    "incident_id",
+    "tasks",
+    "runs",
+    "deadlines"
+  ],
+  "title": "CaseWork",
+  "type": "object"
+}

@@ -7,6 +7,7 @@ import { rolesText, rolesWith } from "../auth/roles";
 import { can, useCurrentUser } from "../auth/useCurrentUser";
 import { PageState } from "../components/PageState";
 import { formatLocalDateTime } from "../countdown/clock";
+import { download } from "../download";
 import { reasonOf } from "../hooks/useLoad";
 import { IncidentWorkspace } from "../incidents/IncidentWorkspace";
 import {
@@ -49,15 +50,6 @@ interface Story {
 
 type State = { kind: "idle" | "making" } | { kind: "error"; message: string } | { kind: "ready"; file: ReportExport; story: Story };
 
-function download(file: ReportExport) {
-  const url = URL.createObjectURL(new Blob([file.content], { type: "application/json" }));
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = file.filename;
-  link.click();
-  URL.revokeObjectURL(url);
-}
-
 export function IncidentReportPage() {
   const { incidentId = "" } = useParams();
   return <ReportMaker key={incidentId} incidentId={incidentId} />;
@@ -94,7 +86,7 @@ function ReportMaker({ incidentId }: { incidentId: string }) {
                 <button type="button" onClick={() => window.print()}>
                   Print or save as PDF
                 </button>
-                <button type="button" onClick={() => download(state.file)}>
+                <button type="button" onClick={() => download(state.file.filename, state.file.content, "application/json")}>
                   Download the JSON file
                 </button>
               </>
@@ -234,7 +226,7 @@ function Paper({ story, sha256 }: { story: Story; sha256: string }) {
           <p>No action was taken.</p>
         ) : (
           <Table
-            head={["Time", "Action [SIMULATED]", "Outcome", "Decided by", "Why"]}
+            head={["Time", "Action", "Outcome", "Decided by", "Why"]}
             rows={story.response_actions.map((a) => [
               time(a.executed_at ?? a.decided_at ?? a.proposed_at),
               SCENARIO_LABELS[a.scenario_id],

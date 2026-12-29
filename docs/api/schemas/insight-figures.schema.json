@@ -1,0 +1,165 @@
+{
+  "$defs": {
+    "DayCount": {
+      "additionalProperties": false,
+      "properties": {
+        "alerts": {
+          "minimum": 0,
+          "title": "Alerts",
+          "type": "integer"
+        },
+        "day": {
+          "description": "YYYY-MM-DD, UTC.",
+          "minLength": 1,
+          "title": "Day",
+          "type": "string"
+        },
+        "incidents": {
+          "minimum": 0,
+          "title": "Incidents",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "day",
+        "alerts",
+        "incidents"
+      ],
+      "title": "DayCount",
+      "type": "object"
+    },
+    "NamedCount": {
+      "additionalProperties": false,
+      "properties": {
+        "count": {
+          "minimum": 0,
+          "title": "Count",
+          "type": "integer"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "count"
+      ],
+      "title": "NamedCount",
+      "type": "object"
+    },
+    "Verdict": {
+      "description": "What the incident turned out to be.",
+      "enum": [
+        "true_positive",
+        "benign_true_positive",
+        "false_positive"
+      ],
+      "title": "Verdict",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "alerts": {
+      "minimum": 0,
+      "title": "Alerts",
+      "type": "integer"
+    },
+    "days": {
+      "description": "By the time ICD received them, at most 60 days.",
+      "items": {
+        "$ref": "#/$defs/DayCount"
+      },
+      "title": "Days",
+      "type": "array"
+    },
+    "decided": {
+      "minimum": 0,
+      "title": "Decided",
+      "type": "integer"
+    },
+    "decisions": {
+      "description": "What people decided about proposals.",
+      "items": {
+        "$ref": "#/$defs/NamedCount"
+      },
+      "title": "Decisions",
+      "type": "array"
+    },
+    "incident_types": {
+      "items": {
+        "$ref": "#/$defs/NamedCount"
+      },
+      "title": "Incident Types",
+      "type": "array"
+    },
+    "incidents": {
+      "minimum": 0,
+      "title": "Incidents",
+      "type": "integer"
+    },
+    "median_decide_seconds": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Median Decide Seconds"
+    },
+    "median_take_seconds": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Median Take Seconds"
+    },
+    "since": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Since"
+    },
+    "verdicts": {
+      "additionalProperties": {
+        "minimum": 0,
+        "type": "integer"
+      },
+      "propertyNames": {
+        "$ref": "#/$defs/Verdict"
+      },
+      "title": "Verdicts",
+      "type": "object"
+    }
+  },
+  "required": [
+    "since",
+    "alerts",
+    "incidents",
+    "verdicts",
+    "decided",
+    "median_take_seconds",
+    "median_decide_seconds",
+    "decisions",
+    "incident_types",
+    "days"
+  ],
+  "title": "InsightFigures",
+  "type": "object"
+}

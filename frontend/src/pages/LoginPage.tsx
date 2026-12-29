@@ -4,6 +4,7 @@ import { ApiError } from "../api/errors";
 import { login } from "../api/session";
 import { homeOf } from "../auth/home";
 import { useSession } from "../auth/useCurrentUser";
+import { IconShield } from "../components/icons";
 
 /** Where the user was going before the login, if it is a page of this dashboard. */
 function targetOf(state: unknown): string | null {
@@ -38,12 +39,17 @@ export function LoginPage() {
   };
 
   return (
-    <main className="login">
+    <main className="login-page">
+      <div className="login">
+      <span className="login__mark" aria-hidden="true">
+        <IconShield />
+      </span>
       <h1>Sign in to ICD</h1>
+      <p className="login__intro">Evidence-based incident investigation, on your own servers.</p>
       <form className="login__form" onSubmit={onSubmit}>
         <label>
           Username
-          <input name="username" type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} required autoFocus />
+          <input name="username" type="text" placeholder="your.name" autoComplete="username" autoCapitalize="none" spellCheck={false} required autoFocus />
         </label>
         <label>
           Password
@@ -58,7 +64,8 @@ export function LoginPage() {
           {error}
         </p>
       )}
-      <p className="muted">Forgotten your password? A Platform Administrator can set a new one.</p>
+      <p className="login__help">Forgotten your password? A Platform Administrator can set a new one.</p>
+      </div>
     </main>
   );
 }

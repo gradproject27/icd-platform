@@ -1,0 +1,5 @@
+{
+  "rule_id": "auth-brute-force",
+  "dataset_id": "linux-auth",
+  "min_events": 3
+}

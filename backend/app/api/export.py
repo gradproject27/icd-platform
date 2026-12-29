@@ -50,6 +50,19 @@ from app.api.schemas import (
 from app.assets.schemas import AssetHistory, AssetPage, ImportResult
 from app.auth.schemas import UserList
 from app.contracts.export import schema_text
+from app.soc import (
+    connectors,
+    copilot,
+    detections,
+    files,
+    graph,
+    intel,
+    metrics,
+    posture,
+    search,
+    vulnerabilities,
+    work,
+)
 
 SHAPES: dict[str, type[BaseModel]] = {
     "dataset-list": DatasetList,
@@ -97,6 +110,48 @@ SHAPES: dict[str, type[BaseModel]] = {
     "export-check": ExportCheck,
     "response-action-list": ResponseActionList,
     "response-preview": ResponsePreview,
+    # The console (app/soc)
+    "connector-list": connectors.ConnectorList,
+    "connector-created": connectors.ConnectorCreated,
+    "connector-input": connectors.ConnectorInput,
+    "copilot-thread": copilot.CopilotThread,
+    "rule-states": detections.RuleStates,
+    "expected-activity-list": detections.ExpectedActivityList,
+    "expected-activity-input": detections.ExpectedActivityInput,
+    "rule-quality-list": detections.RuleQualityList,
+    "detection-coverage": detections.Coverage,
+    "rule-trial": detections.RuleTrial,
+    "trial-result": detections.TrialResult,
+    "file-change-page": files.FileChangePage,
+    "attack-graph": graph.AttackGraph,
+    "campaign-list": graph.CampaignList,
+    "indicator-page": intel.IndicatorPage,
+    "indicator-input": intel.IndicatorInput,
+    "indicator-import": intel.IndicatorImport,
+    "incident-knowledge": intel.IncidentKnowledge,
+    "operations-figures": metrics.OperationsFigures,
+    "insight-figures": metrics.InsightFigures,
+    "sla-report": metrics.SlaReport,
+    "sla-targets": metrics.SlaTargets,
+    "team-figures": metrics.TeamFigures,
+    "digest": metrics.Digest,
+    "setup": posture.Setup,
+    "advice-list": posture.AdviceList,
+    "compliance": posture.Compliance,
+    "access-review": posture.AccessReview,
+    "access-review-input": posture.AccessReviewInput,
+    "event-search": search.EventSearch,
+    "event-facets": search.EventFacets,
+    "search-results": search.SearchResults,
+    "vulnerability-page": vulnerabilities.VulnerabilityPage,
+    "vulnerability-input": vulnerabilities.VulnerabilityInput,
+    "vulnerability-change": vulnerabilities.VulnerabilityChange,
+    "vulnerability-import": vulnerabilities.VulnerabilityImport,
+    "case-work": work.CaseWork,
+    "playbook-list": work.PlaybookList,
+    "playbook-input": work.PlaybookInput,
+    "handover-list": work.HandoverList,
+    "saved-view-list": work.SavedViewList,
 }
 
 # The repo root's docs/api/schemas/ folder: works from a repo checkout only.

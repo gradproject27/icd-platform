@@ -12,6 +12,8 @@ import type { Asset, AssetHistory, AssetPage, ImportResult } from "../api/c1";
 import { ApiError } from "../api/errors";
 import { can, useCurrentUser } from "../auth/useCurrentUser";
 import { DataTable, type DataTableColumn } from "../components/DataTable";
+import { PageHeader } from "../components/Page";
+import { PAGE_LABELS } from "../labels";
 import { PageState } from "../components/PageState";
 import { Pager } from "../components/Pager";
 import { formatLocalDateTime } from "../countdown/clock";
@@ -100,11 +102,10 @@ export function AssetsPage() {
 
   return (
     <section>
-      <h1>Assets</h1>
-      <p>
+      <PageHeader title={PAGE_LABELS.assets}>
         What ICD protects. The criticality tier sets the business impact in the risk score, and a protected asset is never
         isolated automatically.
-      </p>
+      </PageHeader>
       {saved && (
         <p className="note" role="status">
           {saved}

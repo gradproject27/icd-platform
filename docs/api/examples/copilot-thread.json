@@ -1,0 +1,24 @@
+{
+  "incident_id": "inc-c26f7ef338998431",
+  "available": true,
+  "items": [
+    {
+      "turn_id": 1,
+      "question": "What did 203.0.113.50 do?",
+      "asked_by": "soc-analyst",
+      "asked_at": "2026-12-29T14:15:38.510305Z",
+      "status": "answered",
+      "statements": [
+        {
+          "text": "203.0.113.50 failed to sign in.",
+          "basis": "evidence",
+          "cited_event_ids": [
+            "wazuh-alerts:ae6669c330e171c0b110cbdd:1"
+          ]
+        }
+      ],
+      "problem": null,
+      "model_id": "test-model"
+    }
+  ]
+}

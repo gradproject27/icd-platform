@@ -1,0 +1,31 @@
+{
+  "since": null,
+  "alerts": 8,
+  "incidents": 2,
+  "verdicts": {
+    "true_positive": 0,
+    "benign_true_positive": 0,
+    "false_positive": 0
+  },
+  "decided": 0,
+  "median_take_seconds": null,
+  "median_decide_seconds": null,
+  "decisions": [],
+  "incident_types": [
+    {
+      "name": "Brute Force",
+      "count": 1
+    },
+    {
+      "name": "Abuse Elevation Control Mechanism",
+      "count": 1
+    }
+  ],
+  "days": [
+    {
+      "day": "2026-12-29",
+      "alerts": 8,
+      "incidents": 2
+    }
+  ]
+}

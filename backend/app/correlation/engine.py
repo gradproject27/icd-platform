@@ -28,8 +28,10 @@ The function never reads the clock: `now` is passed in, so the same events, conf
 import hashlib
 from bisect import bisect_left
 from collections import Counter, defaultdict
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from enum import StrEnum
 
 from app.contracts import (
     Event,
@@ -168,10 +170,98 @@ def split_points(times: list[datetime], sizes: list[int], cap: int) -> list[int]
     return sorted(cuts)
 
 
+type Attached = dict[int, list[tuple[Event, set[LinkKey]]]]
+
+
+def _nearest(
+    event: Event,
+    by_value: dict[KeyValue, list[int]],
+    flagged: list[Event],
+    group_of: dict[int, int],
+    config: CorrelationConfig,
+) -> Iterator[tuple[timedelta, int, int]]:
+    """(gap, group, flagged event) of the flagged events just before and after an event, for each
+    of its key values."""
+    for value in key_values(event, config):
+        candidates = by_value.get(value, [])
+        pos = bisect_left(candidates, event.timestamp, key=lambda i: flagged[i].timestamp)
+        for i in candidates[max(pos - 1, 0) : pos + 1]:
+            yield abs(event.timestamp - flagged[i].timestamp), group_of[i], i
+
+
+def _by_value(
+    flagged: list[Event], positions: Iterable[int], config: CorrelationConfig
+) -> dict[KeyValue, list[int]]:
+    found: dict[KeyValue, list[int]] = defaultdict(list)
+    for i in positions:
+        for value in key_values(flagged[i], config):
+            found[value].append(i)
+    return found
+
+
+def _attach(
+    context: list[Event], flagged: list[Event], group_of: dict[int, int], config: CorrelationConfig
+) -> tuple[Attached, list[str]]:
+    """Give each context event to the nearest flagged event of group_of that shares a key value
+    within the base window. Also returns the IDs of the events that found none."""
+    by_value = _by_value(flagged, sorted(group_of), config)
+    attached: Attached = defaultdict(list)
+    unassigned: list[str] = []
+    for c in context:
+        best = min(_nearest(c, by_value, flagged, group_of, config), default=None)
+        if best is None or best[0] > config.window:
+            unassigned.append(c.event_id)
+            continue
+        f_values = set(key_values(flagged[best[2]], config))
+        shared = {k for k, v in key_values(c, config) if (k, v) in f_values}
+        attached[best[2]].append((c, shared))
+    return attached, unassigned
+
+
+def _parts(
+    flagged: list[Event],
+    group: list[int],
+    attached: Attached,
+    flagged_keys: list[set[LinkKey]],
+    config: CorrelationConfig,
+    now: datetime,
+    scope: str | None,
+) -> list[Incident]:
+    """The incidents of one group: one, or several when it is over the size cap."""
+    cap = config.max_incident_events
+    parts = [group]
+    if cap is not None:
+        sizes = [1 + len(attached.get(i, ())) for i in group]
+        cuts = split_points([flagged[i].timestamp for i in group], sizes, cap)
+        bounds = [0, *cuts, len(group)]
+        parts = [group[a:b] for a, b in zip(bounds, bounds[1:], strict=False)]
+    group_id = incident_id_for(flagged[group[0]].event_id, scope)
+    incidents = []
+    for number, part in enumerate(parts, start=1):
+        split = None
+        if cap is not None and len(parts) > 1:
+            gap = None
+            if number > 1:
+                before = parts[number - 2][-1]
+                gap = (flagged[part[0]].timestamp - flagged[before].timestamp).total_seconds()
+            split = IncidentSplit(
+                reason=SplitReason.SIZE_CAP,
+                cap=cap,
+                group_id=group_id,
+                part=number,
+                parts=len(parts),
+                gap_seconds=gap,
+            )
+        incidents.append(
+            _incident(flagged, part, attached, flagged_keys, config, now, scope, split)
+        )
+    return incidents
+
+
 def correlate(
     events: list[Event], config: CorrelationConfig, now: datetime, scope: str | None = None
 ) -> CorrelationResult:
-    """Group one batch of events into incidents (single batch; cross-upload updates: Week 3).
+    """Group one batch of events into incidents. `extend` adds a batch to stored incidents.
 
     scope, when given, goes into every incident ID (see incident_id_for).
     """
@@ -189,61 +279,13 @@ def correlate(
     groups = sorted(members.values(), key=lambda g: g[0])  # by first flagged event in order
     group_of = {i: gi for gi, g in enumerate(groups) for i in g}
 
-    # Context attachment: nearest flagged event sharing a key value within the base window.
-    by_value: dict[KeyValue, list[int]] = defaultdict(list)
-    for i, event in enumerate(flagged):
-        for value in key_values(event, config):
-            by_value[value].append(i)
-    times_by_value = {v: [flagged[i].timestamp for i in idx] for v, idx in by_value.items()}
-    attached: dict[int, list[tuple[Event, set[LinkKey]]]] = defaultdict(list)  # by flagged event
-    unassigned: list[str] = []
-    for c in context:
-        best: tuple[timedelta, int, int] | None = None
-        for value in key_values(c, config):
-            candidates = by_value.get(value, [])
-            pos = bisect_left(times_by_value.get(value, []), c.timestamp)
-            for j in (pos - 1, pos):
-                if 0 <= j < len(candidates):
-                    i = candidates[j]
-                    gap = abs(c.timestamp - flagged[i].timestamp)
-                    if gap <= config.window:
-                        option = (gap, group_of[i], i)
-                        best = option if best is None or option < best else best
-        if best is None:
-            unassigned.append(c.event_id)
-            continue
-        f_values = set(key_values(flagged[best[2]], config))
-        shared = {k for k, v in key_values(c, config) if (k, v) in f_values}
-        attached[best[2]].append((c, shared))
+    attached, unassigned = _attach(context, flagged, group_of, config)
 
-    cap = config.max_incident_events
-    incidents = []
-    for group in groups:
-        parts = [group]
-        if cap is not None:
-            sizes = [1 + len(attached[i]) for i in group]
-            cuts = split_points([flagged[i].timestamp for i in group], sizes, cap)
-            bounds = [0, *cuts, len(group)]
-            parts = [group[a:b] for a, b in zip(bounds, bounds[1:], strict=False)]
-        group_id = incident_id_for(flagged[group[0]].event_id, scope)
-        for number, part in enumerate(parts, start=1):
-            split = None
-            if len(parts) > 1:
-                gap = None
-                if number > 1:
-                    before = parts[number - 2][-1]
-                    gap = (flagged[part[0]].timestamp - flagged[before].timestamp).total_seconds()
-                split = IncidentSplit(
-                    reason=SplitReason.SIZE_CAP,
-                    cap=cap,
-                    group_id=group_id,
-                    part=number,
-                    parts=len(parts),
-                    gap_seconds=gap,
-                )
-            incidents.append(
-                _incident(flagged, part, attached, flagged_keys, config, now, scope, split)
-            )
+    incidents = [
+        incident
+        for group in groups
+        for incident in _parts(flagged, group, attached, flagged_keys, config, now, scope)
+    ]
     return CorrelationResult(
         incidents=tuple(incidents),
         unassigned_event_ids=tuple(sorted(unassigned)),
@@ -254,7 +296,7 @@ def correlate(
 def _incident(
     flagged: list[Event],
     part: list[int],
-    attached: dict[int, list[tuple[Event, set[LinkKey]]]],
+    attached: Attached,
     flagged_keys: list[set[LinkKey]],
     config: CorrelationConfig,
     now: datetime,
@@ -263,7 +305,9 @@ def _incident(
 ) -> Incident:
     """One incident from flagged events (in order) and the context attached to them."""
     part_flagged = [flagged[i] for i in part]
-    context = sorted((c for i in part for c in attached[i]), key=lambda item: _order(item[0]))
+    context = sorted(
+        (c for i in part for c in attached.get(i, ())), key=lambda item: _order(item[0])
+    )
     links = [
         IncidentEventLink(
             event_id=flagged[i].event_id,
@@ -292,4 +336,143 @@ def _incident(
         events=links,
         correlation_config_version=config.config_version,
         split=split,
+    )
+
+
+# ---- incidents that grow (P1) ------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class HeldIncident:
+    """A stored incident as correlation needs it: is anybody done with it, and what it links."""
+
+    incident_id: str
+    open: bool
+    size: int
+    flagged: tuple[Event, ...]
+
+
+class ContinuesReason(StrEnum):
+    """Why related events started a new incident and did not join the stored one."""
+
+    DECIDED = "decided"
+    SIZE_CAP = "size_cap"
+
+
+@dataclass(frozen=True)
+class Extension:
+    joined: dict[str, tuple[IncidentEventLink, ...]]  # stored incident -> its new links
+    incidents: tuple[Incident, ...]
+    continues: dict[str, tuple[str, ContinuesReason]]  # new incident -> the stored one
+
+
+def extend(
+    events: list[Event],
+    held: Sequence[HeldIncident],
+    config: CorrelationConfig,
+    now: datetime,
+    scope: str | None = None,
+) -> Extension:
+    """Correlate new events together with the stored incidents around them.
+
+    The groups are the ones `correlate` would make of all events at once. In each group:
+
+    1. a new flagged event joins the open incident with the nearest flagged event that shares a
+       key value with it, or else the nearest one in the group;
+    2. when the new events and their context do not fit under the size cap of that incident, they
+       start a new one that continues it;
+    3. a group whose stored incidents are all decided starts a new incident that continues the
+       nearest of them. A decided incident never changes.
+
+    Context events alone change nothing: an incident grows only with a new flagged event. Two
+    stored incidents are never merged, so no history disappears.
+    """
+    owner = {e.event_id: n for n, h in enumerate(held) for e in h.flagged}
+    flagged = sorted(
+        [e for h in held for e in h.flagged]
+        + [e for e in events if e.suspicious and e.event_id not in owner],
+        key=_order,
+    )
+    uf, keys = _group_flagged(flagged, config)
+    group_of = {i: uf.find(i) for i in range(len(flagged))}
+    holder = {i: owner.get(e.event_id) for i, e in enumerate(flagged)}
+    old = [i for i, n in holder.items() if n is not None]
+    fresh = [i for i, n in holder.items() if n is None]
+    is_open = {i for i in old if held[holder[i]].open}
+
+    context = sorted((e for e in events if not e.suspicious), key=_order)
+    attached, _ = _attach(context, flagged, {i: group_of[i] for i in (*fresh, *is_open)}, config)
+
+    stored: dict[int, dict[bool, list[int]]] = defaultdict(lambda: {True: [], False: []})
+    for i in old:
+        stored[group_of[i]][i in is_open].append(i)
+    near = {state: _by_value(flagged, [i for i in old if (i in is_open) is state], config)
+            for state in (True, False)}  # fmt: skip
+
+    def incident_near(i: int, state: bool) -> int | None:
+        """The open (or decided) stored incident of this group nearest to a new event."""
+        group, event = group_of[i], flagged[i]
+        same = [c for c in _nearest(event, near[state], flagged, group_of, config) if c[1] == group]
+        if same:
+            return holder[min(same)[2]]
+        others = stored[group][state] if group in stored else []
+        pos = bisect_left(others, i)
+        options = others[max(pos - 1, 0) : pos + 1]
+        if not options:
+            return None
+        return holder[min(options, key=lambda j: (abs(event.timestamp - flagged[j].timestamp), j))]
+
+    joining: dict[int, list[int]] = defaultdict(list)
+    starting: dict[int, list[int]] = defaultdict(list)
+    for i in fresh:
+        home = incident_near(i, True)
+        if home is None:
+            starting[group_of[i]].append(i)
+        else:
+            joining[home].append(i)
+
+    cap = config.max_incident_events
+    joined: dict[str, tuple[IncidentEventLink, ...]] = {}
+    incidents: list[Incident] = []
+    continues: dict[str, tuple[str, ContinuesReason]] = {}
+
+    def start(group: list[int], before: int | None, reason: ContinuesReason) -> None:
+        parts = _parts(flagged, group, attached, keys, config, now, scope)
+        if before is not None:
+            continues[parts[0].incident_id] = (held[before].incident_id, reason)
+        incidents.extend(parts)
+
+    for home, group in joining.items():
+        room = None if cap is None else cap - held[home].size
+        if room is not None and sum(1 + len(attached.get(i, ())) for i in group) > room:
+            start(group, home, ContinuesReason.SIZE_CAP)
+            continue
+        links = [
+            IncidentEventLink(
+                event_id=flagged[i].event_id,
+                role=EventRole.FLAGGED,
+                link_keys=ordered(keys[i]),
+                linked_at=now,
+            )
+            for i in group
+        ]
+        # The context of the new events first; that of the events it had, as far as it fits.
+        mine = [i for i in is_open if holder[i] == home]
+        around = [c for part in (group, sorted(mine)) for i in part for c in attached.get(i, ())]
+        links += [
+            IncidentEventLink(
+                event_id=c.event_id,
+                role=EventRole.CONTEXT,
+                link_keys=ordered(shared),
+                linked_at=now,
+            )
+            for c, shared in around
+        ]
+        joined[held[home].incident_id] = tuple(links[:room])
+    for group in starting.values():
+        start(group, incident_near(group[0], False), ContinuesReason.DECIDED)
+    return Extension(
+        joined=joined,
+        incidents=tuple(sorted(incidents, key=lambda i: (i.first_event_at, i.incident_id))),
+        continues=continues,
     )

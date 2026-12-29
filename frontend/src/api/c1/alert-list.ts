@@ -46,6 +46,10 @@ export interface AlertList {
   by_severity: {
     [k: string]: number | undefined;
   };
+  /**
+   * Matching alerts that are marked as expected activity.
+   */
+  expected: number;
   items: Alert[];
   limit: number;
   offset: number;
@@ -79,6 +83,10 @@ export interface Alert {
    * How often it happened; a line that says 'repeated 20 times' counts as 20.
    */
   event_count: number;
+  /**
+   * The entry of expected activity that explains it, if any.
+   */
+  expected_by?: number | null;
   first_event_at: string;
   /**
    * Null only when no incident holds its events.

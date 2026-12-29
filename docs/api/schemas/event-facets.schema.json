@@ -1,0 +1,81 @@
+{
+  "$defs": {
+    "FacetValue": {
+      "additionalProperties": false,
+      "properties": {
+        "count": {
+          "minimum": 0,
+          "title": "Count",
+          "type": "integer"
+        },
+        "value": {
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "value",
+        "count"
+      ],
+      "title": "FacetValue",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "capped": {
+      "description": "Counted over the newest events only.",
+      "title": "Capped",
+      "type": "boolean"
+    },
+    "fields": {
+      "additionalProperties": {
+        "items": {
+          "$ref": "#/$defs/FacetValue"
+        },
+        "type": "array"
+      },
+      "description": "The most frequent values.",
+      "title": "Fields",
+      "type": "object"
+    },
+    "first_event_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "First Event At"
+    },
+    "last_event_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Last Event At"
+    },
+    "total": {
+      "minimum": 0,
+      "title": "Total",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "total",
+    "capped",
+    "fields",
+    "first_event_at",
+    "last_event_at"
+  ],
+  "title": "EventFacets",
+  "type": "object"
+}

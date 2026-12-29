@@ -66,3 +66,17 @@ export function perTimeBucket(hours: HourCount[]): TimeSeries {
   }
   return { unit, buckets };
 }
+
+/** One bucket per day between the first and the last day, so that a quiet day shows as zero. */
+export function perDay(days: { day: string; count: number }[]): TimeSeries {
+  const counts = new Map(days.map(({ day, count }) => [new Date(`${day}T00:00:00`).getTime(), count]));
+  const starts = [...counts.keys()];
+  const buckets: TimeBucket[] = [];
+  if (starts.length > 0) {
+    const last = Math.max(...starts);
+    for (const date = new Date(Math.min(...starts)); date.getTime() <= last; date.setDate(date.getDate() + 1)) {
+      buckets.push({ start: date.getTime(), count: counts.get(date.getTime()) ?? 0 });
+    }
+  }
+  return { unit: "day", buckets };
+}

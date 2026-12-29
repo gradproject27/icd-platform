@@ -1,0 +1,108 @@
+{
+  "items": [
+    {
+      "rule_id": "account-created",
+      "title": "New local account created",
+      "source": "icd_rule",
+      "alerts": 1,
+      "incidents": 1,
+      "true_positive": 0,
+      "benign_true_positive": 0,
+      "false_positive": 0,
+      "undecided": 1,
+      "explained": 0,
+      "enabled": true
+    },
+    {
+      "rule_id": "auth-brute-force",
+      "title": "Repeated failed sign-ins from one address",
+      "source": "icd_rule",
+      "alerts": 1,
+      "incidents": 1,
+      "true_positive": 0,
+      "benign_true_positive": 0,
+      "false_positive": 0,
+      "undecided": 1,
+      "explained": 0,
+      "enabled": true
+    },
+    {
+      "rule_id": "auth-password-spraying",
+      "title": "One address tried many accounts",
+      "source": "icd_rule",
+      "alerts": 1,
+      "incidents": 1,
+      "true_positive": 0,
+      "benign_true_positive": 0,
+      "false_positive": 0,
+      "undecided": 1,
+      "explained": 0,
+      "enabled": true
+    },
+    {
+      "rule_id": "auth-success-after-failures",
+      "title": "Successful sign-in after repeated failures",
+      "source": "icd_rule",
+      "alerts": 1,
+      "incidents": 1,
+      "true_positive": 0,
+      "benign_true_positive": 0,
+      "false_positive": 0,
+      "undecided": 1,
+      "explained": 0,
+      "enabled": true
+    },
+    {
+      "rule_id": "linux-sudo-sensitive",
+      "title": "Sensitive command run with sudo",
+      "source": "icd_rule",
+      "alerts": 1,
+      "incidents": 1,
+      "true_positive": 0,
+      "benign_true_positive": 0,
+      "false_positive": 0,
+      "undecided": 1,
+      "explained": 0,
+      "enabled": false
+    },
+    {
+      "rule_id": "privileged-group-change",
+      "title": "Account added to an administrators group",
+      "source": "icd_rule",
+      "alerts": 1,
+      "incidents": 1,
+      "true_positive": 0,
+      "benign_true_positive": 0,
+      "false_positive": 0,
+      "undecided": 1,
+      "explained": 0,
+      "enabled": true
+    },
+    {
+      "rule_id": "wazuh:550",
+      "title": "Integrity checksum changed: /etc/passwd",
+      "source": "source_tool",
+      "alerts": 1,
+      "incidents": 1,
+      "true_positive": 0,
+      "benign_true_positive": 0,
+      "false_positive": 0,
+      "undecided": 1,
+      "explained": 0,
+      "enabled": true
+    },
+    {
+      "rule_id": "wazuh:5712",
+      "title": "sshd: brute force trying to get access to the system. Non existent user.",
+      "source": "source_tool",
+      "alerts": 1,
+      "incidents": 1,
+      "true_positive": 0,
+      "benign_true_positive": 0,
+      "false_positive": 0,
+      "undecided": 1,
+      "explained": 0,
+      "enabled": true
+    }
+  ]
+}

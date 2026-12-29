@@ -1,6 +1,18 @@
 /* GENERATED from docs/api/schemas by scripts/gen-contract-types.mjs. Do not edit by hand. */
 
 export type {
+  AccessReview,
+  ReviewedAccount,
+  UserRole,
+} from "./access-review";
+export type {
+  AccessReviewInput,
+} from "./access-review-input";
+export type {
+  Advice,
+  AdviceList,
+} from "./advice-list";
+export type {
   Alert,
   AlertDetail,
   AlertEvent,
@@ -31,12 +43,18 @@ export type {
   AssetPage,
 } from "./asset-page";
 export type {
+  AttackGraph,
+  GraphEntity,
+  GraphIncident,
+  GraphLink,
+  RiskLevel,
+} from "./attack-graph";
+export type {
   AuditEventType,
   AuditPage,
   AuditRecord,
   AuditRecordItem,
   AuditResult,
-  UserRole,
 } from "./audit-page";
 export type {
   AuditTrail,
@@ -44,6 +62,10 @@ export type {
 export type {
   AuditVerification,
 } from "./audit-verification";
+export type {
+  Campaign,
+  CampaignList,
+} from "./campaign-list";
 export type {
   AssignRequest,
 } from "./case-assign-request";
@@ -62,14 +84,39 @@ export type {
   VerdictRequest,
 } from "./case-verdict-request";
 export type {
+  CaseDeadline,
+  CaseTask,
+  CaseWork,
+  PlaybookRun,
+} from "./case-work";
+export type {
+  Compliance,
+  Control,
+} from "./compliance";
+export type {
   ConfidenceBasis,
   ConfidenceEvidence,
   RatedAsset,
 } from "./confidence-evidence";
 export type {
+  Connector,
+  ConnectorCreated,
+} from "./connector-created";
+export type {
+  ConnectorInput,
+} from "./connector-input";
+export type {
+  ConnectorList,
+} from "./connector-list";
+export type {
   ContainmentList,
   SimulatedContainment,
 } from "./containment-list";
+export type {
+  CopilotStatement,
+  CopilotThread,
+  CopilotTurn,
+} from "./copilot-thread";
 export type {
   CurrentUser,
 } from "./current-user";
@@ -90,10 +137,19 @@ export type {
   DecisionRequest,
 } from "./decision-request";
 export type {
+  Coverage,
+  TacticCoverage,
+  TechniqueCoverage,
+} from "./detection-coverage";
+export type {
+  Digest,
+  DigestIncident,
+  NamedCount,
+} from "./digest";
+export type {
   EntityRiskIncident,
   EntityRiskItem,
   EntityRiskList,
-  RiskLevel,
 } from "./entity-risk-list";
 export type {
   ApiError,
@@ -101,11 +157,34 @@ export type {
   ErrorResponse,
 } from "./error-response";
 export type {
+  EventFacets,
+  FacetValue,
+} from "./event-facets";
+export type {
   EventPage,
 } from "./event-page";
 export type {
+  EventSearch,
+  FoundEvent,
+} from "./event-search";
+export type {
+  ExpectedActivityInput,
+} from "./expected-activity-input";
+export type {
+  ExpectedActivity,
+  ExpectedActivityList,
+} from "./expected-activity-list";
+export type {
   ExportCheck,
 } from "./export-check";
+export type {
+  FileChange,
+  FileChangePage,
+} from "./file-change-page";
+export type {
+  Handover,
+  HandoverList,
+} from "./handover-list";
 export type {
   AnalysisStatus,
   HourCount,
@@ -124,6 +203,12 @@ export type {
   KeyFactPattern,
 } from "./incident-key-facts";
 export type {
+  IncidentKnowledge,
+  KnownValue,
+  KnownWeakness,
+} from "./incident-knowledge";
+export type {
+  ContinuedIncident,
   Incident,
   IncidentEntities,
   IncidentEventLink,
@@ -140,6 +225,20 @@ export type {
   ReopenRequest,
 } from "./incident-reopen-request";
 export type {
+  IndicatorImport,
+} from "./indicator-import";
+export type {
+  IndicatorInput,
+} from "./indicator-input";
+export type {
+  Indicator,
+  IndicatorPage,
+} from "./indicator-page";
+export type {
+  DayCount,
+  InsightFigures,
+} from "./insight-figures";
+export type {
   AnalysisOutcome,
   IntakeCounts,
   Job,
@@ -154,8 +253,24 @@ export type {
   NotificationList,
 } from "./notification-list";
 export type {
+  JobFigures,
+  ModelFigures,
+  OperationsFigures,
+  ReasonCount,
+  SourceFigures,
+} from "./operations-figures";
+export type {
   OriginalRecord,
 } from "./original-record";
+export type {
+  PlaybookInput,
+  PlaybookScope,
+  PlaybookStep,
+} from "./playbook-input";
+export type {
+  Playbook,
+  PlaybookList,
+} from "./playbook-list";
 export type {
   QuarantinePage,
   QuarantinedRecord,
@@ -188,9 +303,50 @@ export type {
   RuleCatalogue,
 } from "./rule-catalogue";
 export type {
+  RuleQuality,
+  RuleQualityList,
+} from "./rule-quality-list";
+export type {
+  RuleState,
+  RuleStates,
+} from "./rule-states";
+export type {
+  RuleTrial,
+} from "./rule-trial";
+export type {
+  SavedView,
+  SavedViewList,
+} from "./saved-view-list";
+export type {
   ScenarioCatalogue,
   ScenarioItem,
 } from "./scenario-catalogue";
+export type {
+  SearchHit,
+  SearchResults,
+} from "./search-results";
+export type {
+  Setup,
+  SetupStep,
+} from "./setup";
+export type {
+  SlaIncident,
+  SlaLevel,
+  SlaReport,
+  SlaTargetState,
+} from "./sla-report";
+export type {
+  SlaTarget,
+  SlaTargets,
+} from "./sla-targets";
+export type {
+  MemberFigures,
+  TeamFigures,
+} from "./team-figures";
+export type {
+  TrialFinding,
+  TrialResult,
+} from "./trial-result";
 export type {
   Upload,
 } from "./upload";
@@ -201,3 +357,16 @@ export type {
   UserAccount,
   UserList,
 } from "./user-list";
+export type {
+  VulnerabilityChange,
+} from "./vulnerability-change";
+export type {
+  VulnerabilityImport,
+} from "./vulnerability-import";
+export type {
+  VulnerabilityInput,
+} from "./vulnerability-input";
+export type {
+  Vulnerability,
+  VulnerabilityPage,
+} from "./vulnerability-page";

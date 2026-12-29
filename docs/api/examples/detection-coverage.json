@@ -1,0 +1,206 @@
+{
+  "tactics": [
+    {
+      "tactic_id": "TA0043",
+      "name": "Reconnaissance",
+      "techniques": [
+        {
+          "technique_id": "T1595",
+          "name": "Active Scanning",
+          "rules": [
+            "Web server scanned for hidden pages"
+          ],
+          "rules_enabled": 1,
+          "alerts": 0,
+          "last_alert_at": null
+        }
+      ]
+    },
+    {
+      "tactic_id": "TA0042",
+      "name": "Resource Development",
+      "techniques": []
+    },
+    {
+      "tactic_id": "TA0001",
+      "name": "Initial Access",
+      "techniques": [
+        {
+          "technique_id": "T1078",
+          "name": "Valid Accounts",
+          "rules": [
+            "Successful sign-in after repeated failures"
+          ],
+          "rules_enabled": 1,
+          "alerts": 1,
+          "last_alert_at": "2026-12-28T03:22:31Z"
+        },
+        {
+          "technique_id": "T1190",
+          "name": "Exploit Public-Facing Application",
+          "rules": [
+            "SQL injection attempt",
+            "Attempt to read files outside the web site",
+            "Attempt to run a command through the web site",
+            "Configuration or secret file downloaded"
+          ],
+          "rules_enabled": 4,
+          "alerts": 0,
+          "last_alert_at": null
+        }
+      ]
+    },
+    {
+      "tactic_id": "TA0002",
+      "name": "Execution",
+      "techniques": [
+        {
+          "technique_id": "T1059",
+          "name": "Command and Scripting Interpreter",
+          "rules": [
+            "PowerShell started with a hidden command"
+          ],
+          "rules_enabled": 1,
+          "alerts": 0,
+          "last_alert_at": null
+        }
+      ]
+    },
+    {
+      "tactic_id": "TA0003",
+      "name": "Persistence",
+      "techniques": [
+        {
+          "technique_id": "T1136",
+          "name": "Create Account",
+          "rules": [
+            "New local account created"
+          ],
+          "rules_enabled": 1,
+          "alerts": 1,
+          "last_alert_at": "2026-12-28T03:26:02Z"
+        },
+        {
+          "technique_id": "T1543",
+          "name": "Create or Modify System Process",
+          "rules": [
+            "Service installed that runs a script or a temporary file"
+          ],
+          "rules_enabled": 1,
+          "alerts": 0,
+          "last_alert_at": null
+        }
+      ]
+    },
+    {
+      "tactic_id": "TA0004",
+      "name": "Privilege Escalation",
+      "techniques": [
+        {
+          "technique_id": "T1098",
+          "name": "Account Manipulation",
+          "rules": [
+            "Account added to an administrators group"
+          ],
+          "rules_enabled": 1,
+          "alerts": 1,
+          "last_alert_at": "2026-12-28T03:26:20Z"
+        },
+        {
+          "technique_id": "T1548",
+          "name": "Abuse Elevation Control Mechanism",
+          "rules": [
+            "Sensitive command run with sudo",
+            "sudo refused"
+          ],
+          "rules_enabled": 1,
+          "alerts": 1,
+          "last_alert_at": "2026-12-28T03:24:10Z"
+        }
+      ]
+    },
+    {
+      "tactic_id": "TA0005",
+      "name": "Stealth",
+      "techniques": [
+        {
+          "technique_id": "T1070",
+          "name": "Indicator Removal",
+          "rules": [
+            "Security log cleared"
+          ],
+          "rules_enabled": 1,
+          "alerts": 0,
+          "last_alert_at": null
+        }
+      ]
+    },
+    {
+      "tactic_id": "TA0112",
+      "name": "Defense Impairment",
+      "techniques": []
+    },
+    {
+      "tactic_id": "TA0006",
+      "name": "Credential Access",
+      "techniques": [
+        {
+          "technique_id": "T1003",
+          "name": "OS Credential Dumping",
+          "rules": [
+            "Password memory (LSASS) dumped",
+            "A process read the password memory (LSASS)"
+          ],
+          "rules_enabled": 2,
+          "alerts": 0,
+          "last_alert_at": null
+        },
+        {
+          "technique_id": "T1110",
+          "name": "Brute Force",
+          "rules": [
+            "Repeated failed sign-ins from one address",
+            "One address tried many accounts"
+          ],
+          "rules_enabled": 2,
+          "alerts": 3,
+          "last_alert_at": "2026-12-28T03:41:00Z"
+        }
+      ]
+    },
+    {
+      "tactic_id": "TA0007",
+      "name": "Discovery",
+      "techniques": []
+    },
+    {
+      "tactic_id": "TA0008",
+      "name": "Lateral Movement",
+      "techniques": []
+    },
+    {
+      "tactic_id": "TA0009",
+      "name": "Collection",
+      "techniques": []
+    },
+    {
+      "tactic_id": "TA0011",
+      "name": "Command and Control",
+      "techniques": []
+    },
+    {
+      "tactic_id": "TA0010",
+      "name": "Exfiltration",
+      "techniques": []
+    },
+    {
+      "tactic_id": "TA0040",
+      "name": "Impact",
+      "techniques": []
+    }
+  ],
+  "rules": 17,
+  "techniques_with_rule": 11,
+  "techniques_with_alert": 5,
+  "unmapped_alerts": 1
+}

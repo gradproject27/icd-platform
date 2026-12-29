@@ -4,6 +4,8 @@ import type { DatasetList, IntakeCounts, Job, UploadAccepted } from "../api/c1";
 import { getDatasets } from "../api/datasets";
 import { ApiError } from "../api/errors";
 import { FILE_TOO_LARGE_MESSAGE, uploadFile } from "../api/uploads";
+import { PageHeader } from "../components/Page";
+import { PAGE_LABELS } from "../labels";
 import { PageState } from "../components/PageState";
 import { useJob } from "../hooks/useJob";
 import { checkFile, formatBytes } from "../upload/format";
@@ -115,11 +117,10 @@ export function UploadPage() {
 
   return (
     <section>
-      <h1>Upload logs</h1>
-      <p>
+      <PageHeader title={PAGE_LABELS.upload}>
         Upload a log file. ICD reads it, runs the <Link to="/rules">detection rules</Link>, groups what belongs together into
         incidents and has the AI explain each one in the background.
-      </p>
+      </PageHeader>
 
       {jobId !== null ? (
         <JobPanel jobId={jobId} acceptedUploadId={accepted?.job_id === jobId ? accepted.upload_id : null} onStartOver={startOver} />

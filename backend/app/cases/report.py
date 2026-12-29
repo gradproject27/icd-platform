@@ -20,7 +20,7 @@ from app.cases.models import IncidentCaseRow
 from app.cases.store import notes_of
 from app.contracts import EventRole
 from app.evidence.store import load_incident_events, load_masking_map, unmask_report
-from app.incidents.models import IncidentRow
+from app.incidents.models import IncidentEventRow, IncidentRow
 from app.incidents.store import load_assessments
 from app.models import UploadRow
 from app.response.engine import ResponseEngine, record_of
@@ -45,6 +45,16 @@ def _plain(value: Any) -> Any:
     return str(value)
 
 
+def _source(upload: UploadRow) -> dict:
+    return {
+        "upload_id": upload.upload_id,
+        "dataset_id": upload.dataset_id,
+        "file": upload.filename,
+        "sha256": upload.sha256,
+        "received_at": upload.received_at,
+    }
+
+
 def build_report(
     engine: Engine, incident_id: str, response: ResponseEngine, now: datetime, who: Identity
 ) -> str:
@@ -64,11 +74,16 @@ def build_report(
             report, load_masking_map(engine, report.evidence_package_id, incident_id)
         )
     with Session(engine) as session:
-        upload = session.scalars(
+        incident_row = session.get_one(IncidentRow, incident_id)
+        behind = select(IncidentEventRow.upload_id).where(
+            IncidentEventRow.incident_id == incident_id
+        )
+        uploads = session.scalars(
             select(UploadRow)
-            .join(IncidentRow, IncidentRow.upload_id == UploadRow.upload_id)
-            .where(IncidentRow.incident_id == incident_id)
-        ).one()
+            .where(UploadRow.upload_id.in_(behind))
+            .order_by(UploadRow.received_at, UploadRow.upload_id)
+        ).all()
+        first = session.get_one(UploadRow, incident_row.upload_id)
         alerts = alerts_of_incident(session, incident_id)
         case = session.get(IncidentCaseRow, incident_id)
         audit = session.execute(
@@ -88,13 +103,15 @@ def build_report(
             "flagged_events": len(flagged),
             "context_events": len(events) - len(flagged),
         },
-        "source": {
-            "upload_id": upload.upload_id,
-            "dataset_id": upload.dataset_id,
-            "file": upload.filename,
-            "sha256": upload.sha256,
-            "received_at": upload.received_at,
-        },
+        # `source` is the upload that started the incident; `sources` are all that gave it events.
+        "source": _source(first),
+        "sources": [_source(upload) for upload in uploads],
+        "continues": {
+            "incident_id": incident_row.continues_incident_id,
+            "reason": incident_row.continues_reason,
+        }
+        if incident_row.continues_incident_id
+        else None,
         "alerts": [a.model_dump(mode="json") for a in alerts],
         "alerts_missing_reason": None
         if alerts
