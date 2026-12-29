@@ -2,7 +2,7 @@
 
 29 December 2026. Started from `main` at `693fd12`. Both parts, the trusted core (P0) and the SOC workflow, are in draft pull request #78. **Nothing is merged.**
 
-**VERIFIED** means that the tests were run and passed locally on 29 December. It does not mean that CI passed: there is no complete green CI run of pull request #78 yet ([why](TESTING_AND_EVALUATION.md)).
+**VERIFIED** means that the tests were run and passed locally on 29 December. The same tests passed in CI on pull request #78, commit `5d657fe`, 29 December 2026 ([details](TESTING_AND_EVALUATION.md)).
 
 ## The SOC workflow
 

@@ -11,7 +11,7 @@
 | Dashboard tests | 379 passed, 0 failed |
 | Ruff, ESLint, TypeScript, contract drift, production build | clean |
 | Acceptance run on a new installation | 17 of 17 steps ([record](../demo-runs/2026-12-29-soc-acceptance.md)) |
-| CI | **No complete green run yet.** Lint, dashboard and secret scan passed on pull request #78; the backend test job did not finish, so the Compose smoke test was skipped (see below) |
+| CI | **All five jobs green** on pull request #78, commit `5d657fe`, 29 December 2026: lint, dashboard, secret scan, backend tests (1,846 passed in 3 minutes) and the Compose smoke test |
 
 Before this work, `main` had 1,150 backend and 246 dashboard tests in its README.
 
@@ -59,7 +59,7 @@ All are fixed, and the first three have a test or an acceptance step.
 
 **What was wrong before.** This page and a comment in the tests blamed the threads of scikit-learn. That was a guess, and it was wrong: the job stopped again at the 20-minute limit with one thread.
 
-**The fix.** The case has a short name, and `backend/tests/conftest.py` stops the run when any name is longer than 2,000 characters. The longest line of the whole output is now about 1,000 characters. The limit of 20 minutes per job stays as a safety net; it is not the fix. **The proof is a complete green run on GitHub, which does not exist yet.**
+**The fix.** The case has a short name, and `backend/tests/conftest.py` stops the run when any name is longer than 2,000 characters. The longest line of the whole output is now about 1,000 characters. The limit of 20 minutes per job stays as a safety net; it is not the fix. **Proof:** on GitHub the test job of commit `5d657fe`, 29 December 2026, ran to its end in 3.6 minutes with 1,846 passed, and the Compose smoke test after it passed as well.
 
 ## Speed
 
