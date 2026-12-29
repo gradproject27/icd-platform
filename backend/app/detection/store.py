@@ -1,13 +1,14 @@
 """Detection over one stored upload: read its events, mark the suspicious ones, store the alerts.
 
-A log that is sent in pieces is judged as one: the events of the same source that were stored
-earlier, from one rule window before this upload's first event, are read too. They can complete an
-alert (five failures yesterday at midnight, the sign-in today), but they are never changed.
+A log that is sent in pieces is judged as one, in whatever order the pieces arrive: the events of
+the same source that other uploads stored, from one rule window before this upload's first event to
+one after its last, are read too. They can complete an alert (five failures yesterday at midnight,
+the sign-in today), but they are never changed.
 """
 
 from datetime import datetime, timedelta
 
-from sqlalchemy import Engine, func, insert, select, update
+from sqlalchemy import Engine, case, func, insert, select, update
 from sqlalchemy.orm import Session
 
 from app.api.schemas import LIVE_SOURCES
@@ -17,7 +18,7 @@ from app.detection.models import AlertEventRow, AlertRow
 from app.detection.rules import RuleSet, active_rules
 from app.incidents.models import IncidentEventRow
 from app.jobs.errors import JobLost
-from app.jobs.queue import holds
+from app.jobs.queue import holds, unfinished_uploads
 from app.models import EventRow
 
 _ROWS = 2000
@@ -49,6 +50,30 @@ def _alert_row(
     }
 
 
+def _is_new(session: Session, finding: Finding, home: dict[str, str]) -> bool:
+    """Whether this upload adds something: an event that matched, or the earlier events that make
+    a match of another upload suspicious, unless the same rule has reported that match already."""
+    if any(h.event_id not in home for h in finding.hits):
+        return True
+    if all(h.event_id in home for h in finding.before):
+        return False
+    ids = [h.event_id for h in finding.hits]
+    reported: set[str] = set()
+    for start in range(0, len(ids), _ROWS):
+        reported.update(
+            session.scalars(
+                select(AlertEventRow.event_id)
+                .join(AlertRow, AlertRow.alert_id == AlertEventRow.alert_id)
+                .where(
+                    AlertRow.rule_id == finding.detection.rule_id,
+                    AlertEventRow.role == "match",
+                    AlertEventRow.event_id.in_(ids[start : start + _ROWS]),
+                )
+            )
+        )
+    return any(h.event_id not in reported for h in finding.hits)
+
+
 def detect_upload(
     engine: Engine,
     upload_id: str,
@@ -62,7 +87,7 @@ def detect_upload(
     detector = Detector(rules, dataset_id)
     if not detector.rules and dataset_id not in rules.source_findings:
         return 0
-    home: dict[str, str] = {}  # event -> the earlier upload that holds it
+    home: dict[str, str] = {}  # event -> the other upload that holds it
     with Session(engine) as session:
         mine = EventRow.upload_id == upload_id
         first, last = session.execute(
@@ -76,18 +101,19 @@ def detect_upload(
             detector.add(Event.model_validate(data))
         if dataset_id in _LIVE and detector.rules:
             reach = timedelta(minutes=max(r.window_minutes for r in detector.rules))
-            earlier = select(EventRow.upload_id, EventRow.data).where(
+            others = select(EventRow.upload_id, EventRow.data).where(
                 EventRow.dataset_id == dataset_id,
                 EventRow.upload_id != upload_id,
                 EventRow.timestamp >= first - reach,
-                EventRow.timestamp <= last,
+                EventRow.timestamp <= last + reach,
+                EventRow.upload_id.not_in(unfinished_uploads()),
             )
-            for other, data in session.execute(earlier.execution_options(yield_per=_ROWS)):
+            for other, data in session.execute(others.execution_options(yield_per=_ROWS)):
                 event = Event.model_validate(data).model_copy(update={"detections": []})
                 home[event.event_id] = other
                 detector.add(event)
 
-    findings = [f for f in detector.findings() if any(h.event_id not in home for h in f.hits)]
+        findings = [f for f in detector.findings() if _is_new(session, f, home)]
     found = {k: v for k, v in detections_by_event(findings).items() if k not in home}
     links = [
         {
@@ -130,7 +156,9 @@ def detect_upload(
 
 
 def link_alerts(engine: Engine, upload_id: str) -> None:
-    """Give every alert of a correlated upload the incident that holds most of its events."""
+    """Give every alert of a correlated upload the incident that holds most of its events. The
+    events that matched decide; those before them only when no match is in an incident here."""
+    matched = func.sum(case((AlertEventRow.role == "match", 1), else_=0))
     votes = (
         select(
             AlertEventRow.alert_id,
@@ -138,7 +166,7 @@ def link_alerts(engine: Engine, upload_id: str) -> None:
             func.row_number()
             .over(
                 partition_by=AlertEventRow.alert_id,
-                order_by=(func.count().desc(), IncidentEventRow.incident_id),
+                order_by=(matched.desc(), func.count().desc(), IncidentEventRow.incident_id),
             )
             .label("place"),
         )
@@ -147,7 +175,7 @@ def link_alerts(engine: Engine, upload_id: str) -> None:
             (IncidentEventRow.upload_id == AlertEventRow.upload_id)
             & (IncidentEventRow.event_id == AlertEventRow.event_id),
         )
-        .where(AlertEventRow.role == "match", IncidentEventRow.upload_id == upload_id)
+        .where(IncidentEventRow.upload_id == upload_id)
         .group_by(AlertEventRow.alert_id, IncidentEventRow.incident_id)
         .subquery()
     )

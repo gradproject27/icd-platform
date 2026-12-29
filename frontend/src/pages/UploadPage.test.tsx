@@ -115,6 +115,15 @@ describe("UploadPage", () => {
     expect(requests).toHaveLength(0);
   });
 
+  it("says that repeats of an earlier upload may be counted too low", async () => {
+    vi.useFakeTimers();
+    const counts = { ...jobDoneWithQuarantine.counts, quarantined_by_reason: { already_ingested: 25 } };
+    serveApi([{ ...jobDoneWithQuarantine, job_id: uploadAccepted.job_id, counts }]);
+    renderAt(`/upload?job=${uploadAccepted.job_id}`);
+    await flush();
+    expect(screen.getByText(/counted too low/)).toBeInTheDocument();
+  });
+
   it("uploads, follows the job to done and shows the counts and the quarantine box", async () => {
     vi.useFakeTimers();
     const doneWithQuarantine = {
@@ -172,6 +181,7 @@ describe("UploadPage", () => {
       "missing_required_field9",
       "invalid_ip4",
     ]);
+    expect(screen.queryByText(/counted too low/)).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "View incidents" })).toHaveAttribute("href", "/incidents");
     expect(screen.getByText("Each incident's AI report appears on its page once its analysis is done.")).toBeInTheDocument();
     // P3 and P7: the upload's entity risk and its events as ECS.

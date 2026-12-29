@@ -1,6 +1,6 @@
 {
-  "config_version": "detection-v1",
-  "sha256": "42971bd7860e3db88835a453ff1322cf3eae7ee9d1b60b3979c95e77ca308fe1",
+  "config_version": "detection-v2",
+  "sha256": "bc1a22ef2692993ceca53fd02abc7231f442447ea561790a5c7e98bf4ae2645e",
   "items": [
     {
       "rule_id": "auth-brute-force",

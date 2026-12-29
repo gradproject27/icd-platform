@@ -33,13 +33,13 @@ from app.jobs.errors import JobFailure, JobLost, JobRetry
 from app.jobs.ingest import run_ingest
 from app.jobs.queue import (
     claim_next,
-    clear_upload_rows,
     fail,
     finish,
     heartbeat,
     reap_stale,
     requeue,
     retry_delay,
+    source_turn,
 )
 from app.models import JobRow
 from app.settings import Settings
@@ -182,11 +182,13 @@ def run_job(
         runner = runners.get(JobKind(job.kind))
         if runner is None:
             raise JobFailure(ErrorCode.INTERNAL_ERROR, f"No runner for {job.kind} jobs.")
-        result = runner(engine, job, worker_id, settings, clock)
-        if not finish(engine, job.job_id, worker_id, clock(), **result):
-            log.warning("job %s was taken back before it finished", job.job_id)
-        else:
+        with source_turn(engine, job):
+            result = runner(engine, job, worker_id, settings, clock)
+            finished = finish(engine, job.job_id, worker_id, clock(), **result)
+        if finished:
             log.info("job %s done", job.job_id)
+        else:
+            log.warning("job %s was taken back before it finished", job.job_id)
     except JobLost:
         log.warning("job %s was taken back from this worker; stopping it", job.job_id)
     except JobRetry as retry:
@@ -202,8 +204,7 @@ def run_job(
             code, message = ErrorCode.INTERNAL_ERROR, "Unexpected error; see the worker log."
             log.exception("job %s crashed", job.job_id)
         # Only the worker that still holds the job may clean up after it.
-        if fail(engine, job.job_id, worker_id, clock(), code, message) and job.upload_id:
-            clear_upload_rows(engine, job.upload_id)
+        fail(engine, job.job_id, worker_id, clock(), code, message, upload_id=job.upload_id)
     finally:
         beat.done.set()
         beat.join()

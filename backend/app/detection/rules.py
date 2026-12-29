@@ -14,7 +14,9 @@ from app.contracts import Detection, Event, Severity
 from app.contracts.common import Id, JsonScalar
 
 RULES_PATH = Path(__file__).with_name("rules.toml")
-MAX_TEXT = 4000  # what a regular expression reads of one value
+# What a regular expression reads of one value: a whole log line (lines.MAX_LINE_BYTES). With less,
+# an attacker hides behind filler. A pattern must stay fast on such a value (test_rules.py).
+MAX_TEXT = 64 * 1024
 Text = Annotated[str, StringConstraints(min_length=1)]
 _EVENT_FIELDS = frozenset(
     {"event_type", "host", "src_ip", "dst_ip", "src_port", "dst_port", "protocol", "user"}

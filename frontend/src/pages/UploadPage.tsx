@@ -487,6 +487,13 @@ function QuarantineBox({ counts }: { counts: IntakeCounts }) {
           ))}
         </tbody>
       </table>
+      {(counts.quarantined_by_reason?.already_ingested ?? 0) > 0 && (
+        <p>
+          <code>already_ingested</code>: ICD already has these lines from an earlier upload and does not count them
+          again. This is right for a longer copy of the same log. If this is a different file, equal lines with the
+          same time are counted too low.
+        </p>
+      )}
     </div>
   );
 }

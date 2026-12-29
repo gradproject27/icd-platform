@@ -42,7 +42,8 @@ No dates are given, because the speed of the team was not measured. If time is s
 | 1 | Audit corrections B1, B2, H1, H2, M1, M2, M4, M6 | done, `c9b32d5` |
 | 2 | Backup order (N1) | done, `5d657fe` |
 | 3 | One complete green CI run | done, `5d657fe` |
-| 4 | Repair H4, then M8, M9, M10, M3, M5, M7, each with a test that fails before | open |
+| 4 | Repair H4, M3, M5, M8, M9, each with a test that fails before; make M10 visible | done |
+| 4b | Protect `main` (M7) | open, owner |
 | 5 | Measure `docs/evaluation.md` again, because the splitting rule changed | open |
 | 6 | Supervisor answers H3 in writing: own detection rules, and automatic steps only for certain, unprotected targets of tier 3 and 4 | open |
 | 7 | Decide about pull requests #76 and #77 | open, owner |

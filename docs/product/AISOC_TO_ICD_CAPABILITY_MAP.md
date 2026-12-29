@@ -108,9 +108,9 @@ Priorities P0 to P8 are the milestones of the [roadmap](ICD_PRODUCT_ROADMAP.md).
 | AiSOC | 3,525 loaded rules, 93 windowed (RUN); two window rules count events instead of different accounts |
 | ICD | 17 rules, each tested both ways; `backend/app/detection/` |
 | What differs | Large content against small and checked |
-| Security | Long web addresses pass ICD's web rules (H4) |
+| Security | ICD's rules read whole lines, so filler does not hide an attack |
 | Use | AiSOC has catalog, coverage and tuning pages |
-| Plan for ICD | Repair H4, M8, M9, M10. Then import of single-event Sigma rules, switched off until a person allows them. Rule page with hits and share of wrong alerts |
+| Plan for ICD | Import of single-event Sigma rules, switched off until a person allows them. Rule page with hits and share of wrong alerts |
 | Done when, and tests | Each rule fires and stays silent on samples through the real parser; upload order changes nothing. Tests: rules, order, attack at 499 to 8,000 lines |
 
 ## 6 Correlation engine

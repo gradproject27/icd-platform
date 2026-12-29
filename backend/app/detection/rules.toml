@@ -8,7 +8,7 @@
 # confidence: how far a hit is trusted (0 to 1), an engineering judgement, not a measured rate.
 # attack_type: the ATT&CK technique name; its kill-chain stage and tactic are in
 # app/correlation/correlation.toml and tactics.toml.
-config_version = "detection-v1"
+config_version = "detection-v2"
 
 # Findings of other security tools. Wazuh's levels run from 0 to 15; below min_level a finding is
 # stored as an event but does not raise an alert.
@@ -177,7 +177,7 @@ advice = "Look for requests from this address that did not fail."
 
 [[rules]]
 id = "web-sql-injection"
-version = 1
+version = 2
 title = "SQL injection attempt"
 description = "The address of a request holds typical SQL injection text."
 sources = ["web-access"]
@@ -186,16 +186,16 @@ confidence = 0.8
 technique = "T1190"
 match = [
   { field = "event_type", op = "is", value = ["http_request"] },
-  { field = "extra.url_decoded", op = "regex", value = ['\bunion\b.{1,40}\bselect\b', '''['"]\s*(?:or|and)\s+['"\d][^=]{0,20}=''', '\b(?:sleep|benchmark|pg_sleep)\s*\(', '\binformation_schema\b', ';\s*(?:drop|insert|update|delete)\s+(?:table|into|from)?'] },
+  { field = "extra.url_decoded", op = "regex", value = ['\bunion\b(?:[\s(]|/\*(?!!).{0,60}?\*/|/\*!\d*|\*/|(?:--|#)[^\n]{0,60}\n)++(?:(?:all|distinct)\b(?:[\s(]|/\*(?!!).{0,60}?\*/|/\*!\d*|\*/|(?:--|#)[^\n]{0,60}\n)++)?select\b', '''['"]\s*(?:or|and)\s+['"\d][^=]{0,20}=''', '\b(?:sleep|pg_sleep)\s*\(', '\bbenchmark\s*\(\s*\d+\s*,', '\binformation_schema`?\s*\.\s*`?(?!html?\b|php\b|aspx?\b|md\b)\w', ';\s*(?:drop(?:\s|/\*.{0,60}?\*/)++(?:table|database|schema|view|user)|insert(?:\s|/\*.{0,60}?\*/)++into|delete(?:\s|/\*.{0,60}?\*/)++from)\b', ';\s*update(?:\s|/\*.{0,60}?\*/)++\S{1,100}\s+set\b'] },
 ]
 group_by = ["host", "src_ip"]
 window_minutes = 15
-false_positives = "A search for text that looks like SQL; a planned test."
+false_positives = "A search for text that looks like SQL; a manual page such as sleep(3); a planned test."
 advice = "Check whether the server answered with success, and read the application's own log for that time."
 
 [[rules]]
 id = "web-path-traversal"
-version = 1
+version = 2
 title = "Attempt to read files outside the web site"
 description = "The address of a request tries to leave the web folder or names a system file."
 sources = ["web-access"]
@@ -204,7 +204,7 @@ confidence = 0.8
 technique = "T1190"
 match = [
   { field = "event_type", op = "is", value = ["http_request"] },
-  { field = "extra.url_decoded", op = "regex", value = ['(?:\.\./|\.\.\\){2,}', '/etc/(?:passwd|shadow)\b', '\bwin\.ini\b'] },
+  { field = "extra.url_decoded", op = "regex", value = ['(?:\.\./|\.\.\\){2,}', '/etc/(?:passwd|shadow)(?!-?\w)', '\bwin\.ini(?!-?\w)'] },
 ]
 group_by = ["host", "src_ip"]
 window_minutes = 15
@@ -213,7 +213,7 @@ advice = "Check the status and size of the answer. A success means that a file m
 
 [[rules]]
 id = "web-command-injection"
-version = 1
+version = 2
 title = "Attempt to run a command through the web site"
 description = "The address of a request holds a shell command, or a known remote code execution pattern."
 sources = ["web-access"]
@@ -222,11 +222,11 @@ confidence = 0.8
 technique = "T1190"
 match = [
   { field = "event_type", op = "is", value = ["http_request"] },
-  { field = "extra.url_decoded", op = "regex", value = ['(?:;|\||&&|`|\$\()\s*(?:cat|id|whoami|uname|wget|curl|nc|bash|sh|ping)\b', '\$\{jndi:', '\b(?:cmd|exec|command)=(?:cat|id|whoami|uname|wget|curl|nc|bash|sh)\b'] },
+  { field = "extra.url_decoded", op = "regex", value = ['(?:;|\||&&|`|\$\()\s*(?:(?:id|whoami|uname|bash|sh)\b(?![=-])|(?:cat|wget|curl|nc|ping)(?:\s+[^\s|]|\$|<))', '\$\{jndi:', '\b(?:cmd|exec|command)=(?:cat|id|whoami|uname|wget|curl|nc|bash|sh)\b(?![=-])'] },
 ]
 group_by = ["host", "src_ip"]
 window_minutes = 15
-false_positives = "A page that legitimately takes such text."
+false_positives = "A list separated by | that ends in the word id; a page that legitimately takes such text."
 advice = "If the server answered with success, look for new processes and files on the host."
 
 [[rules]]

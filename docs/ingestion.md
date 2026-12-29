@@ -97,7 +97,8 @@ Every quarantined record keeps `record_ref` (file and line), the reason in plain
 | `unrecognised_line` | Ordinary logs: the line is not in the form of this log |
 | `future_timestamp` | Ordinary logs: the time is later than the upload allows |
 | `not_a_finding` | Wazuh only: the object has no rule |
-| `already_ingested` | Set by the worker: the same line of the same source was stored by an earlier upload. It is not counted twice |
+| `already_ingested` | Set by the worker: the same line of the same source was stored by an earlier upload. It is not counted twice. ICD cannot tell a longer copy from a different file with equal lines in the same second, so the upload page says that such repeats may be counted too low |
+| `nul_character`, `broken_unicode` | Set by the worker: the database cannot store this text. In Wazuh and Windows logs, half a character is replaced and the event is kept |
 | `duplicate_event_id` | Set by the worker (C1): the same `event_id` appeared earlier in the file |
 
 ## 6. Original record, evidence and masking

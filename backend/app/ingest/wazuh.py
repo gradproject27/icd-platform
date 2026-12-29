@@ -33,7 +33,7 @@ def _dict(value: Any) -> dict[str, Any]:
 
 
 def _text(value: Any) -> str | None:
-    return norm.clean(str(value)) if isinstance(value, str | int) else None
+    return norm.clean(norm.whole(str(value))) if isinstance(value, str | int) else None
 
 
 def _first(source: dict[str, Any], *names: str) -> str | None:
@@ -83,7 +83,12 @@ def parse_wazuh(path: Path, context: IntakeContext) -> Iterator[Event | Quaranti
         except Rejected as exc:
             yield builder.rejected(line, exc.code, exc.reason)
             continue
-        groups = [g for g in rule.get("groups") or [] if isinstance(g, str)]
+        listed = rule.get("groups")
+        groups = (
+            [norm.whole(g) for g in listed if isinstance(g, str)]
+            if isinstance(listed, list)
+            else []
+        )
         event_type = next((_TYPES[g] for g in groups if g in _TYPES), "security_finding")
         action = {"logon_failure": "failed", "logon_success": "success"}.get(event_type)
         detection = _detection(rule, level, rules)

@@ -35,6 +35,12 @@ def clean(value: str | None) -> str | None:
     return None if value in SENTINELS else value
 
 
+def whole(text: str) -> str:
+    """JSON can hold half a character ("\\ud800"), which no database stores. It becomes U+FFFD, so
+    the event is kept: otherwise one such character would hide a finding."""
+    return "".join("\ufffd" if "\ud800" <= c <= "\udfff" else c for c in text)
+
+
 def epoch_seconds(value: str | None) -> datetime:
     """Epoch seconds (UTC by definition) to an aware UTC datetime.
 

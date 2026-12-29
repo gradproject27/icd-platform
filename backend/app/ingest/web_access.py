@@ -23,12 +23,12 @@ _LINE = re.compile(
     rf"(?: {_QUOTED} {_QUOTED})?"
 )
 _REQUEST = re.compile(r"^(?P<method>[A-Z]{3,10}) (?P<url>\S+)(?: HTTP/[\d.]+)?$")
-MAX_URL = 2000
+MAX_URL = 2000  # what is kept of the address as it was sent
 
 
 def _decoded(url: str) -> str:
     """The address as the server would read it. Decoded twice, because attackers encode twice."""
-    return unquote_plus(unquote_plus(url))[:MAX_URL].replace("\x00", "")
+    return unquote_plus(unquote_plus(url)).replace("\x00", "")
 
 
 def parse_web_access(path: Path, context: IntakeContext) -> Iterator[Event | Quarantined]:
@@ -72,6 +72,8 @@ def parse_web_access(path: Path, context: IntakeContext) -> Iterator[Event | Qua
                 "vhost": found["vhost"],
                 "method": method,
                 "url": url[:MAX_URL],
+                # Never cut: the rules read these two, and filler must not push an attack out of
+                # sight. A line has at most 64 KiB (lines.py).
                 "url_decoded": decoded,
                 "path": decoded.split("?", 1)[0],
                 "status": int(status),

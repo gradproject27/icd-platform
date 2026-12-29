@@ -17,7 +17,7 @@
 | Part | Files | How |
 |---|---|---|
 | `backend/app` | 24,613 lines, 23 modules | The purpose of every module; the main path, security, AI and response code in full |
-| `backend/tests` | 1,846 tests | Names and coverage by area; all run |
+| `backend/tests` | 1,967 tests | Names and coverage by area; all run |
 | `frontend/src` | 24,088 lines, 25 pages | Routes, navigation, incident pages, tokens; all tests run |
 | Configuration, Compose, CI, migrations | all | Read |
 | `docs/` | 50+ documents | Product and design documents |
@@ -80,7 +80,7 @@ Checked citations that **refuse** a report. Three measures that are never merged
 
 ## 7. Open problems
 
-State after commit `5d657fe` of 29 December 2026.
+State of 29 December 2026, after the second round of corrections.
 
 | ID | Problem | State |
 |---|---|---|
@@ -89,8 +89,15 @@ State after commit `5d657fe` of 29 December 2026.
 | H1 | Risk Owner could read raw text | **Closed**, with tests |
 | H2, M1, M2, M4, M6 | Names in the AI input, severity order, repeated lines, documents | **Closed** |
 | H3 | Own detection rules, and automatic steps only for tier 3 and 4 (FR-27) | **Needs written approval of the supervisor** |
-| H4 | A web address over 2,000 characters passes the web rules unseen | Open, blocks the merge |
-| M3, M5, M7, M8, M9, M10, L1 to L9 | Findings of the audit round | Open |
+| H4 | A web address over 2,000 characters passes the web rules unseen | **Closed**, with tests. The rules read the whole address and command |
+| M3 | Two ingest workers could lose an attack | **Closed**: one upload of a source at a time, by a lock in the database |
+| M5 | Web rules fired on harmless addresses | **Improved** (`detection-v2`), tested with our own examples. The rate on real traffic is not measured |
+| M8 | One bad Wazuh line failed the file | **Closed**, also for broken characters |
+| M9 | The order of uploads could hide a break-in | **Closed** for the alert. The late events do not join the incident yet (P1) |
+| M10 | Real repeats are left out as already known | **Made visible**, not solved: ICD cannot know whether a file grew or is new. A live source with a stored position solves it (P2) |
+| N2 (new) | Rows left by a stopped worker could hide events from the next upload | **Closed**, with tests |
+| M7 | `main` is not protected | Open, repository owner |
+| L1 to L9 | Low findings of the audit round | Open |
 | N1 (new) | A backup taken while analyses ran got an audit checkpoint newer than its database copy. The restore then reported "audit trail not intact" although nothing was changed | **Closed** in `5d657fe`: the checkpoint is taken first |
 
 ## 8. What ICD cannot do yet

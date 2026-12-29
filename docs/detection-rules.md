@@ -1,11 +1,11 @@
 # Detection rules
 
-Version `detection-v1`, 29 December 2026. How ICD finds an attack in ordinary logs. The rules are in `backend/app/detection/rules.toml`; the page **Detection rules** in the dashboard shows the same file.
+Version `detection-v2`, 29 December 2026. How ICD finds an attack in ordinary logs. The rules are in `backend/app/detection/rules.toml`; the page **Detection rules** in the dashboard shows the same file.
 
 ## How it works
 
 1. The parser turns each line into an event ([ingestion.md](ingestion.md)).
-2. After an upload is stored, every rule reads the events of its own log formats, sorted by the time in the log. When the upload continues an earlier log, the events just before it are read as well, so an attack across two files is found.
+2. After an upload is stored, every rule reads the events of its own log formats, sorted by the time in the log. Events of the same source from other uploads, up to one time window before and after, are read as well. So an attack across two files is found, in whatever order they are uploaded.
 3. A rule matches one event, or counts events of one host, address or account in a time window. A window is measured in the time of the log, not the time of the upload.
 4. Matches close together become one **alert** with its events, the rule version and a fingerprint of the rule file.
    A line "message repeated 20 times: [ ... ]", which rsyslog writes for equal messages, counts as 20. The alert shows this number; its list shows the stored lines.
@@ -29,9 +29,9 @@ A Wazuh alert is already a judgement. From level 7 it raises an alert in ICD tha
 | `account-created` | A new account was created on a host. | Linux, Windows | medium | 0.6 | T1136 | Normal account management; packages that create a service account. |
 | `privileged-group-change` | An account was added to sudo, wheel, admin, root, Administrators or Domain Admins. | Linux, Windows | high | 0.7 | T1098 | An approved change of rights. |
 | `web-scan` | One address asked for at least 15 different paths that failed (4xx) within 5 minutes. | web | low | 0.8 | T1595 | A broken site with many dead links; your own vulnerability scanner. |
-| `web-sql-injection` | The address of a request holds typical SQL injection text. | web | medium | 0.8 | T1190 | A search for text that looks like SQL; a planned test. |
+| `web-sql-injection` | The address of a request holds typical SQL injection text. | web | medium | 0.8 | T1190 | A search for text that looks like SQL; a manual page such as sleep(3); a planned test. |
 | `web-path-traversal` | The address of a request tries to leave the web folder or names a system file. | web | medium | 0.8 | T1190 | Rare: badly written links with many parent folders. |
-| `web-command-injection` | The address of a request holds a shell command, or a known remote code execution pattern. | web | high | 0.8 | T1190 | A page that legitimately takes such text. |
+| `web-command-injection` | The address of a request holds a shell command, or a known remote code execution pattern. | web | high | 0.8 | T1190 | A list separated by \| that ends in the word id; a page that legitimately takes such text. |
 | `web-secret-file-read` | The server answered with success to a request for a file that should never be public. | web | high | 0.8 | T1190 | A server that answers every address with the same page (status 200). |
 | `windows-lsass-dump` | A command line writes the memory of LSASS to a file. | Windows | critical | 0.9 | T1003 | A planned memory dump by support staff. |
 | `windows-lsass-access` | A process opened LSASS with rights that allow reading its memory. | Windows | high | 0.6 | T1003 | Antivirus and monitoring agents. |
@@ -49,6 +49,9 @@ The Windows rules also read the OTRF research files, which are Windows events.
 
 ## Limits
 
+- Rules read the whole address and the whole command, up to 64 KiB. Filler in front of an attack does not hide it. A longer line is set aside as `line_too_long` and is not judged.
+- The web patterns are tested with 42 attacks and 23 harmless addresses that we wrote ourselves (`backend/tests/detection/test_rules.py`). That is not an error rate. `|id` at the end of an address still fires, because it is also a common attack.
+- When the failures are uploaded after the sign-in that they make suspicious, the alert is raised and belongs to the incident of the failures. The sign-in itself stays outside that incident, because an incident covers one upload.
 - 17 rules find 17 patterns. ICD does not replace a SIEM or an EDR, and an empty alert list does not mean that nothing happened.
 - Web rules see the address and the status of a request. An access log does not hold the body, so an attack in a form is not seen.
 - Thresholds are fixed. A slow attack below 5 failures in 10 minutes is missed.

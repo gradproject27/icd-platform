@@ -69,6 +69,9 @@ PRIVILEGED_LOGON_EVENT = 4672
 GROUP_CHANGES = frozenset({4728, 4732, 4756})
 
 MAX_TEXT = 4000  # longest string kept in extra_fields (script blocks can be much longer)
+# The detection rules read these, so they are kept up to the longest command line of Windows.
+MAX_COMMAND = 32767
+COMMAND_FIELDS = frozenset({"CommandLine", "ImagePath"})
 
 
 class _NoTime(ValueError):
@@ -175,18 +178,18 @@ def _event_number(record: dict[str, Any]) -> int | None:
     return None
 
 
-def _scalar(value: Any) -> Any:
+def _scalar(value: Any, limit: int = MAX_TEXT) -> Any:
     """A JSON value for extra_fields: scalars kept (long text cut), lists and objects as JSON."""
     if value is None or isinstance(value, bool | int | float):
         return value
-    text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
-    return text if len(text) <= MAX_TEXT else text[: MAX_TEXT - 1] + "…"
+    text = norm.whole(value if isinstance(value, str) else json.dumps(value, ensure_ascii=False))
+    return text if len(text) <= limit else text[: limit - 1] + "…"
 
 
 def _text(value: Any) -> str | None:
     if value is None or isinstance(value, bool):
         return None
-    return norm.clean(str(value))
+    return norm.clean(norm.whole(str(value)))
 
 
 class _Builder:
@@ -257,7 +260,9 @@ class _Builder:
         self, number: int, record: dict[str, Any], timestamp: datetime, time_source: str
     ) -> Event:
         extra: dict[str, Any] = {
-            str(key): _scalar(value) for key, value in record.items() if key not in ENTITY_FIELDS
+            str(key): _scalar(value, MAX_COMMAND if key in COMMAND_FIELDS else MAX_TEXT)
+            for key, value in record.items()
+            if key not in ENTITY_FIELDS
         }
         extra["timestamp_source"] = time_source
         if time_source != "UtcTime" and _aware(record.get(time_source)) is None:

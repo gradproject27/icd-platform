@@ -22,7 +22,7 @@ from app.incidents.store import IncidentConflict, MissingEvents, correlate_uploa
 from app.ingest.interface import IntakeContext, ParseError, Parser, Quarantined
 from app.ingest.registry import PARSERS
 from app.jobs.errors import JobFailure, JobLost
-from app.jobs.queue import delete_upload_rows, holds, set_progress
+from app.jobs.queue import delete_upload_rows, holds, set_progress, unfinished_uploads
 from app.models import EventRow, JobRow, QuarantineRow, UploadRow
 from app.settings import Settings
 
@@ -46,14 +46,19 @@ def _event_row(upload_id: str, event: Event) -> dict[str, Any]:
     }
 
 
-def _has_nul(value: Any) -> bool:
+def _unstorable(value: Any) -> tuple[str, str] | None:
+    """Reason code and reason when PostgreSQL text or JSONB cannot hold a text of the record."""
     if isinstance(value, str):
-        return "\x00" in value
+        if "\x00" in value:
+            return "nul_character", "The record contains a NUL character, which cannot be stored."
+        if any("\ud800" <= c <= "\udfff" for c in value):
+            return "broken_unicode", "The record contains half a character, which cannot be stored."
+        return None
     if isinstance(value, dict):
-        return any(_has_nul(key) or _has_nul(item) for key, item in value.items())
-    if isinstance(value, list):
-        return any(_has_nul(item) for item in value)
-    return False
+        value = [*value.keys(), *value.values()]
+    if isinstance(value, list | tuple):
+        return next((found for item in value if (found := _unstorable(item))), None)
+    return None
 
 
 class _Intake:
@@ -72,13 +77,9 @@ class _Intake:
 
     def add(self, item: Event | Quarantined) -> None:
         self.records_read += 1
-        if isinstance(item, Event) and _has_nul(item.model_dump(mode="json")):
-            # PostgreSQL text and JSONB cannot hold NUL; one such record must not fail the job.
-            item = Quarantined(
-                record_ref=item.provenance.record_ref,
-                reason_code="nul_character",
-                reason="The record contains a NUL character, which cannot be stored.",
-            )
+        if isinstance(item, Event) and (problem := _unstorable(item.model_dump())) is not None:
+            # One such record must not fail the job.
+            item = Quarantined(item.provenance.record_ref, *problem)
         if isinstance(item, Event) and item.event_id in self.seen:
             item = Quarantined(
                 record_ref=item.provenance.record_ref,
@@ -120,7 +121,10 @@ class _Intake:
             delete_upload_rows(connection, self.upload_id)
 
     def refuse_replays(self, engine: Engine, dataset_id: str) -> None:
-        """Quarantine waiting events of a live source that an earlier upload already stored."""
+        """Quarantine waiting events of a live source that an earlier upload already stored.
+
+        A repeat that is real (the same line, in the same second, in a different file) looks the
+        same, so the reason tells the person what to check."""
         with engine.connect() as connection:
             known = set(
                 connection.scalars(
@@ -128,6 +132,7 @@ class _Intake:
                         EventRow.dataset_id == dataset_id,
                         EventRow.upload_id != self.upload_id,
                         EventRow.event_id.in_(list(self.places)),
+                        EventRow.upload_id.not_in(unfinished_uploads()),
                     )
                 )
             )
@@ -144,7 +149,9 @@ class _Intake:
                         "seq": seq,
                         "record_ref": record_ref,
                         "reason_code": "already_ingested",
-                        "reason": "This line is already stored from an earlier upload.",
+                        "reason": "The same line with the same time is already stored from "
+                        "an earlier upload, so it is not counted again. If this is a different "
+                        "file and not a longer copy, ICD counts such repeats too low.",
                         "raw_excerpt": None,
                     }
                 )

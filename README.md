@@ -78,7 +78,7 @@ cd backend
 pytest -q
 ```
 
-Expected result without a database: **1545 passed, 301 skipped**. The skipped tests need PostgreSQL (`/health` against a real database, the upload API and the worker); they need `DATABASE_URL` with the migrations applied (`alembic upgrade head`) and run in CI. With a database the result is **1846 passed**, measured on 29 Dec 2026 locally and in CI of pull request #78. The frontend suite (`npm test`) has **379** tests.
+Expected result without a database: **1629 passed, 338 skipped**. The skipped tests need PostgreSQL (`/health` against a real database, the upload API and the worker); they need `DATABASE_URL` with the migrations applied (`alembic upgrade head`) and run in CI. With a database the result is **1967 passed**, measured on 29 Dec 2026. The frontend suite (`npm test`) has **380** tests.
 
 The tests cover:
 

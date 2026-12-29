@@ -6,9 +6,9 @@
 
 | Check | Result |
 |---|---|
-| Backend tests with PostgreSQL | 1,846 passed, 0 failed, in one process |
-| Backend tests without a database | 1,545 passed, 301 skipped |
-| Dashboard tests | 379 passed, 0 failed |
+| Backend tests with PostgreSQL | 1,967 passed, 0 failed, run in four parts |
+| Backend tests without a database | 1,629 passed, 338 skipped |
+| Dashboard tests | 380 passed, 0 failed |
 | Ruff, ESLint, TypeScript, contract drift, production build | clean |
 | Acceptance run on a new installation | 17 of 17 steps ([record](../demo-runs/2026-12-29-soc-acceptance.md)) |
 | CI | **All five jobs green** on pull request #78, commit `5d657fe`, 29 December 2026: lint, dashboard, secret scan, backend tests (1,846 passed in 3 minutes) and the Compose smoke test |
