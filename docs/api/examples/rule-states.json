@@ -1,0 +1,123 @@
+{
+  "items": [
+    {
+      "rule_id": "auth-brute-force",
+      "enabled": true,
+      "reason": null,
+      "changed_by": null,
+      "changed_at": null
+    },
+    {
+      "rule_id": "auth-password-spraying",
+      "enabled": true,
+      "reason": null,
+      "changed_by": null,
+      "changed_at": null
+    },
+    {
+      "rule_id": "auth-success-after-failures",
+      "enabled": true,
+      "reason": null,
+      "changed_by": null,
+      "changed_at": null
+    },
+    {
+      "rule_id": "linux-sudo-sensitive",
+      "enabled": false,
+      "reason": "Too noisy during the migration",
+      "changed_by": "soc-manager",
+      "changed_at": "2026-12-29T14:15:37.361127Z"
+    },
+    {
+      "rule_id": "linux-sudo-denied",
+      "enabled": true,
+      "reason": null,
+      "changed_by": null,
+      "changed_at": null
+    },
+    {
+      "rule_id": "account-created",
+      "enabled": true,
+      "reason": null,
+      "changed_by": null,
+      "changed_at": null
+    },
+    {
+      "rule_id": "privileged-group-change",
+      "enabled": true,
+      "reason": null,
+      "changed_by": null,
+      "changed_at": null
+    },
+    {
+      "rule_id": "web-scan",
+      "enabled": true,
+      "reason": null,
+      "changed_by": null,
+      "changed_at": null
+    },
+    {
+      "rule_id": "web-sql-injection",
+      "enabled": true,
+      "reason": null,
+      "changed_by": null,
+      "changed_at": null
+    },
+    {
+      "rule_id": "web-path-traversal",
+      "enabled": true,
+      "reason": null,
+      "changed_by": null,
+      "changed_at": null
+    },
+    {
+      "rule_id": "web-command-injection",
+      "enabled": true,
+      "reason": null,
+      "changed_by": null,
+      "changed_at": null
+    },
+    {
+      "rule_id": "web-secret-file-read",
+      "enabled": true,
+      "reason": null,
+      "changed_by": null,
+      "changed_at": null
+    },
+    {
+      "rule_id": "windows-lsass-dump",
+      "enabled": true,
+      "reason": null,
+      "changed_by": null,
+      "changed_at": null
+    },
+    {
+      "rule_id": "windows-lsass-access",
+      "enabled": true,
+      "reason": null,
+      "changed_by": null,
+      "changed_at": null
+    },
+    {
+      "rule_id": "windows-log-cleared",
+      "enabled": true,
+      "reason": null,
+      "changed_by": null,
+      "changed_at": null
+    },
+    {
+      "rule_id": "windows-encoded-powershell",
+      "enabled": true,
+      "reason": null,
+      "changed_by": null,
+      "changed_at": null
+    },
+    {
+      "rule_id": "windows-suspicious-service",
+      "enabled": true,
+      "reason": null,
+      "changed_by": null,
+      "changed_at": null
+    }
+  ]
+}

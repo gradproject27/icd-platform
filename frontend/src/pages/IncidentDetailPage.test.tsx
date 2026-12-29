@@ -5,6 +5,7 @@ import eventList from "../../../docs/api/examples/incident-event-list.json";
 import summary from "../../../docs/api/examples/incident-summary.json";
 import reportExample from "../../../contracts/examples/analysis-report.example.json";
 import keyFacts from "../../../docs/api/examples/incident-key-facts.json";
+import { answerConsole } from "../test/consoleApi";
 import { jsonResponse, mockFetch } from "../test/fetch";
 import { answerSoc } from "../test/socApi";
 import { pathOf } from "../test/incidentApi";
@@ -26,7 +27,7 @@ interface Api {
 function serve(api: Api = {}) {
   const fetchMock = mockFetch();
   fetchMock.mockImplementation(async (url) => {
-    const soc = answerSoc(url);
+    const soc = answerSoc(url) ?? (pathOf(url).endsWith("/context") ? answerConsole(url) : null);
     if (soc) return soc;
     const path = pathOf(url);
     if (path === `/api/incidents/${ID}`) return api.summary instanceof Response ? api.summary : jsonResponse(api.summary ?? summary);

@@ -1,0 +1,68 @@
+{
+  "$defs": {
+    "SavedView": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "owner": {
+          "minLength": 1,
+          "title": "Owner",
+          "type": "string"
+        },
+        "page": {
+          "enum": [
+            "alerts",
+            "incidents",
+            "hunt",
+            "review",
+            "cases"
+          ],
+          "title": "Page",
+          "type": "string"
+        },
+        "query": {
+          "description": "The filters, as they stand in the address.",
+          "title": "Query",
+          "type": "string"
+        },
+        "shared": {
+          "title": "Shared",
+          "type": "boolean"
+        },
+        "view_id": {
+          "title": "View Id",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "view_id",
+        "page",
+        "name",
+        "query",
+        "shared",
+        "owner"
+      ],
+      "title": "SavedView",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "items": {
+      "items": {
+        "$ref": "#/$defs/SavedView"
+      },
+      "title": "Items",
+      "type": "array"
+    }
+  },
+  "required": [
+    "items"
+  ],
+  "title": "SavedViewList",
+  "type": "object"
+}

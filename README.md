@@ -78,7 +78,7 @@ cd backend
 pytest -q
 ```
 
-Expected result without a database: **1659 passed, 370 skipped**. The skipped tests need PostgreSQL (`/health` against a real database, the upload API and the worker); they need `DATABASE_URL` with the migrations applied (`alembic upgrade head`) and run in CI. With a database the result is **2029 passed**, measured on 29 Dec 2026. The frontend suite (`npm test`) has **384** tests.
+Expected result without a database: **1748 passed, 432 skipped**. The skipped tests need PostgreSQL (`/health` against a real database, the upload API and the worker); they need `DATABASE_URL` with the migrations applied (`alembic upgrade head`) and run in CI. With a database the result is **2180 passed**, measured on 29 Dec 2026. The frontend suite (`npm test`) has **483** tests.
 
 The tests cover:
 
@@ -146,11 +146,11 @@ The TypeScript types of the six contracts in `frontend/src/api/contracts/` are g
 | View | Path | Reads | Who sees it |
 |---|---|---|---|
 | Notifications | header button, toasts | `GET /notifications` every 3 s (C5's `notification.sent` records); the "read up to" marker in `localStorage` | everyone, filtered to the recipient roles |
-| Review queue | `/review` | `GET /incidents`: Medium, High below 0.75 and Low incidents awaiting a decision with no timer, oldest first; Escalated as a fourth group | everyone who may read incidents; Escalated for Security Analyst and Security Manager |
+| Investigation Queue | `/review` | `GET /incidents`: Medium, High below 0.75 and Low incidents awaiting a decision with no timer, oldest first; Escalated as a fourth group | everyone who may read incidents; Escalated for Security Analyst and Security Manager |
 | Audit trail | `/incidents/:id/audit` | `GET /incidents/{id}/audit`, filters by event group, actor and result in the URL; `[SIMULATED]` on simulated actions | Security Analyst, Security Manager, Auditor, Platform Administrator |
 | Explanation | `/incidents/:id/explanation` | the incident, its events, its audit trail (C5's freeze-gate record) and the report: why this score, why these events, why a window or none | everyone |
-| Configuration | `/configuration` | `GET /incidents`: risk and correlation configuration versions in use; the fixed 60 s window and catalogue v0. No thresholds: the API does not serve them | every role |
-| Assets | `/assets` | `GET /assets` and its history; edit and CSV import | every role; Risk Owner and Platform Administrator edit |
+| Settings | `/configuration` | `GET /incidents`: risk and correlation configuration versions in use; the fixed 60 s window and catalogue v0. No thresholds: the API does not serve them | every role |
+| Assets & Hosts | `/assets` | `GET /assets` and its history; edit and CSV import | every role; Risk Owner and Platform Administrator edit |
 | Alerts | `/alerts`, `/alerts/:id` | `GET /alerts` | everyone who may read incidents |
 | Cases | `/cases` | `GET /incidents` by owner, verdict and state | the same |
 | AI analysis | `/ai-analysis` | `GET /incidents` by analysis state | the same |
@@ -160,6 +160,8 @@ The TypeScript types of the six contracts in `frontend/src/api/contracts/` are g
 | Audit log | `/audit-log` | `GET /audit/records`, `GET /audit/verification` | Auditor and Platform Administrator |
 | Users | `/users` | `GET /users` | Platform Administrator |
 | Entity graph | `/incidents/:id/graph` | `GET /incidents/{id}/events`: events against the hosts, users and IPs they name, in plain SVG, with a table of every line | everyone |
+
+The 25 pages added on 29 December 2026 (Hunt, Threat Intel, Playbooks, Connectors, Copilot, Compliance and others) are listed with their API and roles in [docs/console.md](docs/console.md).
 
 | Page | Backend | Run |
 |---|---|---|

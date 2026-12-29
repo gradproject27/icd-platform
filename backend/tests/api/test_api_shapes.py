@@ -42,6 +42,7 @@ EXAMPLES_DIR = API_DIR / "examples"
 
 # Example file name prefix -> the shape it shows. The longest matching prefix wins.
 EXAMPLE_SHAPES: dict[str, type[BaseModel]] = {
+    **SHAPES,  # an example is named like its shape, or like one of these beginnings
     "dataset-list": DatasetList,
     "upload-accepted": UploadAccepted,
     "upload": Upload,
@@ -65,33 +66,6 @@ EXAMPLE_SHAPES: dict[str, type[BaseModel]] = {
     "scenario-catalogue": ScenarioCatalogue,
     "recent-decision-list": RecentDecisionList,
     "entity-risk-list": EntityRiskList,
-    **{
-        name: SHAPES[name]
-        for name in (
-            "incident-counts",
-            "confidence-evidence",
-            "asset-page",
-            "asset-history",
-            "asset-import-result",
-            "audit-page",
-            "audit-verification",
-            "user-list",
-            "alert-list",
-            "alert-detail",
-            "rule-catalogue",
-            "case-file",
-            "case-owners",
-            "case-assign-request",
-            "case-note-request",
-            "case-verdict-request",
-            "incident-reopen-request",
-            "related-incidents",
-            "report-export",
-            "export-check",
-            "response-action-list",
-            "response-preview",
-        )
-    },
 }
 
 EXAMPLES = sorted(path.stem for path in EXAMPLES_DIR.glob("*.json"))

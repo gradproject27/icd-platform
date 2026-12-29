@@ -1,0 +1,57 @@
+{
+  "$defs": {
+    "ImportProblem": {
+      "additionalProperties": false,
+      "properties": {
+        "line": {
+          "title": "Line",
+          "type": "integer"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        }
+      },
+      "required": [
+        "line",
+        "message"
+      ],
+      "title": "ImportProblem",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "All or nothing: with a problem, nothing is written.",
+  "properties": {
+    "applied": {
+      "title": "Applied",
+      "type": "boolean"
+    },
+    "created": {
+      "minimum": 0,
+      "title": "Created",
+      "type": "integer"
+    },
+    "known": {
+      "description": "Were on the list already.",
+      "minimum": 0,
+      "title": "Known",
+      "type": "integer"
+    },
+    "problems": {
+      "items": {
+        "$ref": "#/$defs/ImportProblem"
+      },
+      "title": "Problems",
+      "type": "array"
+    }
+  },
+  "required": [
+    "applied",
+    "created",
+    "known",
+    "problems"
+  ],
+  "title": "IndicatorImport",
+  "type": "object"
+}

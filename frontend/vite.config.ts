@@ -25,6 +25,8 @@ export default defineConfig({
       },
     },
   },
+  // The page's security policy allows fonts and images from this origin only, not inline data.
+  build: { assetsInlineLimit: 0 },
   test: {
     environment: "jsdom",
     setupFiles: ["./src/test/setup.ts"],

@@ -47,6 +47,8 @@ export interface IncidentQuery {
   /** Leave out resolved and closed. */
   openOnly?: boolean;
   analysisStatus?: AnalysisStatus | null;
+  /** Only incidents with activity in the last hours. */
+  hours?: number | null;
   sort?: "-first_event_at" | "first_event_at" | "-risk_score" | "risk_score";
   limit: number;
   offset?: number;
@@ -54,7 +56,7 @@ export interface IncidentQuery {
 
 /** GET /incidents: one page. The server filters, sorts and counts. */
 export async function listIncidents(
-  { status = [], riskLevel, q, owner, openOnly, analysisStatus, sort, limit, offset = 0 }: IncidentQuery,
+  { status = [], riskLevel, q, owner, openOnly, analysisStatus, hours, sort, limit, offset = 0 }: IncidentQuery,
   signal?: AbortSignal,
 ): Promise<Answer<IncidentList>> {
   const query = new URLSearchParams({ limit: String(limit), offset: String(offset) });
@@ -64,6 +66,7 @@ export async function listIncidents(
   if (owner) query.set("owner", owner);
   if (openOnly) query.set("open_only", "true");
   if (analysisStatus) query.set("analysis_status", analysisStatus);
+  if (hours) query.set("hours", String(hours));
   if (sort) query.set("sort", sort);
   const answer = await withStubFlag<IncidentList>(`/incidents?${query}`, signal);
   if (!Array.isArray((answer.data as Partial<IncidentList> | null)?.items)) {

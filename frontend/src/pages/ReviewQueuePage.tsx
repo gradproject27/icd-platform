@@ -5,13 +5,15 @@ import { listIncidents } from "../api/incidents";
 import type { IncidentSummary } from "../api/proposed";
 import { can, useCurrentUser } from "../auth/useCurrentUser";
 import { DataTable, type DataTableColumn } from "../components/DataTable";
+import { Chips, PageHeader } from "../components/Page";
 import { PageState } from "../components/PageState";
 import { RelativeAbsoluteTime } from "../components/RelativeAbsoluteTime";
 import { RiskChip, SeverityChip } from "../components/RiskChip";
 import { StatusChip } from "../components/StatusChip";
+import { oneOf, useUrlFilters } from "../hooks/useUrlFilters";
 import { STUB_BANNER } from "../incidents/format";
 import { reviewGroups, type ReviewGroup } from "../incidents/review";
-import { SCENARIO_LABELS, SIMULATED_LABEL } from "../labels";
+import { PAGE_LABELS, SCENARIO_LABELS, SIMULATED_LABEL } from "../labels";
 import { RecentDecisions } from "../incidents/ScenarioMeta";
 
 // Review queue (S8-D10; response-workflow-spec.md section 5 and T04, T12, T16). Incidents that
@@ -50,12 +52,21 @@ export function ReviewQueuePage() {
     return () => controller.abort();
   }, [attempt]);
 
+  const filters = useUrlFilters();
+  const whose = oneOf(filters.get("owner"), ["mine", "nobody"] as const) ?? "";
+  const all = load.kind === "ready" ? load.items : [];
+  const mine = all.filter((item) => current.kind === "known" && item.assignee === current.user);
+  const unowned = all.filter((item) => !item.assignee);
   const canDecide = can(current, "incidents.decide");
 
   return (
     <section>
-      <h1>Review queue</h1>
-      <p>Incidents waiting for an analyst with no response window. Oldest first.</p>
+      <PageHeader
+        title={PAGE_LABELS.review}
+        actions={<Chips label="Whose" value={whose} options={[["", "All", all.length], ["mine", "Mine", mine.length], ["nobody", "Nobody's", unowned.length]]} onChange={(value) => filters.set("owner", value)} />}
+      >
+        Incidents that wait for a person with no running response window. Oldest first.
+      </PageHeader>
 
       {load.kind === "ready" && load.stub && (
         <p className="stub-banner" role="note">
@@ -86,7 +97,7 @@ export function ReviewQueuePage() {
               Showing the {load.items.length} oldest of {load.total} waiting incidents.
             </p>
           )}
-          <Queue items={load.items} />
+          <Queue items={whose === "mine" ? mine : whose === "nobody" ? unowned : all} />
         </>
       )}
       <RecentDecisions />
@@ -156,6 +167,7 @@ function QueueGroup({ group }: { group: ReviewGroup }) {
               header: "State",
               renderCell: ({ incident }) => <StatusChip status={incident.status ?? "new"} />,
             },
+            { key: "owner", header: "Owner", renderCell: ({ assignee }) => assignee ?? <span className="muted">Nobody</span> },
             { key: "confidence", header: "Confidence", renderCell: ({ incident }) => confidenceText(incident.confidence) },
             {
               key: "recommended",

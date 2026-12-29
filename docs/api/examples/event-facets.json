@@ -1,0 +1,64 @@
+{
+  "total": 14,
+  "capped": false,
+  "fields": {
+    "host": [
+      {
+        "value": "web-01",
+        "count": 13
+      },
+      {
+        "value": "file-01",
+        "count": 1
+      }
+    ],
+    "user": [
+      {
+        "value": "deploy",
+        "count": 6
+      },
+      {
+        "value": "root",
+        "count": 3
+      },
+      {
+        "value": "admin",
+        "count": 2
+      }
+    ],
+    "src_ip": [
+      {
+        "value": "203.0.113.50",
+        "count": 14
+      }
+    ],
+    "dst_ip": [
+      {
+        "value": "10.0.0.15",
+        "count": 1
+      }
+    ],
+    "event_type": [
+      {
+        "value": "logon_failure",
+        "count": 13
+      },
+      {
+        "value": "logon_success",
+        "count": 1
+      }
+    ],
+    "dataset_id": [
+      {
+        "value": "linux-auth",
+        "count": 13
+      },
+      {
+        "value": "wazuh-alerts",
+        "count": 1
+      }
+    ]
+  },
+  "first_event_at": "2026-12-28T03:20:00Z",
+  "last_event_at": "2026-12-28T03:41:00Z"
+}

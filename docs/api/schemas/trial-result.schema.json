@@ -1,0 +1,89 @@
+{
+  "$defs": {
+    "TrialFinding": {
+      "additionalProperties": false,
+      "properties": {
+        "entities": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Entities",
+          "type": "object"
+        },
+        "event_count": {
+          "minimum": 0,
+          "title": "Event Count",
+          "type": "integer"
+        },
+        "first_event_at": {
+          "format": "date-time",
+          "title": "First Event At",
+          "type": "string"
+        },
+        "last_event_at": {
+          "format": "date-time",
+          "title": "Last Event At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "entities",
+        "event_count",
+        "first_event_at",
+        "last_event_at"
+      ],
+      "title": "TrialFinding",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Nothing is stored: no alert, no incident, and the rule stays as it is.",
+  "properties": {
+    "as_shipped": {
+      "description": "Alerts with the rule's own limits, on the same events.",
+      "minimum": 0,
+      "title": "As Shipped",
+      "type": "integer"
+    },
+    "as_tried": {
+      "minimum": 0,
+      "title": "As Tried",
+      "type": "integer"
+    },
+    "capped": {
+      "description": "Only the newest events were read.",
+      "title": "Capped",
+      "type": "boolean"
+    },
+    "events_read": {
+      "minimum": 0,
+      "title": "Events Read",
+      "type": "integer"
+    },
+    "findings": {
+      "description": "The first 100 of the tried limits.",
+      "items": {
+        "$ref": "#/$defs/TrialFinding"
+      },
+      "title": "Findings",
+      "type": "array"
+    },
+    "rule_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Rule Id",
+      "type": "string"
+    }
+  },
+  "required": [
+    "rule_id",
+    "events_read",
+    "capped",
+    "as_shipped",
+    "as_tried",
+    "findings"
+  ],
+  "title": "TrialResult",
+  "type": "object"
+}

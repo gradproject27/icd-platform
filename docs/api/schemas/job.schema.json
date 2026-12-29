@@ -223,6 +223,7 @@
       "enum": [
         "ingest",
         "analysis",
+        "copilot",
         "confidence"
       ],
       "title": "JobKind",

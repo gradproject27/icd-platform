@@ -15,6 +15,7 @@ import app.evidence.models  # noqa: F401  (C2 masking maps, migration 0004)
 import app.incidents.models  # noqa: F401  (C1 incidents, migration 0005)
 import app.models  # noqa: F401  (registers the tables on Base.metadata)
 import app.response.models  # noqa: F401  (C5 tables, migration 0003)
+import app.soc.models  # noqa: F401  (console, migration 0017)
 from app.db import Base, database_url
 
 config = context.config

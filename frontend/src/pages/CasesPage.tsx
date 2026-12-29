@@ -6,11 +6,15 @@ import { assignCase } from "../api/soc";
 import { can, useCurrentUser } from "../auth/useCurrentUser";
 import { VerdictText } from "../components/AlertChips";
 import { DataTable, type DataTableColumn } from "../components/DataTable";
+import { SearchFilter } from "../components/Filters";
+import { Chips, PageHeader } from "../components/Page";
 import { PageState } from "../components/PageState";
 import { Pager } from "../components/Pager";
 import { RelativeAbsoluteTime } from "../components/RelativeAbsoluteTime";
 import { RiskChip } from "../components/RiskChip";
+import { SavedViews } from "../components/SavedViews";
 import { StatusChip } from "../components/StatusChip";
+import { PAGE_LABELS } from "../labels";
 import { reasonOf, useLoad } from "../hooks/useLoad";
 import { oneOf, useUrlFilters } from "../hooks/useUrlFilters";
 
@@ -31,14 +35,16 @@ export function CasesPage() {
   const mayWork = can(current, "cases.work");
   const filters = useUrlFilters();
   const view: View = oneOf(filters.get("view"), Object.keys(VIEWS) as View[]) ?? "unassigned";
+  const level = oneOf(filters.get("level"), ["high", "medium", "low", "none"] as const);
+  const q = filters.get("q");
   const { load, reload } = useLoad(
     (signal) =>
       listIncidents(
-        { ...VIEWS[view].query, status: view === "finished" ? ["resolved", "closed"] : [], sort: "-risk_score", limit: PAGE_SIZE, offset: filters.offset },
+        { ...VIEWS[view].query, status: view === "finished" ? ["resolved", "closed"] : [], riskLevel: level, q, sort: "-risk_score", limit: PAGE_SIZE, offset: filters.offset },
         signal,
       ),
     "the cases",
-    `${view}|${filters.offset}`,
+    `${view}|${level}|${q}|${filters.offset}`,
   );
   const [busy, setBusy] = useState<string | null>(null);
   const [message, setMessage] = useState<{ bad: boolean; text: string } | null>(null);
@@ -59,8 +65,8 @@ export function CasesPage() {
 
   return (
     <section>
-      <h1>Cases</h1>
-      <p>Who works on which incident, and what it turned out to be.</p>
+      <PageHeader title={PAGE_LABELS.cases}>Who works on which incident, and what it turned out to be. An incident becomes a case when somebody takes it.</PageHeader>
+      <SavedViews page="cases" query={filters.query} onOpen={filters.open} />
       <nav className="workspace-tabs" aria-label="Cases">
         <ul className="workspace-tabs__list">
           {(Object.keys(VIEWS) as View[])
@@ -78,6 +84,15 @@ export function CasesPage() {
             ))}
         </ul>
       </nav>
+      <div className="toolbar">
+        <SearchFilter name="Find cases" label="ID, type, host, IP or user" value={q} onSearch={(text) => filters.set("q", text)} />
+        <Chips
+          label="Risk level"
+          value={level ?? ""}
+          options={[["", "All levels"], ["high", "High"], ["medium", "Medium"], ["low", "Low"], ["none", "Not scored"]]}
+          onChange={(value) => filters.set("level", value)}
+        />
+      </div>
       {message && (
         <p className={message.bad ? "form-error" : "note"} role={message.bad ? "alert" : "status"}>
           {message.text}
@@ -85,7 +100,7 @@ export function CasesPage() {
       )}
       {load.kind === "loading" && <PageState kind="loading" message="Loading the cases…" />}
       {load.kind === "error" && <PageState kind="error" message={load.message} onRetry={reload} />}
-      {load.kind === "ready" && load.data.data.items.length === 0 && <PageState kind="empty" message={VIEWS[view].empty} />}
+      {load.kind === "ready" && load.data.data.items.length === 0 && <PageState kind="empty" message={q || level ? "No case matches these filters." : VIEWS[view].empty} />}
       {load.kind === "ready" && load.data.data.items.length > 0 && (
         <>
           <DataTable

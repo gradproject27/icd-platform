@@ -52,6 +52,19 @@
           "title": "Event Count",
           "type": "integer"
         },
+        "expected_by": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The entry of expected activity that explains it, if any.",
+          "title": "Expected By"
+        },
         "first_event_at": {
           "format": "date-time",
           "title": "First Event At",

@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { App } from "./App";
 import { mockWebSocket } from "./test/fakeWebSocket";
 import { HEALTH_OK, jsonResponse, mockFetch } from "./test/fetch";
+import { answerConsole } from "./test/consoleApi";
 import { answerIncidents, pathOf } from "./test/incidentApi";
 
 const NOT_SIGNED_IN = () =>
@@ -25,7 +26,7 @@ describe("routing", () => {
     me = signedIn("soc_analyst");
     // The decision page reads its response window and opens a socket; no window here. The
     // incident list gets an empty list.
-    mockFetch().mockImplementation(async (url) => {
+    mockFetch().mockImplementation(async (url, init) => {
       const path = String(url);
       if (path.startsWith("/api/response-windows/")) return jsonResponse({ detail: "no response window" }, 404);
       if (path === "/api/me") return me();
@@ -34,7 +35,7 @@ describe("routing", () => {
       if (path.startsWith("/api/incidents/")) {
         return jsonResponse({ error: { code: "not_found", message: "No incident with ID inc-1 exists." } }, 404);
       }
-      return jsonResponse(HEALTH_OK);
+      return answerConsole(url, init) ?? jsonResponse(HEALTH_OK);
     });
     mockWebSocket();
   });
@@ -42,7 +43,7 @@ describe("routing", () => {
   it("redirects / to the Overview page (decision D2)", async () => {
     renderAt("/");
 
-    expect(await screen.findByRole("heading", { name: "Overview" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Dashboard" })).toBeInTheDocument();
     await screen.findByText("API online");
   });
 
@@ -123,7 +124,8 @@ describe("routing", () => {
 
   it("signs out on the server", async () => {
     renderAt("/incidents");
-    fireEvent.click(await screen.findByRole("button", { name: "Sign out" }));
+    fireEvent.click(await screen.findByTitle("Your account"));
+    fireEvent.click(screen.getByRole("button", { name: "Sign out" }));
     expect(await screen.findByRole("heading", { name: "Sign in to ICD" })).toBeInTheDocument();
     expect(vi.mocked(fetch)).toHaveBeenCalledWith("/api/auth/logout", expect.objectContaining({ method: "POST" }));
   });
@@ -144,7 +146,7 @@ describe("routing", () => {
     expect(await screen.findByRole("note")).toHaveTextContent(/can view incidents\. You are signed in as Platform Administrator/);
     const paths = vi.mocked(fetch).mock.calls.map(([url]) => pathOf(url));
     expect(paths.filter((path) => /incident|notification|entity/.test(path))).toEqual([]);
-    expect(screen.queryByRole("link", { name: "Review queue" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Investigation Queue" })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Users" })).toBeInTheDocument();
     await screen.findByText("API online");
   });

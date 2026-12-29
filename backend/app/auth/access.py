@@ -99,7 +99,7 @@ def _check(connection: HTTPConnection) -> Identity | None:
         raise ApiException(
             403, ErrorCode.NOT_AUTHORIZED, "This request did not come from the dashboard."
         )
-    if permission == Permission.PUBLIC:
+    if permission in (Permission.PUBLIC, Permission.CONNECTOR_TOKEN):
         return None
     who = who_is(connection, touch=route not in BACKGROUND_READS)
     if who is None:

@@ -1,0 +1,7 @@
+{
+  "kind": "ip",
+  "value": "203.0.113.50",
+  "source": "Our own incidents",
+  "severity": "high",
+  "note": "Password attack on web-01"
+}

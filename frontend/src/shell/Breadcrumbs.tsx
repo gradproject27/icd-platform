@@ -5,7 +5,7 @@ import { breadcrumbsFor } from "./crumbs";
 export function Breadcrumbs() {
   const { pathname } = useLocation();
   const crumbs = breadcrumbsFor(pathname);
-  if (crumbs.length === 0) return null;
+  if (crumbs.length < 2) return null; // the top bar already names a top page
   return (
     <nav className="breadcrumbs" aria-label="Breadcrumb">
       <ol>

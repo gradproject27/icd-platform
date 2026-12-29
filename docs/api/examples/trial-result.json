@@ -1,0 +1,18 @@
+{
+  "rule_id": "auth-brute-force",
+  "events_read": 36,
+  "capped": false,
+  "as_shipped": 1,
+  "as_tried": 1,
+  "findings": [
+    {
+      "entities": {
+        "host": "web-01",
+        "src_ip": "203.0.113.50"
+      },
+      "event_count": 12,
+      "first_event_at": "2026-12-28T03:20:00Z",
+      "last_event_at": "2026-12-28T03:21:39Z"
+    }
+  ]
+}

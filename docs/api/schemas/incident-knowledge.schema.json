@@ -1,0 +1,171 @@
+{
+  "$defs": {
+    "KnownValue": {
+      "additionalProperties": false,
+      "properties": {
+        "events": {
+          "description": "Events of this incident that hold the value.",
+          "minimum": 0,
+          "title": "Events",
+          "type": "integer"
+        },
+        "indicator_id": {
+          "title": "Indicator Id",
+          "type": "integer"
+        },
+        "kind": {
+          "enum": [
+            "ip",
+            "network",
+            "host",
+            "user",
+            "domain",
+            "hash",
+            "url"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Note"
+        },
+        "purpose": {
+          "enum": [
+            "threat",
+            "decoy"
+          ],
+          "title": "Purpose",
+          "type": "string"
+        },
+        "severity": {
+          "$ref": "#/$defs/Severity"
+        },
+        "source": {
+          "minLength": 1,
+          "title": "Source",
+          "type": "string"
+        },
+        "value": {
+          "minLength": 1,
+          "title": "Value",
+          "type": "string"
+        }
+      },
+      "required": [
+        "indicator_id",
+        "purpose",
+        "kind",
+        "value",
+        "severity",
+        "source",
+        "note",
+        "events"
+      ],
+      "title": "KnownValue",
+      "type": "object"
+    },
+    "KnownWeakness": {
+      "additionalProperties": false,
+      "properties": {
+        "asset_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Asset Id",
+          "type": "string"
+        },
+        "cve": {
+          "minLength": 1,
+          "title": "Cve",
+          "type": "string"
+        },
+        "cvss": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Cvss"
+        },
+        "severity": {
+          "$ref": "#/$defs/Severity"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "vulnerability_id": {
+          "title": "Vulnerability Id",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "vulnerability_id",
+        "asset_id",
+        "cve",
+        "title",
+        "severity",
+        "cvss"
+      ],
+      "title": "KnownWeakness",
+      "type": "object"
+    },
+    "Severity": {
+      "description": "How serious a detection is by itself, before the asset is known (contracts 1.6).",
+      "enum": [
+        "critical",
+        "high",
+        "medium",
+        "low",
+        "info"
+      ],
+      "title": "Severity",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "What ICD knows about the values of an incident. For the reader only: neither the risk score\nnor the model's input uses it.",
+  "properties": {
+    "incident_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Incident Id",
+      "type": "string"
+    },
+    "indicators": {
+      "items": {
+        "$ref": "#/$defs/KnownValue"
+      },
+      "title": "Indicators",
+      "type": "array"
+    },
+    "weaknesses": {
+      "description": "Open ones, of the assets involved.",
+      "items": {
+        "$ref": "#/$defs/KnownWeakness"
+      },
+      "title": "Weaknesses",
+      "type": "array"
+    }
+  },
+  "required": [
+    "incident_id",
+    "indicators",
+    "weaknesses"
+  ],
+  "title": "IncidentKnowledge",
+  "type": "object"
+}

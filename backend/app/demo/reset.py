@@ -2,9 +2,9 @@
 
     ICD_ALLOW_RESET=1 python -m app.demo.reset
 
-Empties every application table except the accounts (the schema and alembic_version stay, so no
-migration runs again) and deletes the stored uploaded files. It refuses to run unless
-ICD_ALLOW_RESET=1, so it cannot wipe a database by accident.
+Empties every application table except the accounts and the playbooks (the schema and
+alembic_version stay, so no migration runs again) and deletes the stored uploaded files. It refuses
+to run unless ICD_ALLOW_RESET=1, so it cannot wipe a database by accident.
 Stop the workers first (tools/c1/demo_reset.py does).
 """
 
@@ -14,7 +14,8 @@ from pathlib import Path
 
 from sqlalchemy import Engine, text
 
-KEEP = {"alembic_version", "users", "user_sessions"}  # the people can still sign in
+# The people can still sign in, and the playbooks that came with the installation stay.
+KEEP = {"alembic_version", "users", "user_sessions", "playbooks"}
 
 
 def app_tables(engine: Engine) -> list[str]:

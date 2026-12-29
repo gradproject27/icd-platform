@@ -1,0 +1,58 @@
+{
+  "$defs": {
+    "RiskLevel": {
+      "description": "Risk level derived from the score by C3's configurable thresholds (FR-20).",
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "title": "RiskLevel",
+      "type": "string"
+    },
+    "SlaTarget": {
+      "additionalProperties": false,
+      "properties": {
+        "decide_minutes": {
+          "maximum": 129600,
+          "minimum": 1,
+          "title": "Decide Minutes",
+          "type": "integer"
+        },
+        "level": {
+          "$ref": "#/$defs/RiskLevel"
+        },
+        "take_minutes": {
+          "maximum": 129600,
+          "minimum": 1,
+          "title": "Take Minutes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "level",
+        "take_minutes",
+        "decide_minutes"
+      ],
+      "title": "SlaTarget",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "items": {
+      "items": {
+        "$ref": "#/$defs/SlaTarget"
+      },
+      "maxItems": 3,
+      "minItems": 1,
+      "title": "Items",
+      "type": "array"
+    }
+  },
+  "required": [
+    "items"
+  ],
+  "title": "SlaTargets",
+  "type": "object"
+}

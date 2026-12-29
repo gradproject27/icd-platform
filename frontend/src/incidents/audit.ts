@@ -3,7 +3,7 @@ import type { AuditEventType, AuditRecord } from "../api/contracts";
 // Groups for the audit view's filter (S8-D11), from response-workflow-spec.md section 11 and the
 // auth doc. Typed on the generated enum, so a new event type is a compile error until grouped.
 
-export type AuditGroup = "lifecycle" | "case" | "decisions" | "window" | "actions" | "notifications" | "access" | "data" | "administration";
+export type AuditGroup = "lifecycle" | "case" | "decisions" | "window" | "actions" | "notifications" | "access" | "data" | "detection" | "administration";
 
 export const AUDIT_GROUP_LABELS: Record<AuditGroup, string> = {
   lifecycle: "Lifecycle",
@@ -14,7 +14,8 @@ export const AUDIT_GROUP_LABELS: Record<AuditGroup, string> = {
   notifications: "Notifications",
   access: "Sign-in and access",
   data: "Data and analysis",
-  administration: "Assets and accounts",
+  detection: "Detection and intelligence",
+  administration: "Assets, accounts and settings",
 };
 
 export const AUDIT_GROUP_OF: Record<AuditEventType, AuditGroup> = {
@@ -52,6 +53,24 @@ export const AUDIT_GROUP_OF: Record<AuditEventType, AuditGroup> = {
   "asset.imported": "administration",
   "user.created": "administration",
   "user.updated": "administration",
+  "detection.rule_switched": "detection",
+  "expected_activity.added": "detection",
+  "expected_activity.ended": "detection",
+  "indicator.created": "detection",
+  "indicator.updated": "detection",
+  "indicator.imported": "detection",
+  "vulnerability.changed": "administration",
+  "vulnerability.imported": "administration",
+  "case.task_added": "case",
+  "case.task_changed": "case",
+  "case.deadline_changed": "case",
+  "playbook.changed": "administration",
+  "playbook.started": "case",
+  "shift.handed_over": "case",
+  "sla.targets_changed": "administration",
+  "connector.changed": "administration",
+  "access.reviewed": "administration",
+  "copilot.asked": "data",
 };
 
 /** "key: value" pairs of a record's details, in the order the server wrote them; null reads "-". */

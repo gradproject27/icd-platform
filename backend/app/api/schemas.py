@@ -76,6 +76,7 @@ NEEDS_SOURCE_HOST = frozenset({DatasetSource.WEB_ACCESS})
 class JobKind(StrEnum):
     INGEST = "ingest"
     ANALYSIS = "analysis"
+    COPILOT = "copilot"  # a question about one incident (app/soc/copilot.py)
     CONFIDENCE = "confidence"  # risk-v1 phase 2 on HPC (design 9A.3, RV1-D17)
 
 

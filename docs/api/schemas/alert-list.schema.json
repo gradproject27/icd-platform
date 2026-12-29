@@ -52,6 +52,19 @@
           "title": "Event Count",
           "type": "integer"
         },
+        "expected_by": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The entry of expected activity that explains it, if any.",
+          "title": "Expected By"
+        },
         "first_event_at": {
           "format": "date-time",
           "title": "First Event At",
@@ -225,6 +238,12 @@
       "title": "By Severity",
       "type": "object"
     },
+    "expected": {
+      "description": "Matching alerts that are marked as expected activity.",
+      "minimum": 0,
+      "title": "Expected",
+      "type": "integer"
+    },
     "items": {
       "items": {
         "$ref": "#/$defs/Alert"
@@ -253,6 +272,7 @@
     "items",
     "total",
     "by_severity",
+    "expected",
     "limit",
     "offset"
   ],

@@ -20,7 +20,7 @@ The menu shows only what your role may use.
 
 ## 2. Tell ICD what is important
 
-**Assets**, for a Risk Owner or an administrator. Add each server with its tier (1 is the most important) or import a CSV file ([format](asset-register.md)). Do this before the first upload: a later change does not change old incidents. An unknown server counts as important.
+**Assets & Hosts**, for a Risk Owner or an administrator. Add each server with its tier (1 is the most important) or import a CSV file ([format](asset-register.md)). Do this before the first upload: a later change does not change old incidents. An unknown server counts as important.
 
 ## 3. Bring in logs
 
@@ -37,14 +37,16 @@ The page follows the work and then shows how many lines were read, stored and se
 
 ## 4. See what needs you
 
-**Overview** counts incidents, alerts and open decisions. Every number opens the list behind it.
+The **Dashboard** counts incidents, alerts and open decisions. Every number opens the list behind it.
 
 ![Overview](images/user-guide/overview.png)
 
 - **Alerts:** one finding of one rule. Filter by severity, rule or tool.
 - **Incidents:** alerts and events that belong together.
 - **Cases:** incidents as work: mine, without an owner, all.
-- **Review queue:** incidents that wait for a decision.
+- **Investigation Queue:** incidents that wait for a decision.
+
+The time range at the top applies to every page that counts or lists. Press **Ctrl K** to find a page, an incident, a host or an address, and **?** to see all keys. What the other pages do is in [console.md](console.md).
 
 ## 5. Read an alert
 
@@ -61,6 +63,8 @@ An alert says what the rule looks for, what to do, and when it is harmless. Clic
 | Details | What was detected, in which order, on which asset, and why these events belong together |
 | AI report | A summary in words. Each statement names the events it rests on; click one to check it. What was observed, what is likely and what is only a hypothesis stand in separate lists |
 | Explanation | Why this risk, and why there is or is no countdown |
+| Tasks and playbooks | What still has to be done, by a playbook or by your own list, and deadlines for reports |
+| Copilot | Answers to your questions about this incident, each statement with the events it rests on. Needs a language model |
 | Entity graph | Which address touched which host and account |
 | Audit trail | Who did what, and when |
 | Incident report | The file for a manager or an auditor |
@@ -73,7 +77,7 @@ An alert says what the rule looks for, what to do, and when it is harmless. Clic
 | Evidence confidence | Do the events support what the AI wrote? 100% does not mean that the conclusion is true |
 | Risk | How much does it matter here? |
 
-When the AI is not reachable, the incident is still there with its alerts and its risk, and you can decide. **AI analysis** lists every analysis, also the failed ones.
+When the AI is not reachable, the incident is still there with its alerts and its risk, and you can decide. **AI Analysis** lists every analysis, also the failed ones.
 
 ## 7. Take the case
 
@@ -87,7 +91,7 @@ Only a Security Analyst decides. Open **Pending decision**. The dry run shows wh
 
 Approve, choose another response, reject, or say that no response is needed. An important or protected asset needs a written reason. If you see a countdown, it ends after 60 seconds. ICD then acts by itself, in the simulation, only when the target is known, not protected and of tier 3 or 4. In every other case it does nothing and asks a person.
 
-**Response center** lists all simulated actions and blocks.
+**Response Center** lists all simulated actions and blocks.
 
 ## 9. Close
 
@@ -107,7 +111,7 @@ An incident cannot be closed without a verdict. A closed incident can be opened 
 
 ![Incident report](images/user-guide/report.png)
 
-An auditor opens **Audit log** and can check two things: the **chain** (was any record changed?) and a **report file** (is it exactly what ICD created?). The check of a file happens in the browser and needs HTTPS, or `localhost`.
+An auditor opens **Audit Log** and can check two things: the **chain** (was any record changed?) and a **report file** (is it exactly what ICD created?). The check of a file happens in the browser and needs HTTPS, or `localhost`.
 
 ## When something is not as expected
 

@@ -5,6 +5,7 @@ import stubData from "../../dev/stub-data/incidents.json";
 import type { IncidentSummary } from "../api/proposed";
 import { STUB_BANNER } from "../incidents/format";
 import { mockWebSocket } from "../test/fakeWebSocket";
+import { answerConsole } from "../test/consoleApi";
 import { jsonResponse, mockFetch } from "../test/fetch";
 import { answerIncidents, pathOf } from "../test/incidentApi";
 import { LIVE_COUNTDOWNS, OverviewPage, RECENT_DECISION_HOURS } from "./OverviewPage";
@@ -88,7 +89,7 @@ function serve(list: IncidentSummary[] = items, overrides: Overrides = {}, heade
     if (path.startsWith("/api/decisions/recent")) return overrides.decisions?.() ?? jsonResponse(RECENT);
     if (path.startsWith("/api/notifications")) return overrides.notifications?.() ?? jsonResponse(NOTIFICATIONS);
     if (path.startsWith("/api/response-windows/")) return jsonResponse({ detail: "no response window" }, 404);
-    return jsonResponse({ error: { code: "not_found", message: "Not here." } }, 404);
+    return answerConsole(url) ?? jsonResponse({ error: { code: "not_found", message: "Not here." } }, 404);
   });
   mockWebSocket();
   return fetchMock;
@@ -115,7 +116,7 @@ describe("OverviewPage", () => {
 
   it("shows the four KPI tiles, each a link to the list filtered the same way", async () => {
     await renderOverview();
-    expect(screen.getByRole("heading", { level: 1, name: "Overview" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Dashboard" })).toBeInTheDocument();
     const tile = (label: RegExp) => screen.getByRole("link", { name: label });
     expect(tile(/^Incidents 13/)).toHaveAttribute("href", "/incidents");
     expect(tile(/^Awaiting human decision \[SIMULATED\] 5/)).toHaveAttribute("href", "/incidents?state=awaiting_human_decision");

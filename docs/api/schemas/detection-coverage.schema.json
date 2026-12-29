@@ -1,0 +1,130 @@
+{
+  "$defs": {
+    "TacticCoverage": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "tactic_id": {
+          "minLength": 1,
+          "title": "Tactic Id",
+          "type": "string"
+        },
+        "techniques": {
+          "items": {
+            "$ref": "#/$defs/TechniqueCoverage"
+          },
+          "title": "Techniques",
+          "type": "array"
+        }
+      },
+      "required": [
+        "tactic_id",
+        "name",
+        "techniques"
+      ],
+      "title": "TacticCoverage",
+      "type": "object"
+    },
+    "TechniqueCoverage": {
+      "additionalProperties": false,
+      "properties": {
+        "alerts": {
+          "minimum": 0,
+          "title": "Alerts",
+          "type": "integer"
+        },
+        "last_alert_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Last Alert At"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "rules": {
+          "description": "Titles of the ICD rules that look for it.",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Rules",
+          "type": "array"
+        },
+        "rules_enabled": {
+          "minimum": 0,
+          "title": "Rules Enabled",
+          "type": "integer"
+        },
+        "technique_id": {
+          "minLength": 1,
+          "title": "Technique Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "technique_id",
+        "name",
+        "rules",
+        "rules_enabled",
+        "alerts",
+        "last_alert_at"
+      ],
+      "title": "TechniqueCoverage",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "What ICD's own rules look for and what was found. ATT&CK has several hundred techniques;\na technique that is not listed here has no ICD rule and no alert.",
+  "properties": {
+    "rules": {
+      "minimum": 0,
+      "title": "Rules",
+      "type": "integer"
+    },
+    "tactics": {
+      "items": {
+        "$ref": "#/$defs/TacticCoverage"
+      },
+      "title": "Tactics",
+      "type": "array"
+    },
+    "techniques_with_alert": {
+      "minimum": 0,
+      "title": "Techniques With Alert",
+      "type": "integer"
+    },
+    "techniques_with_rule": {
+      "minimum": 0,
+      "title": "Techniques With Rule",
+      "type": "integer"
+    },
+    "unmapped_alerts": {
+      "description": "Alerts without a technique.",
+      "minimum": 0,
+      "title": "Unmapped Alerts",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "tactics",
+    "rules",
+    "techniques_with_rule",
+    "techniques_with_alert",
+    "unmapped_alerts"
+  ],
+  "title": "Coverage",
+  "type": "object"
+}

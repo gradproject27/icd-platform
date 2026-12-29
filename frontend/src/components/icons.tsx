@@ -170,3 +170,166 @@ export const IconRules = () => (
     <path d="M14.8 14l2.4 2.4" />
   </Icon>
 );
+
+/** Columns under a line: figures over time. */
+export const IconChart = () => (
+  <Icon>
+    <path d="M4 16V11M8 16V7.5M12 16v-6M16 16V4" />
+    <path d="M2.8 16.8h14.4" />
+  </Icon>
+);
+
+/** A tray with a card in it: work that waits. */
+export const IconQueue = () => (
+  <Icon>
+    <path d="M3 11.5l2-7h10l2 7v4a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" />
+    <path d="M3 11.5h4l1 2h4l1-2h4" />
+  </Icon>
+);
+
+/** Stacked folders: incidents that belong together. */
+export const IconCampaigns = () => (
+  <Icon>
+    <path d="M5.5 5V4a1 1 0 0 1 1-1h3l1.5 1.8H16a1 1 0 0 1 1 1v6.4a1 1 0 0 1-1 1h-1" />
+    <path d="M3 7.8a1 1 0 0 1 1-1h3l1.5 1.8H13a1 1 0 0 1 1 1V16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z" />
+  </Icon>
+);
+
+/** An arrow going back around a clock: run again over the past. */
+export const IconHistory = () => (
+  <Icon>
+    <path d="M3.4 8a7 7 0 1 1-.4 2.6" />
+    <path d="M3 4v4h4M10 6.5V10l2.5 1.6" />
+  </Icon>
+);
+
+/** A grid with filled cells: coverage. */
+export const IconMatrix = () => (
+  <Icon>
+    <rect x="3" y="3" width="14" height="14" rx="1.5" />
+    <path d="M3 7.7h14M3 12.3h14M7.7 3v14M12.3 3v14" />
+  </Icon>
+);
+
+/** Two sliders. */
+export const IconTuning = () => (
+  <Icon>
+    <path d="M3 6.5h7M14 6.5h3M3 13.5h3M10 13.5h7" />
+    <circle cx="12" cy="6.5" r="1.9" />
+    <circle cx="8" cy="13.5" r="1.9" />
+  </Icon>
+);
+
+/** A clock face. */
+export const IconClock = () => (
+  <Icon>
+    <circle cx="10" cy="10" r="7" />
+    <path d="M10 6v4.2l2.8 1.7" />
+  </Icon>
+);
+
+/** A globe. */
+export const IconGlobe = () => (
+  <Icon>
+    <circle cx="10" cy="10" r="7" />
+    <path d="M3 10h14M10 3c2.2 2 3.2 4.4 3.2 7s-1 5-3.2 7c-2.2-2-3.2-4.4-3.2-7s1-5 3.2-7z" />
+  </Icon>
+);
+
+/** A speech bubble with a spark. */
+export const IconChat = () => (
+  <Icon>
+    <path d="M4 4h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H9l-4 3v-3H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z" />
+    <path d="M10 6.4l.8 1.8 1.8.8-1.8.8-.8 1.8-.8-1.8-1.8-.8 1.8-.8z" />
+  </Icon>
+);
+
+/** A compass: where to go next. */
+export const IconCompass = () => (
+  <Icon>
+    <circle cx="10" cy="10" r="7" />
+    <path d="M12.8 7.2l-1.6 4-4 1.6 1.6-4z" />
+  </Icon>
+);
+
+/** A bug: a known weakness. */
+export const IconWeakness = () => (
+  <Icon>
+    <rect x="6.5" y="7" width="7" height="9" rx="3.5" />
+    <path d="M7.5 7a2.5 2.5 0 0 1 5 0M3.5 8.5l3 1.2M3.5 15.5l3-1.2M16.5 8.5l-3 1.2M16.5 15.5l-3-1.2M3 12h3.5M13.5 12H17" />
+  </Icon>
+);
+
+/** Steps joined by a line. */
+export const IconPlaybook = () => (
+  <Icon>
+    <rect x="3" y="3" width="5" height="4" rx="1" />
+    <rect x="12" y="8" width="5" height="4" rx="1" />
+    <rect x="3" y="13" width="5" height="4" rx="1" />
+    <path d="M8 5h4.5a2 2 0 0 1 2 2v1M14.5 12v1a2 2 0 0 1-2 2H8" />
+  </Icon>
+);
+
+/** A jar with a drop: bait. */
+export const IconDecoy = () => (
+  <Icon>
+    <path d="M6 3.5h8M7 3.5V6L4.5 9v6.5a1.5 1.5 0 0 0 1.5 1.5h8a1.5 1.5 0 0 0 1.5-1.5V9L13 6V3.5" />
+    <path d="M10 9.5c1.3 1.5 1.9 2.3 1.9 3.1a1.9 1.9 0 0 1-3.8 0c0-.8.6-1.6 1.9-3.1z" />
+  </Icon>
+);
+
+/** A page with a tick: file integrity. */
+export const IconFileCheck = () => (
+  <Icon>
+    <path d="M5 3h6.5L15.5 7v9a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z" />
+    <path d="M11.5 3v4h4M7.3 12l1.7 1.7 3.2-3.4" />
+  </Icon>
+);
+
+/** A flag at the start of a track. */
+export const IconStart = () => (
+  <Icon>
+    <path d="M5 17V3.5M5 4h9.5l-2 3 2 3H5" />
+  </Icon>
+);
+
+/** Plug and socket. */
+export const IconConnector = () => (
+  <Icon>
+    <path d="M7 3v3.5M13 3v3.5M5 6.5h10V9a5 5 0 0 1-10 0z" />
+    <path d="M10 14v3" />
+  </Icon>
+);
+
+/** Two people. */
+export const IconTeam = () => (
+  <Icon>
+    <circle cx="7.5" cy="7" r="2.7" />
+    <path d="M2.5 16c.4-2.8 2.3-4.3 5-4.3s4.6 1.5 5 4.3" />
+    <path d="M12.5 4.6a2.7 2.7 0 0 1 0 4.9M14.5 12.2c1.7.6 2.7 1.9 3 3.8" />
+  </Icon>
+);
+
+/** A shield with a tick. */
+export const IconShield = () => (
+  <Icon>
+    <path d="M10 2.8l6 2.2v4.6c0 3.7-2.3 6.3-6 7.6-3.7-1.3-6-3.9-6-7.6V5z" />
+    <path d="M7.3 10l1.9 1.9 3.5-3.7" />
+  </Icon>
+);
+
+/** A page with columns on it. */
+export const IconReport = () => (
+  <Icon>
+    <path d="M5 3h10a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z" />
+    <path d="M7.3 13.5v-2.5M10 13.5V7M12.7 13.5v-4" />
+  </Icon>
+);
+
+/** A bell. */
+export const IconBell = () => (
+  <Icon>
+    <path d="M10 3a4.5 4.5 0 0 1 4.5 4.5c0 4 1.5 5 1.5 5.7H4c0-.7 1.5-1.7 1.5-5.7A4.5 4.5 0 0 1 10 3z" />
+    <path d="M8.3 15.5a1.8 1.8 0 0 0 3.4 0" />
+  </Icon>
+);

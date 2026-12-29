@@ -33,6 +33,12 @@ class Permission(StrEnum):
     READ_CONFIGURATION = "configuration.read"
     READ_AUDIT = "audit.read"
     MANAGE_USERS = "users.manage"
+    MANAGE_RULES = "detection.manage"  # switch a rule, mark expected activity
+    WRITE_INTEL = "intel.write"  # indicators and decoys
+    MANAGE_CONNECTORS = "connectors.manage"
+    MANAGE_SOC = "soc.manage"  # playbooks, targets, workload of the team
+    READ_COMPLIANCE = "compliance.read"
+    CONNECTOR_TOKEN = "connector_token"  # no session: the route checks the connector's own token
 
 
 P = Permission
@@ -52,6 +58,11 @@ MATRIX: dict[Permission, frozenset[UserRole]] = {
     P.READ_CONFIGURATION: frozenset({ANALYST, MANAGER, OWNER, AUDITOR, ADMIN}),
     P.READ_AUDIT: frozenset({AUDITOR, ADMIN}),
     P.MANAGE_USERS: frozenset({ADMIN}),
+    P.MANAGE_RULES: frozenset({MANAGER}),
+    P.WRITE_INTEL: frozenset({ANALYST, MANAGER}),
+    P.MANAGE_CONNECTORS: frozenset({ADMIN}),
+    P.MANAGE_SOC: frozenset({MANAGER}),
+    P.READ_COMPLIANCE: frozenset({MANAGER, OWNER, AUDITOR, ADMIN}),
 }
 
 ROUTES: dict[tuple[str, str], Permission] = {
@@ -113,6 +124,63 @@ ROUTES: dict[tuple[str, str], Permission] = {
     ("GET", "/audit/records"): P.READ_AUDIT,
     ("GET", "/audit/verification"): P.READ_AUDIT,
     ("GET", "/audit/exports/{sha256}"): P.READ_AUDIT,
+    ("GET", "/events/search"): P.READ_RAW,
+    ("GET", "/events/facets"): P.READ_RAW,
+    ("GET", "/search"): P.SIGNED_IN,  # finds only what the role may open (app/soc/search.py)
+    ("GET", "/file-changes"): P.READ_RAW,
+    ("GET", "/detection/rule-states"): P.READ_CONFIGURATION,
+    ("PUT", "/detection/rules/{rule_id}/state"): P.MANAGE_RULES,
+    ("GET", "/detection/quality"): P.READ_INCIDENTS,
+    ("GET", "/detection/coverage"): P.READ_CONFIGURATION,
+    ("POST", "/detection/evaluate"): P.RUN_ANALYSIS,
+    ("GET", "/expected-activity"): P.READ_INCIDENTS,
+    ("POST", "/expected-activity"): P.MANAGE_RULES,
+    ("POST", "/expected-activity/{entry_id}/end"): P.MANAGE_RULES,
+    ("GET", "/indicators"): P.READ_INCIDENTS,
+    ("POST", "/indicators"): P.WRITE_INTEL,
+    ("PATCH", "/indicators/{indicator_id}"): P.WRITE_INTEL,
+    ("POST", "/indicators/import"): P.WRITE_INTEL,
+    ("GET", "/incidents/{incident_id}/context"): P.READ_INCIDENTS,
+    ("GET", "/vulnerabilities"): P.READ_ASSETS,
+    ("POST", "/vulnerabilities"): P.WRITE_ASSETS,
+    ("PUT", "/vulnerabilities/{vulnerability_id}"): P.WRITE_ASSETS,
+    ("POST", "/vulnerabilities/import"): P.WRITE_ASSETS,
+    ("GET", "/incidents/{incident_id}/work"): P.READ_INCIDENTS,
+    ("POST", "/incidents/{incident_id}/tasks"): P.WORK_CASES,
+    ("PUT", "/incidents/{incident_id}/tasks/{task_id}"): P.WORK_CASES,
+    ("POST", "/incidents/{incident_id}/deadlines"): P.WORK_CASES,
+    ("POST", "/incidents/{incident_id}/deadlines/{deadline_id}/met"): P.WORK_CASES,
+    ("POST", "/incidents/{incident_id}/playbooks"): P.WORK_CASES,
+    ("GET", "/playbooks"): P.READ_CONFIGURATION,
+    ("GET", "/playbooks/{playbook_id}"): P.READ_CONFIGURATION,
+    ("POST", "/playbooks"): P.MANAGE_SOC,
+    ("PUT", "/playbooks/{playbook_id}"): P.MANAGE_SOC,
+    ("GET", "/shifts"): P.READ_INCIDENTS,
+    ("POST", "/shifts"): P.WORK_CASES,
+    ("GET", "/saved-views"): P.SIGNED_IN,
+    ("POST", "/saved-views"): P.SIGNED_IN,
+    ("DELETE", "/saved-views/{view_id}"): P.SIGNED_IN,
+    ("GET", "/metrics/operations"): P.READ_CONFIGURATION,
+    ("GET", "/metrics/insights"): P.READ_INCIDENTS,
+    ("GET", "/metrics/team"): P.MANAGE_SOC,
+    ("GET", "/sla"): P.READ_INCIDENTS,
+    ("PUT", "/sla/targets"): P.MANAGE_SOC,
+    ("GET", "/reports/digest"): P.READ_INCIDENTS,
+    ("GET", "/attack-graph"): P.READ_INCIDENTS,
+    ("GET", "/campaigns"): P.READ_INCIDENTS,
+    ("GET", "/connectors"): P.READ_CONFIGURATION,
+    ("POST", "/connectors"): P.MANAGE_CONNECTORS,
+    ("PATCH", "/connectors/{connector_id}"): P.MANAGE_CONNECTORS,
+    ("POST", "/connectors/{connector_id}/token"): P.MANAGE_CONNECTORS,
+    ("POST", "/connectors/{connector_id}/test"): P.MANAGE_CONNECTORS,
+    ("POST", "/ingest/{connector_id}"): P.CONNECTOR_TOKEN,
+    ("GET", "/setup"): P.READ_CONFIGURATION,
+    ("GET", "/advice"): P.READ_CONFIGURATION,
+    ("GET", "/compliance"): P.READ_COMPLIANCE,
+    ("GET", "/access-review"): P.READ_COMPLIANCE,
+    ("POST", "/access-review"): P.MANAGE_USERS,
+    ("GET", "/incidents/{incident_id}/copilot"): P.READ_INCIDENTS,
+    ("POST", "/incidents/{incident_id}/copilot"): P.RUN_ANALYSIS,
 }
 
 # Read by open pages on a timer. They do not keep a session alive that nobody is using.

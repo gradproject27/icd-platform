@@ -1,0 +1,6 @@
+{
+  "kind": "push",
+  "name": "Web server 01",
+  "dataset_id": "linux-auth",
+  "source_host": "web-01"
+}

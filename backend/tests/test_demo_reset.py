@@ -37,6 +37,7 @@ def test_reset_empties_tables_and_uploads_but_keeps_the_schema(tmp_path):
     tables, deleted = demo_reset.reset(engine, tmp_path)
 
     assert "uploads" in tables and "alembic_version" not in tables
+    assert "playbook_runs" in tables and "playbooks" not in tables
     assert deleted == 1 and not any(tmp_path.iterdir())
     with engine.connect() as connection:
         assert connection.scalar(text("SELECT count(*) FROM uploads")) == 0

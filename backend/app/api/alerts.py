@@ -1,6 +1,7 @@
 """Alerts and the detection rules behind them. Reads only: an alert is the record of what a rule
 or a source tool found, so nobody edits it. The work happens on its incident."""
 
+from datetime import timedelta
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Query
@@ -17,8 +18,10 @@ from app.contracts.event import SEVERITY_ORDER
 from app.db import get_engine
 from app.detection.models import AlertEventRow, AlertRow
 from app.detection.rules import Rule, active_rules
+from app.jobs.queue import utcnow
 from app.models import EventRow, UploadRow
 from app.response.models import IncidentLifecycleRow
+from app.soc.detections import active_entries, expected_condition, explained_by
 
 router = APIRouter()
 
@@ -52,12 +55,16 @@ class Alert(_Contract):
     dataset_id: DatasetSource
     incident_id: Id | None = Field(description="Null only when no incident holds its events.")
     incident_status: IncidentStatus | None
+    expected_by: int | None = Field(
+        default=None, description="The entry of expected activity that explains it, if any."
+    )
 
 
 class AlertList(_Contract):
     items: list[Alert]
     total: Count = Field(description="Alerts that match the filters, on every page together.")
     by_severity: dict[Severity, Count] = Field(description="Of the matching alerts.")
+    expected: Count = Field(description="Matching alerts that are marked as expected activity.")
     limit: Count
     offset: Count
 
@@ -116,14 +123,17 @@ def _query():
     )
 
 
-def to_alert(row: AlertRow, dataset_id: str, status: str | None) -> Alert:
-    names = set(Alert.model_fields) - {"dataset_id", "incident_status"}
+def to_alert(
+    row: AlertRow, dataset_id: str, status: str | None, expected_by: int | None = None
+) -> Alert:
+    names = set(Alert.model_fields) - {"dataset_id", "incident_status", "expected_by"}
     if status is None and row.incident_id is not None:
         status = IncidentStatus.NEW.value  # the engine does not track it yet
     return Alert(
         **{name: getattr(row, name) for name in names},
         dataset_id=dataset_id,
         incident_status=status,
+        expected_by=expected_by,
     )
 
 
@@ -174,6 +184,11 @@ def list_alerts(
     q: Annotated[
         str | None, Query(max_length=200, description="Part of the title, or an exact entity.")
     ] = None,
+    hours: Annotated[int | None, Query(ge=1, le=24 * 366, description="Of the last hours.")] = None,
+    technique: Annotated[str | None, Query(max_length=16)] = None,
+    expected: Annotated[
+        bool | None, Query(description="Only, or without, alerts marked as expected activity.")
+    ] = None,
     sort: Literal["newest", "severity"] = "newest",
     limit: Annotated[int, Query(ge=1, le=MAX_ALERTS)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
@@ -189,6 +204,7 @@ def list_alerts(
         (AlertRow.rule_id, rule_id),
         (AlertRow.upload_id, upload_id),
         (AlertRow.incident_id, incident_id),
+        (AlertRow.technique_id, technique),
     ):
         if value is not None:
             query = query.where(column == value)
@@ -200,19 +216,27 @@ def list_alerts(
                 *(AlertRow.entities[name].astext == text for name in ("host", "src_ip", "user")),
             )
         )
+    if hours is not None:
+        query = query.where(AlertRow.last_event_at >= utcnow() - timedelta(hours=hours))
     newest = (AlertRow.last_event_at.desc(), AlertRow.alert_id)
     rank = case({s.value: n for n, s in enumerate(SEVERITY_ORDER)}, value=AlertRow.severity)
     order = newest if sort == "newest" else (rank, *newest)
     with Session(get_engine()) as session:
+        entries = active_entries(session)
+        marked = expected_condition(entries)
+        if expected is not None:
+            query = query.where(marked if expected else ~marked)
         found = query.subquery()
+        explained = session.scalar(select(func.count()).select_from(query.where(marked).subquery()))
         counts = dict(
             session.execute(select(found.c.severity, func.count()).group_by(found.c.severity)).all()
         )
         rows = session.execute(query.order_by(*order).limit(limit).offset(offset)).all()
     return AlertList(
-        items=[to_alert(*row) for row in rows],
+        items=[to_alert(*row, explained_by(row[0], entries)) for row in rows],
         total=sum(counts.values()),
         by_severity={s: counts.get(s.value, 0) for s in SEVERITY_ORDER},
+        expected=explained or 0,
         limit=limit,
         offset=offset,
     )
@@ -235,6 +259,7 @@ def get_alert(alert_id: str, raw_reader: RawReader) -> AlertDetail:
         if found is None:
             raise ApiException(404, ErrorCode.NOT_FOUND, f"No alert with ID {alert_id} exists.")
         linked = AlertEventRow.alert_id == alert_id
+        expected_by = explained_by(found[0], active_entries(session))
         total = session.scalar(select(func.count()).select_from(AlertEventRow).where(linked))
         rows = session.execute(
             select(EventRow.data, AlertEventRow.role)
@@ -255,7 +280,7 @@ def get_alert(alert_id: str, raw_reader: RawReader) -> AlertDetail:
             raw_reader, {"alert_id": alert_id, "events": len(events)}, found[0].incident_id
         )
     return AlertDetail(
-        alert=to_alert(*found),
+        alert=to_alert(*found, expected_by),
         guidance=_guidance(found[0]),
         events=[AlertEvent(event=event, role=role) for event, role in events],
         linked_event_count=total or 0,

@@ -14,6 +14,7 @@ import type { Alert, ResponsePreview } from "../api/c1";
 import { CasePanel } from "../incidents/CasePanel";
 import { AttackStory } from "../incidents/AttackStory";
 import { ResponseDryRun } from "../incidents/ResponseDryRun";
+import { answerConsole } from "../test/consoleApi";
 import { jsonResponse, mockFetch } from "../test/fetch";
 import { pathOf } from "../test/incidentApi";
 import { answerSoc, caseFile } from "../test/socApi";
@@ -60,11 +61,12 @@ describe("alerts", () => {
     const row = (await screen.findByRole("link", { name: first.title })).closest("tr")!;
     expect(within(row).getByText("High")).toBeInTheDocument();
     expect(within(row).getByRole("link", { name: first.incident_id })).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText("Severity"), { target: { value: "high" } });
+    fireEvent.click(within(screen.getByRole("group", { name: "Severity" })).getByRole("button", { name: /^High/ }));
     await screen.findByRole("table");
     // A value that is not a severity is ignored, not sent on.
     expect(String(fetchMock.mock.calls.find(([url]) => pathOf(url) === "/api/alerts")![0])).not.toContain("nonsense");
-    expect(String(fetchMock.mock.lastCall![0])).toContain("severity=high");
+    const asked = fetchMock.mock.calls.map(([url]) => String(url)).filter((url) => pathOf(url) === "/api/alerts");
+    expect(asked.some((url) => url.includes("severity=high") && url.includes("limit=50"))).toBe(true);
   });
 
   it("tells an empty list from one that could not be loaded", async () => {
@@ -108,9 +110,9 @@ describe("alerts", () => {
   });
 
   it("lists what the rules can detect", async () => {
-    serve((url) => (pathOf(url) === "/api/detection/rules" ? jsonResponse(rules) : null));
+    serve((url) => answerConsole(url));
     show(<RulesPage />);
-    expect(within(await screen.findByRole("table")).getAllByRole("row")).toHaveLength(rules.items.length + 1);
+    for (const rule of rules.items) expect(await screen.findByRole("link", { name: rule.title })).toBeInTheDocument();
   });
 });
 

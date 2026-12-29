@@ -1,8 +1,18 @@
 # Implementation status
 
-29 December 2026. Started from `main` at `693fd12`. Both parts, the trusted core (P0) and the SOC workflow, are in draft pull request #78. **Nothing is merged.**
+29 December 2026. Started from `main` at `693fd12`. Both parts, the trusted core (P0) and the SOC workflow, are in draft pull request #78; one attack across files is in #79. **Nothing is merged.**
 
 **VERIFIED** means that the tests were run and passed locally on 29 December. The same tests passed in CI on pull request #78, commit `5d657fe`, 29 December 2026 ([details](TESTING_AND_EVALUATION.md)).
+
+## The console, and what is compared with AiSOC
+
+On the branch `claude/aisoc-parity`, on top of pull request #79. Not merged; CI results are on its pull request. The details are in the [report](AISOC_PARITY_REPORT.md) and the [table of 65 capabilities](AISOC_FEATURE_PARITY.md).
+
+| Capability | Status | What is missing |
+|---|---|---|
+| Hunt, indicators, decoys, vulnerabilities, rule life, tasks, playbooks, handover, targets, figures, compliance | IMPLEMENTED AND VERIFIED | See the table |
+| Push connectors and webhooks | IMPLEMENTED AND VERIFIED | Syslog and connectors that fetch from products |
+| Copilot for one incident | IMPLEMENTED BUT NOT FULLY VERIFIED | The quality of its answers is not measured |
 
 ## The SOC workflow
 
@@ -16,7 +26,7 @@
 | AI investigation: quality of a real model | IMPLEMENTED BUT NOT FULLY VERIFIED | Prompt v3 with alerts and assets | Prompt v3 was only run with the stand-in model |
 | Response with approval | IMPLEMENTED AND VERIFIED (simulation) | Dry run, approval, refusal, simulated action, response center | |
 | Real response on a system | NOT IMPLEMENTED | On purpose | An isolated lab and written approval |
-| Cases | IMPLEMENTED AND VERIFIED | Owner, notes, verdict, close, open again, work lists | Tasks, attachments |
+| Cases | IMPLEMENTED AND VERIFIED | Owner, notes, verdict, close, open again, work lists | Attachments |
 | Audit and report | IMPLEMENTED AND VERIFIED | Chain, report file that an auditor can check | |
 | Dashboard | IMPLEMENTED AND VERIFIED | All areas on the real API, five roles, light and dark, from 390 pixels | Screen reader, other browsers than Chromium |
 | Protection of `main` | BLOCKED BY EXTERNAL DECISION | | The owner of the repository must switch it on |
@@ -58,7 +68,7 @@ Evidence: [acceptance run](../demo-runs/2026-12-29-soc-acceptance.md) and [tests
 |---|---|
 | Grouping of large attacks | PARTIALLY IMPLEMENTED: investigated outside the product; the method awaits a decision |
 | Real-model evaluation inside the product | PARTIALLY IMPLEMENTED: recorded answers with older prompts only |
-| Live collection, threat intelligence, free search in events | NOT IMPLEMENTED |
+| Connectors that fetch by themselves, syslog, automatic threat feeds | NOT IMPLEMENTED |
 
 ## Known limits
 

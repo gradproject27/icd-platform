@@ -1,0 +1,12 @@
+{
+  "items": [
+    {
+      "view_id": 1,
+      "page": "alerts",
+      "name": "Serious first",
+      "query": "sort=severity",
+      "shared": true,
+      "owner": "soc-analyst"
+    }
+  ]
+}

@@ -82,7 +82,8 @@ def claim_next(
                 or_(JobRow.not_before.is_(None), JobRow.not_before <= now),
                 *lane,
             )
-            .order_by(JobRow.created_at, JobRow.job_id)
+            # Somebody waits for the answer to a question; the rest is first come, first served.
+            .order_by(JobRow.kind != JobKind.COPILOT.value, JobRow.created_at, JobRow.job_id)
             .limit(1)
             .with_for_update(skip_locked=True)
         ).first()

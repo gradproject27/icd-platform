@@ -5,6 +5,7 @@ import { recipientsOf } from "../api/notifications";
 import type { CurrentRole } from "../auth/useCurrentUser";
 import { formatLocalDateTime } from "../countdown/clock";
 import { NOTIFICATION_REASON_LABELS, ROLE_LABELS } from "../labels";
+import { IconBell } from "./icons";
 import { useNotifications } from "../notifications/useNotifications";
 
 // Header notifications (S8-D8; spec T03, T09, T11; auth A3 note 3). The count and every line are
@@ -56,10 +57,16 @@ export function NotificationCenter({ current }: { current: CurrentRole }) {
         className="notifications__button"
         aria-expanded={open}
         aria-controls="notification-panel"
-        title={failed ? "The last read of the notifications failed" : undefined}
+        title={failed ? "The last read of the notifications failed" : label}
         onClick={() => setOpen((value) => !value)}
       >
-        {label}
+        <IconBell />
+        <span className="sr-only">{label}</span>
+        {(unread > 0 || (failed && !loaded)) && (
+          <span className="notifications__count" aria-hidden="true">
+            {failed && !loaded ? "!" : unread > 99 ? "99+" : unread}
+          </span>
+        )}
       </button>
 
       {open && (
