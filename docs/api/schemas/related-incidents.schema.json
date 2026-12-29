@@ -11,6 +11,32 @@
       "title": "AnalysisStatus",
       "type": "string"
     },
+    "ContinuedIncident": {
+      "additionalProperties": false,
+      "description": "The incident that the events of this one belong with, had it still been open.",
+      "properties": {
+        "incident_id": {
+          "minLength": 1,
+          "title": "Incident Id",
+          "type": "string"
+        },
+        "reason": {
+          "description": "decided: a person had already decided about it. size_cap: it was full.",
+          "enum": [
+            "decided",
+            "size_cap"
+          ],
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "incident_id",
+        "reason"
+      ],
+      "title": "ContinuedIncident",
+      "type": "object"
+    },
     "EventRole": {
       "description": "Why an event belongs to an incident. Context events are never treated as malicious.",
       "enum": [
@@ -355,6 +381,26 @@
           "description": "Who works on it; null = nobody.",
           "title": "Assignee"
         },
+        "continued_by": {
+          "description": "Incidents that continue this one.",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Continued By",
+          "type": "array"
+        },
+        "continues": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ContinuedIncident"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Set when related events could not join an earlier incident."
+        },
         "detected_by": {
           "description": "What made its events suspicious. dataset_label: the answer key of a test dataset, not a detection.",
           "items": {
@@ -385,6 +431,12 @@
           ],
           "description": "C5's catalogue recommendation once the analysis is recorded; else null."
         },
+        "upload_count": {
+          "description": "Uploads that its events came from.",
+          "minimum": 0,
+          "title": "Upload Count",
+          "type": "integer"
+        },
         "verdict": {
           "anyOf": [
             {
@@ -409,7 +461,10 @@
         "detected_by",
         "alert_count",
         "assignee",
-        "verdict"
+        "verdict",
+        "upload_count",
+        "continues",
+        "continued_by"
       ],
       "title": "IncidentSummary",
       "type": "object"

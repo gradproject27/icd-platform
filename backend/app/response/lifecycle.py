@@ -5,6 +5,9 @@ table is refused (T15): the state does not change and the caller audits transiti
 
 T05 goes to Escalated (P0-02): an incident whose analysis failed for good has nothing left to wait
 for, and only a person can take it further.
+
+T19 (P1): events joined an undecided incident and raised its risk level, so the freeze is judged
+again. T14 stays in the table but nothing asks for it: a resolved incident never changes.
 """
 
 from dataclasses import dataclass
@@ -70,6 +73,7 @@ TRANSITIONS: tuple[Transition, ...] = (
     Transition("T16", ESCALATED, Trigger.NO_RESPONSE_NEEDED, RESOLVED),
     Transition("T18", RESOLVED, Trigger.REOPENED, AWAITING),
     Transition("T18", CLOSED, Trigger.REOPENED, AWAITING),
+    Transition("T19", AWAITING, Trigger.NEW_RELATED_EVENTS, UNDER_ANALYSIS),
 )
 
 _TABLE: dict[tuple[IncidentStatus | None, Trigger], Transition] = {

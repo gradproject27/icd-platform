@@ -68,7 +68,7 @@ def stored(monkeypatch, tmp_path):
         connection.execute(
             text(
                 "TRUNCATE analysis_reports, masking_maps, audit_records, response_actions, "
-                "response_windows, "
+                "response_windows, incident_cases, "
                 "incident_status_history, incident_lifecycle, incident_events, incidents, "
                 "quarantined_records, events, jobs, uploads RESTART IDENTITY CASCADE"
             )

@@ -49,20 +49,23 @@ log = logging.getLogger("icd.worker")
 HEARTBEAT_FILE = Path("/tmp/worker-heartbeat")
 
 # A runner returns the job's result: {"counts": ...} or {"analysis": ...}, and optionally
-# "follow_up": jobs queued in the same transaction that marks this one done.
+# "follow_up": jobs queued in the same transaction that marks this one done, and "last_step": work
+# done in it.
 Runner = Callable[[Engine, JobRow, str, Settings, Callable[[], datetime]], dict[str, Any]]
 
 
 def _ingest(engine, job, worker_id, settings, clock) -> dict[str, Any]:
     confidence = uses_confidence_job(job.upload_id, engine)
-    counts = run_ingest(engine, job, worker_id, settings, clock, confidence_pending=confidence)
+    result = run_ingest(engine, job, worker_id, settings, clock, confidence_pending=confidence)
+    if result.last_step is not None:  # a live source: its incidents are stored with the job's end
+        return {"counts": result.counts, "last_step": result.last_step}
     if confidence:  # risk-v1 (RV1-D17): phase 2 on HPC first; it queues the analysis jobs
         follow_up = [confidence_job_for_upload(job.upload_id, clock(), settings.job_max_attempts)]
     else:  # Decision F1: one analysis job per stored incident, queued when the upload is done.
         follow_up = analysis_jobs_for_upload(
             engine, job.upload_id, clock(), settings.job_max_attempts
         )
-    return {"counts": counts, "follow_up": follow_up}
+    return {"counts": result.counts, "follow_up": follow_up}
 
 
 def uses_confidence_job(upload_id: str | None, engine) -> bool:

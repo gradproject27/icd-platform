@@ -1,12 +1,14 @@
 """store_incidents: the one way C3's correlation results reach the database.
 
-An incident belongs to the upload whose events it links. Storing is all or nothing: either
-every incident of the call and all its event links are written, or nothing is. Storing an
-incident that is already stored replaces it and its links, so running the correlation on the
-same upload again gives the same rows (C3's incident IDs are deterministic).
+An incident belongs to the upload that started it. For a live log source, events of later uploads
+can join it (growth.py); for a dataset, every event of an incident is of its own upload.
+
+Storing is all or nothing: either every incident of the call and all its event links are written,
+or nothing is. Storing an incident that is already stored replaces it and its links, so running the
+correlation on the same upload again gives the same rows (C3's incident IDs are deterministic).
 """
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from datetime import datetime
 
 from sqlalchemy import Engine, delete, func, select
@@ -15,7 +17,7 @@ from sqlalchemy.orm import Session
 
 from app.assets.matching import AssetIndex
 from app.assets.store import index_for
-from app.contracts import Event, Incident
+from app.contracts import Event, Incident, IncidentEventLink
 from app.correlation.config import CorrelationConfig, load_config
 from app.correlation.engine import correlate
 from app.correlation.keys import key_values, key_values_of
@@ -65,6 +67,56 @@ def _row(upload_id: str, incident: Incident, config_version: str) -> dict:
         "correlation_config_version": config_version,
         "data": incident.model_dump(mode="json"),
     }
+
+
+def link_rows(
+    incident_id: str, links: Sequence[IncidentEventLink], homes: Mapping[str, str]
+) -> list[dict]:
+    """`homes` names the upload that holds each event."""
+    return [
+        {
+            "incident_id": incident_id,
+            "event_id": link.event_id,
+            "upload_id": homes[link.event_id],
+            "role": link.role.value,
+            "link_keys": [key.value for key in link.link_keys],
+            "linked_at": link.linked_at,
+        }
+        for link in links
+    ]
+
+
+def write_incidents(
+    session: Session,
+    upload_id: str,
+    incidents: Sequence[Incident],
+    config_version: str,
+    assets: dict[str, list[dict]],
+    homes: Mapping[str, str],
+) -> None:
+    """Write whole incidents of one upload, with their links and scores."""
+    if not incidents:
+        return
+    rows = [_row(upload_id, incident, config_version) for incident in incidents]
+    for chunk in _chunks(rows):
+        statement = insert(IncidentRow).values(chunk)
+        session.execute(
+            statement.on_conflict_do_update(
+                index_elements=[IncidentRow.incident_id],
+                set_={
+                    column: statement.excluded[column]
+                    for column in rows[0]
+                    if column != "incident_id"
+                },
+            )
+        )
+    for chunk in _chunks([incident.incident_id for incident in incidents]):
+        session.execute(delete(IncidentEventRow).where(IncidentEventRow.incident_id.in_(chunk)))
+    session.execute(
+        insert(IncidentEventRow),
+        [row for i in incidents for row in link_rows(i.incident_id, i.events, homes)],
+    )
+    _record_assessments(session, upload_id, incidents, assets)
 
 
 def store_incidents(
@@ -121,37 +173,8 @@ def store_incidents(
                 f"{len(missing)} linked event(s) are not stored for upload {upload_id}, "
                 f"for example {', '.join(missing[:3])}."
             )
-        rows = [_row(upload_id, incident, config_version) for incident in incidents]
-        for chunk in _chunks(rows):
-            statement = insert(IncidentRow).values(chunk)
-            session.execute(
-                statement.on_conflict_do_update(
-                    index_elements=[IncidentRow.incident_id],
-                    set_={
-                        column: statement.excluded[column]
-                        for column in rows[0]
-                        if column != "incident_id"
-                    },
-                )
-            )
-        for chunk in _chunks(ids):
-            session.execute(delete(IncidentEventRow).where(IncidentEventRow.incident_id.in_(chunk)))
-        session.execute(
-            insert(IncidentEventRow),
-            [
-                {
-                    "incident_id": incident.incident_id,
-                    "event_id": link.event_id,
-                    "upload_id": upload_id,
-                    "role": link.role.value,
-                    "link_keys": [key.value for key in link.link_keys],
-                    "linked_at": link.linked_at,
-                }
-                for incident in incidents
-                for link in incident.events
-            ],
-        )
-        _record_assessments(session, upload_id, incidents, assets or {})
+        homes = dict.fromkeys(linked, upload_id)
+        write_incidents(session, upload_id, incidents, config_version, assets or {}, homes)
     return len(incidents)
 
 
@@ -307,6 +330,16 @@ def correlate_upload(
     return incidents
 
 
+def _joined_from_elsewhere(session: Session, upload_id: str) -> str | None:
+    """An incident of this upload that holds events of another one (a live source, growth.py)."""
+    return session.scalar(
+        select(IncidentEventRow.incident_id)
+        .join(IncidentRow, IncidentRow.incident_id == IncidentEventRow.incident_id)
+        .where(IncidentRow.upload_id == upload_id, IncidentEventRow.upload_id != upload_id)
+        .limit(1)
+    )
+
+
 def rescore_upload(
     engine: Engine,
     upload_id: str,
@@ -332,6 +365,11 @@ def rescore_upload(
         if not rows:
             return []
         events, reference = _events_that_can_matter(session, upload_id, config)
+        if (joined := _joined_from_elsewhere(session, upload_id)) is not None:
+            raise ValueError(
+                f"incident {joined} also holds events of a later upload; it is scored when events "
+                "join it, not per upload"
+            )
         register = _register(session, events)
     incidents = [Incident.model_validate(data) for data, _ in rows]
     scored = list(

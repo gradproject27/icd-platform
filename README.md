@@ -78,7 +78,7 @@ cd backend
 pytest -q
 ```
 
-Expected result without a database: **1629 passed, 338 skipped**. The skipped tests need PostgreSQL (`/health` against a real database, the upload API and the worker); they need `DATABASE_URL` with the migrations applied (`alembic upgrade head`) and run in CI. With a database the result is **1967 passed**, measured on 29 Dec 2026. The frontend suite (`npm test`) has **380** tests.
+Expected result without a database: **1659 passed, 370 skipped**. The skipped tests need PostgreSQL (`/health` against a real database, the upload API and the worker); they need `DATABASE_URL` with the migrations applied (`alembic upgrade head`) and run in CI. With a database the result is **2029 passed**, measured on 29 Dec 2026. The frontend suite (`npm test`) has **384** tests.
 
 The tests cover:
 
@@ -254,7 +254,7 @@ The response engine (C5, `backend/app/response/`) decides when an incident freez
 
 The schema is managed by [Alembic](https://alembic.sqlalchemy.org/) in `backend/migrations`. The URL always comes from `DATABASE_URL`; it is never written in `alembic.ini`. The `migrate` service runs `alembic upgrade head` before the `api` starts, so `docker compose up` always brings the schema up to date.
 
-Revision `0001` is the empty baseline, `0002` adds uploads, jobs, stored events and quarantined records (C1), and `0003` adds the response engine's tables: lifecycle state, status history, response windows, simulated actions and the append-only audit trail (C5), `0004` adds C2's masking maps, `0005` adds stored incidents and their event links (C1, [docs/incident-storage.md](docs/incident-storage.md)), and `0006` adds the stored AI reports, which are also the report cache (AI1, [docs/ai1-week3-analysis.md](docs/ai1-week3-analysis.md) section 8). `0011` adds retry waits and the parts of the confidence, `0012` the asset register, `0013` the audit chain, `0014` accounts and sessions, and `0015` alerts, cases and notes.
+Revision `0001` is the empty baseline, `0002` adds uploads, jobs, stored events and quarantined records (C1), and `0003` adds the response engine's tables: lifecycle state, status history, response windows, simulated actions and the append-only audit trail (C5), `0004` adds C2's masking maps, `0005` adds stored incidents and their event links (C1, [docs/incident-storage.md](docs/incident-storage.md)), and `0006` adds the stored AI reports, which are also the report cache (AI1, [docs/ai1-week3-analysis.md](docs/ai1-week3-analysis.md) section 8). `0011` adds retry waits and the parts of the confidence, `0012` the asset register, `0013` the audit chain, `0014` accounts and sessions, `0015` alerts, cases and notes, and `0016` names the incident that another one continues.
 
 Add ORM models as subclasses of `app.db.Base`, then create a revision:
 

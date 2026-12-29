@@ -76,7 +76,7 @@ git fetch && git checkout <version>
 docker compose up --build --detach --wait
 ```
 
-The `migrate` service updates the database. Version `0015` adds alerts and cases; existing incidents keep their data, start without an owner, and get no alerts afterwards. To go back, check out the version in the backup's `version.txt` and restore that backup. Do not use downgrade migrations on real data.
+The `migrate` service updates the database. Version `0015` adds alerts and cases; existing incidents keep their data, start without an owner, and get no alerts afterwards. Version `0016` adds two empty columns to incidents; old incidents stay separate, and new events can join one that is still open. To go back, check out the version in the backup's `version.txt` and restore that backup. Do not use downgrade migrations on real data.
 
 ## Look after it
 

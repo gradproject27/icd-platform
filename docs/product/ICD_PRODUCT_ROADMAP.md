@@ -1,6 +1,6 @@
 # Product roadmap
 
-29 December 2026. The order from "trustworthy" to "comparable with AiSOC for one organisation on one server". It replaces the order in [IMPLEMENTATION_ROADMAP.md](IMPLEMENTATION_ROADMAP.md) after approval. **P0 is partly done; nothing in P1 to P8 has started.**
+29 December 2026. The order from "trustworthy" to "comparable with AiSOC for one organisation on one server". It replaces the order in [IMPLEMENTATION_ROADMAP.md](IMPLEMENTATION_ROADMAP.md) after approval. **P0 is partly done. The first part of P1 is built (incidents that continue over uploads); nothing in P2 to P8 has started.**
 
 | # | Milestone | Needs | Who must agree first |
 |---|---|---|---|
@@ -52,10 +52,10 @@ No dates are given, because the speed of the team was not measured. If time is s
 
 | | |
 |---|---|
-| Scope | **First: one attack is one incident, also when it arrives in pieces.** Today an incident belongs to one upload. 300 failed sign-ins in one file give 1 incident; the same lines in five files gave 5 incidents and 5 alerts (measured on 29 December 2026). Then: search over events; one line for the parts of an attack; measure the grouping again |
+| Scope | **First: one attack is one incident, also when it arrives in pieces.** **Built on 29 December 2026** for the live log sources: 300 failed sign-ins in 1, 5 or 50 files, in any order, give one incident (before: five files, five incidents). Not covered: one attack over two kinds of logs. Then: search over events; one line for the parts of an attack; measure the grouping again |
 | Architecture | New module `search` |
 | Files and modules | `app/search/`, `correlation/`, `detection/store.py`, `jobs/ingest.py`, `incidents/store.py` and `models.py`, `pages/HuntPage.tsx` |
-| Database | `incidents.upload_id` stays as the first upload; the links already name the upload of each event; `incident_groups`; indexes on `events` |
+| Database | `incidents.upload_id` stays as the first upload; the links already name the upload of each event; `incidents.continues_incident_id` (done, `0016`); `incident_groups`; indexes on `events` |
 | API | `GET /events/search`, `GET /incident-groups/{id}` |
 | Interface | Hunt page; group in the incident list |
 | Security | Fields from a fixed list, time limit, raw text by right, audit of each search with raw text |

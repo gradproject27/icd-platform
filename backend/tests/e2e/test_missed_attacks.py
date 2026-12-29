@@ -182,7 +182,7 @@ def test_a_failed_job_and_its_rows_go_together(people, db, monkeypatch):
     def crash(*args, **kwargs):
         raise RuntimeError("defect")
 
-    monkeypatch.setattr("app.jobs.ingest.correlate_upload", crash)
+    monkeypatch.setattr("app.jobs.ingest.Growth", crash)
     # Even when the worker stops right after it marked the job as failed.
     monkeypatch.setattr("app.jobs.queue.clear_upload_rows", crash)
     first = claim_next(db, "w", utcnow(), [JobKind.INGEST])

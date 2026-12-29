@@ -12,13 +12,17 @@ C3's correlation (`app.correlation.engine.correlate`) returns `Incident` contrac
 
 | Table | One row per | Columns |
 |---|---|---|
-| `incidents` | Incident | `incident_id` (key), `upload_id` (the upload whose events it links), `status`, `incident_type`, `risk_score`, `risk_level`, `first_event_at`, `last_event_at`, `created_at`, `updated_at`, `correlation_config_version`, `data` (the full Incident JSON, as C3 built it) |
+| `incidents` | Incident | `incident_id` (key), `upload_id` (the upload that started it), `status`, `incident_type`, `risk_score`, `risk_level`, `first_event_at`, `last_event_at`, `created_at`, `updated_at`, `correlation_config_version`, `continues_incident_id`, `continues_reason` (migration `0016`), `data` (the full Incident JSON, as C3 built it) |
 | `incident_events` | Link from an incident to one event | `incident_id`, `event_id` (key together), `upload_id`, `role` (`flagged` or `context`), `link_keys`, `linked_at` |
 
 - `data` is the source of truth. The other columns are copies for querying and sorting.
 - `incident_events` points at the stored event through `(upload_id, event_id)`, so the database refuses a link to an event that is not stored.
 - Deleting an incident deletes its links.
-- When an upload's rows are cleared (an ingest retry, or a job failed with `worker_lost`), its incidents are deleted with its events.
+- When an upload's rows are cleared (an ingest retry, or a job failed with `worker_lost`), its incidents are deleted with its events. An unfinished upload has never added anything to another upload's incident.
+
+## Incidents of live log sources
+
+`correlate_upload` below is for datasets. For a live source `incidents/growth.py` compares the upload with the stored incidents around it (rules: [correlation-and-risk-design.md](correlation-and-risk-design.md) §7.2a). It reads first, and writes in the transaction that marks the job as done: joined events, new incidents, scores, audit records, alert links and analysis jobs, all or nothing. It holds the audit lock, which every decision takes too, and reads the plan again when somebody decided meanwhile. `rescore_upload` refuses an upload with such an incident.
 
 ## For C3: how to store incidents
 

@@ -38,7 +38,7 @@ Lifecycle rules (FR-31):
 - An undefined transition is rejected, the state is unchanged, and the refusal is recorded (T15).
 - Every status change is stored with the previous state, the new state, the time, the actor and the cause.
 - A closed incident stays readable.
-- New related events (FR-09) that arrive while the incident is in `Under Analysis`, `Awaiting Human Decision`, `Response in Progress` or `Escalated` are attached and trigger re-analysis, but do not change the state. An open window is neither ended nor extended (OD-17). Only from `Resolved` do new related events cause a transition (T14).
+- New related events (FR-09) that arrive while the incident is in `Under Analysis`, `Awaiting Human Decision`, `Response in Progress` or `Escalated` are attached and trigger re-analysis, but do not change the state. An open window is neither ended nor extended (OD-17). Only from `Resolved` do new related events cause a transition (T14). **Changed 29 Dec 2026 (proposed, TC-16):** events join only an incident that nobody has decided on; after a decision they start a new incident that names the old one, so T14 is not used. When joined events raise the risk level of an incident that waits without a window, it is judged once more (T19).
 
 Design choices, all **(proposed, needs C1/C3/C4 agreement)**:
 
@@ -73,6 +73,9 @@ Design choices, all **(proposed, needs C1/C3/C4 agreement)**:
 | T16 **(proposed, needs C1/C3/C4 agreement)** | `Awaiting Human Decision` (no open window) or `Escalated` | SOC Analyst marks the incident "no response needed" with a mandatory comment | Role SOC Analyst (FR-39); no open window; comment not empty | `Resolved` | `decision.recorded` (type `no_action`, comment); `status_changed` | Refused, state unchanged, `decision.refused` written |
 | T17 **(added 29 Dec 2026)** | `Awaiting Human Decision` (window open) | The window expires, or expired while the worker was down, and the target is not safe for an automatic action | The asset register at that moment: the target is protected, of tier 1 or 2, unknown, ambiguous, or only matched by a changing address (section 7a) | `Escalated` | `response_window.expired`; `response.safety_escalated` (asset, tier, reasons, policy version); `isolation.released` if there was one; `notification.sent` | As T08. Nothing is executed |
 | T18 **(added 29 Dec 2026)** | `Resolved` or `Closed` | A person finds that the incident is not finished | Role Security Analyst or Security Manager; a reason | `Awaiting Human Decision`, without a timer | `status_changed` (actor, reason) | The state stays; the error is recorded (rule TX) |
+| T19 **(added 29 Dec 2026, proposed)** | `Awaiting Human Decision` (no open window, nothing decided) | Related events joined and the risk level rose, for example from Low to High | The level before and after | `Under Analysis` | `incident.updated` (scores and levels), `status_changed` (actor `system`) | Nothing of the upload is stored; the job runs again (rule TX) |
+
+T19 needs a higher level, so an attacker who never stops cannot keep an incident under analysis: it can happen twice at most. An escalated incident keeps its state, because a person already has it.
 
 Since 29 Dec 2026, T13 also needs a recorded verdict.
 
@@ -106,6 +109,7 @@ stateDiagram-v2
     RES --> UA : T14 new related events
     RES --> AHD : T18 opened again by a person
     CLO --> AHD : T18 opened again by a person
+    AHD --> UA : T19 related events raised the risk level
     CLO --> [*]
 ```
 
@@ -264,7 +268,7 @@ Audit records are append-only for the application: it can insert them but never 
 
 | Event type | Written when | Actor | Key fields | `SIMULATED` label |
 |---|---|---|---|---|
-| `status_changed` | Any lifecycle transition (T01 to T14, T16) | user or `system` | previous state, new state, cause | No |
+| `status_changed` | Any lifecycle transition (T01 to T14, T16 to T19) | user or `system` | previous state, new state, cause | No |
 | `transition_refused` | Undefined transition requested (T15) | user or `system` | requested from and to states, cause | No |
 | `analysis.failed` **(proposed, needs C1/C3/C4 agreement)** | An analysis attempt fails (T05) | `system` | attempt number, reason | No |
 | `response_window.opened` | Freeze starts (T03) | `system` | window ID, `started_at`, `deadline_at`, recommended scenario ID | No |

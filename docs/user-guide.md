@@ -113,6 +113,7 @@ An auditor opens **Audit log** and can check two things: the **chain** (was any 
 
 | You see | Reason |
 |---|---|
+| An upload gave no new incident | Its events may have joined an open one. The incident shows the number of log files, and its audit trail has a line "Incident updated" |
 | An upload gave no incidents | No rule matched. Look at the counts and at the lines set aside |
 | "Already uploaded" | The same file of the same server is there; follow the link |
 | Risk is High for a small server | It is not in the asset register, so ICD assumes the worst |

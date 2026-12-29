@@ -90,6 +90,14 @@ export interface IncidentSummary {
    */
   assignee: string | null;
   /**
+   * Incidents that continue this one.
+   */
+  continued_by: string[];
+  /**
+   * Set when related events could not join an earlier incident.
+   */
+  continues: ContinuedIncident | null;
+  /**
    * What made its events suspicious. dataset_label: the answer key of a test dataset, not a detection.
    */
   detected_by: ("icd_rule" | "source_tool" | "dataset_label")[];
@@ -99,7 +107,24 @@ export interface IncidentSummary {
    * C5's catalogue recommendation once the analysis is recorded; else null.
    */
   recommended_scenario_id: ScenarioId | null;
+  /**
+   * Uploads that its events came from.
+   */
+  upload_count: number;
   verdict: ("true_positive" | "benign_true_positive" | "false_positive") | null;
+}
+/**
+ * The incident that the events of this one belong with, had it still been open.
+ *
+ * This interface was referenced by `IncidentList`'s JSON-Schema
+ * via the `definition` "ContinuedIncident".
+ */
+export interface ContinuedIncident {
+  incident_id: string;
+  /**
+   * decided: a person had already decided about it. size_cap: it was full.
+   */
+  reason: "decided" | "size_cap";
 }
 /**
  * Distinct host, user and IP values of the incident's events, flagged and context.

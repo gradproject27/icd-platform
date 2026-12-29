@@ -29,7 +29,7 @@ hpc_batch; F3, F4). Backfill for incidents stored before this job existed:
 
 import argparse
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -102,6 +102,39 @@ def analysis_jobs_for_upload(
             payload={"incident_id": incident_id, "force": False},
         )
         for i, incident_id in enumerate(ids)
+    ]
+
+
+def analysis_jobs_for(
+    session: Session, incident_ids: Sequence[str], now: datetime, max_attempts: int
+) -> list[JobRow]:
+    """One analysis job per incident, in the order given, for the caller's transaction.
+
+    An incident whose job still waits needs no second one: that job will read the new events. Its
+    row stays locked until the transaction ends, so no worker takes it before they are stored."""
+    waiting: set[str] = set()
+    for start in range(0, len(incident_ids), 1000):
+        waiting.update(
+            job.payload["incident_id"]
+            for job in session.scalars(
+                select(JobRow)
+                .where(
+                    JobRow.kind == JobKind.ANALYSIS.value,
+                    JobRow.state == JobState.QUEUED.value,
+                    JobRow.payload["incident_id"].astext.in_(incident_ids[start : start + 1000]),
+                )
+                .with_for_update(skip_locked=True)
+            )
+        )
+    todo = [i for i in incident_ids if i not in waiting]
+    return [
+        new_job(
+            JobKind.ANALYSIS,
+            now=now + timedelta(microseconds=n),
+            max_attempts=max_attempts,
+            payload={"incident_id": incident_id, "force": False},
+        )
+        for n, incident_id in enumerate(todo)
     ]
 
 

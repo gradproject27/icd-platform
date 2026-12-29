@@ -94,7 +94,7 @@ erDiagram
 | Assets | `assets`, `asset_identifiers`, `asset_revisions` | |
 | Trust | `audit_records`, `audit_chain`, `users`, `user_sessions`, `login_failures` | Records can only be added, by trigger and by right |
 
-`risk_assessments`, `masking_maps`, `incident_lifecycle`, `incident_cases`, `case_notes` and `audit_records` name their incident without a foreign key, so that the history of a decision never blocks or follows a change of the incident. The diagram shows the meaning of these links. The definitions are in `backend/migrations/versions/`, the newest is `0015`.
+`risk_assessments`, `masking_maps`, `incident_lifecycle`, `incident_cases`, `case_notes` and `audit_records` name their incident without a foreign key, so that the history of a decision never blocks or follows a change of the incident. The diagram shows the meaning of these links. The definitions are in `backend/migrations/versions/`, the newest is `0016`.
 
 ## Three measures, never merged
 

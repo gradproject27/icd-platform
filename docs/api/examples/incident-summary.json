@@ -184,5 +184,8 @@
   ],
   "alert_count": 0,
   "assignee": null,
-  "verdict": null
+  "verdict": null,
+  "upload_count": 1,
+  "continues": null,
+  "continued_by": []
 }

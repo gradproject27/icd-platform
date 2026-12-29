@@ -10,6 +10,7 @@ import { CountdownView } from "../components/Countdown";
 import { PageState } from "../components/PageState";
 import { formatLocalDateTime, formatRemaining } from "../countdown/clock";
 import { useResponseWindow, type ResponseWindowView } from "../hooks/useResponseWindow";
+import { Continuation } from "../incidents/Continuation";
 import { IncidentHeader } from "../incidents/IncidentHeader";
 import { ResponseDryRun } from "../incidents/ResponseDryRun";
 import { ScenarioImpactLine } from "../incidents/ScenarioMeta";
@@ -206,6 +207,7 @@ function DecisionPanel({ incidentId }: { incidentId: string }) {
         </p>
       )}
       <IncidentHeader summary={summary} />
+      <Continuation summary={summary} />
 
       <CountdownView view={view} />
 

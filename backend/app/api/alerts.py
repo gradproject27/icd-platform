@@ -127,10 +127,21 @@ def to_alert(row: AlertRow, dataset_id: str, status: str | None) -> Alert:
     )
 
 
+def alert_counts_for_incident():
+    """The condition of alerts_of_incident, for a query that joins alerts and event links."""
+    from app.incidents.models import IncidentEventRow
+
+    return or_(
+        AlertRow.upload_id == IncidentEventRow.upload_id,
+        AlertRow.incident_id == IncidentEventRow.incident_id,
+    )
+
+
 def alerts_of_incident(session: Session, incident_id: str) -> list[Alert]:
-    """Every alert of the incident's own upload with an event in it, also one that is linked to
-    another part of a split group. An alert of a later upload can look back at these events; it
-    belongs to that upload's incident, which the related incidents show."""
+    """Every alert that is linked to the incident, and those of the uploads behind its events with a
+    match in it, also when they are linked to another part of a split group. An alert of a later
+    upload that only looks back at these events belongs to that upload's incident, which the
+    related incidents show."""
     from app.incidents.models import IncidentEventRow
 
     ids = (
@@ -143,7 +154,7 @@ def alerts_of_incident(session: Session, incident_id: str) -> list[Alert]:
         .join(AlertRow, AlertRow.alert_id == AlertEventRow.alert_id)
         .where(
             IncidentEventRow.incident_id == incident_id,
-            AlertRow.upload_id == IncidentEventRow.upload_id,
+            alert_counts_for_incident(),
             AlertEventRow.role == "match",
         )
     )

@@ -15,7 +15,7 @@ from datetime import datetime, timedelta
 from enum import StrEnum
 from typing import Any
 
-from sqlalchemy import Engine, or_, select, update
+from sqlalchemy import Engine, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -70,6 +70,8 @@ from app.response.safety import SafetyVerdict, assess
 from app.response.targets import Targets, find_targets, flagged_events
 
 SYSTEM = "system"
+# T19 per incident: Low to Medium to High. A score that goes up and down must not repeat it.
+MAX_LOOKS_AGAIN = 2
 Details = dict[str, str | int | float | bool | None]
 
 
@@ -442,6 +444,39 @@ class ResponseEngine:
     def start_analysis(self, incident_id: str) -> IncidentStatus:
         """T02: the analysis job started."""
         return self._simple(incident_id, Trigger.ANALYSIS_STARTED, "analysis started")
+
+    @staticmethod
+    def _times(session: Session, incident_id: str, transition_id: str) -> int:
+        return session.scalar(
+            select(func.count())
+            .select_from(StatusHistoryRow)
+            .where(
+                StatusHistoryRow.incident_id == incident_id,
+                StatusHistoryRow.transition_id == transition_id,
+            )
+        )
+
+    def look_again(self, session: Session, incident_id: str) -> bool:
+        """T19: the risk level of an undecided incident rose, so it is analysed and judged once
+        more. Only from Awaiting Human Decision without a running window: a person who has a
+        countdown, or an escalated incident, keeps it. The caller holds the audit lock and queues
+        the analysis in the same transaction. Returns whether the incident moved."""
+        row = self._lifecycle(session, incident_id)
+        if (
+            row is None
+            or row.status != IncidentStatus.AWAITING_HUMAN_DECISION.value
+            or self._open_window(session, incident_id) is not None
+            or self._times(session, incident_id, "T19") >= MAX_LOOKS_AGAIN
+        ):
+            return False
+        self._move(
+            session,
+            row,
+            Trigger.NEW_RELATED_EVENTS,
+            self.clock.now(),
+            "related events raised the risk level",
+        )
+        return True
 
     def record_analysis(
         self,

@@ -4,6 +4,7 @@ import type { IncidentStatus } from "../api/contracts";
 import type { IncidentSummary } from "../api/proposed";
 import { INCIDENT_DETAILS_TAB_LABEL, INCIDENT_SUBPAGE_LABELS, SIMULATED_LABEL } from "../labels";
 import { STUB_BANNER } from "./format";
+import { Continuation } from "./Continuation";
 import { IncidentHeader } from "./IncidentHeader";
 
 // The investigation workspace (SOC UI phase 5): the incident detail page and its sub-pages share
@@ -90,6 +91,7 @@ export function WorkspaceContext({ summary, stub }: { summary: IncidentSummary; 
         </p>
       )}
       <IncidentHeader summary={summary} chips />
+      <Continuation summary={summary} />
     </>
   );
 }

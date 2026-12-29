@@ -51,7 +51,7 @@ The Windows rules also read the OTRF research files, which are Windows events.
 
 - Rules read the whole address and the whole command, up to 64 KiB. Filler in front of an attack does not hide it. A longer line is set aside as `line_too_long` and is not judged.
 - The web patterns are tested with 42 attacks and 23 harmless addresses that we wrote ourselves (`backend/tests/detection/test_rules.py`). That is not an error rate. `|id` at the end of an address still fires, because it is also a common attack.
-- When the failures are uploaded after the sign-in that they make suspicious, the alert is raised and belongs to the incident of the failures. The sign-in itself stays outside that incident, because an incident covers one upload.
+- When the failures are uploaded after the sign-in that they make suspicious, the alert is raised and belongs to the incident of the failures. The sign-in joins that incident as context, not as a suspicious event: ICD never changes a stored event.
 - 17 rules find 17 patterns. ICD does not replace a SIEM or an EDR, and an empty alert list does not mean that nothing happened.
 - Web rules see the address and the status of a request. An access log does not hold the body, so an attack in a form is not seen.
 - Thresholds are fixed. A slow attack below 5 failures in 10 minutes is missed.

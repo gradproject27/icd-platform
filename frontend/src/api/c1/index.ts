@@ -124,6 +124,7 @@ export type {
   KeyFactPattern,
 } from "./incident-key-facts";
 export type {
+  ContinuedIncident,
   Incident,
   IncidentEntities,
   IncidentEventLink,

@@ -6,6 +6,7 @@ one after its last, are read too. They can complete an alert (five failures yest
 the sign-in today), but they are never changed.
 """
 
+from collections.abc import Sequence
 from datetime import datetime, timedelta
 
 from sqlalchemy import Engine, case, func, insert, select, update
@@ -155,9 +156,13 @@ def detect_upload(
     return len(findings)
 
 
-def link_alerts(engine: Engine, upload_id: str) -> None:
+def link_alerts(
+    session: Session, upload_id: str, incident_ids: Sequence[str] | None = None
+) -> None:
     """Give every alert of a correlated upload the incident that holds most of its events. The
-    events that matched decide; those before them only when no match is in an incident here."""
+    events that matched decide; those before them only when no match is in an incident here.
+    `incident_ids`: the incidents that this upload started or added to; without it, those that
+    hold events of the upload."""
     matched = func.sum(case((AlertEventRow.role == "match", 1), else_=0))
     votes = (
         select(
@@ -175,17 +180,21 @@ def link_alerts(engine: Engine, upload_id: str) -> None:
             (IncidentEventRow.upload_id == AlertEventRow.upload_id)
             & (IncidentEventRow.event_id == AlertEventRow.event_id),
         )
-        .where(IncidentEventRow.upload_id == upload_id)
+        .where(
+            IncidentEventRow.upload_id == upload_id
+            if incident_ids is None
+            else IncidentEventRow.incident_id.in_(incident_ids)
+        )
         .group_by(AlertEventRow.alert_id, IncidentEventRow.incident_id)
         .subquery()
     )
-    with engine.begin() as connection:
-        connection.execute(
-            update(AlertRow)
-            .where(
-                AlertRow.upload_id == upload_id,
-                AlertRow.alert_id == votes.c.alert_id,
-                votes.c.place == 1,
-            )
-            .values(incident_id=votes.c.incident_id)
+    session.execute(
+        update(AlertRow)
+        .where(
+            AlertRow.upload_id == upload_id,
+            AlertRow.alert_id == votes.c.alert_id,
+            votes.c.place == 1,
         )
+        .values(incident_id=votes.c.incident_id)
+        .execution_options(synchronize_session=False)
+    )

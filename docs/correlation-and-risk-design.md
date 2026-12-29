@@ -251,7 +251,27 @@ A new flagged event that is directly related (section 4) to an event of an incid
 
 **One new event matches two open incidents (proposed, needs team agreement).** In the MVP the existing incidents are **not merged**. The event, and the rest of its new group, join the incident created first (earliest `created_at`, then smallest `incident_id`). The `incident.updated` audit record notes the ID of the other incident. Merging incidents that have already been analysed would invalidate their reports, response windows and audit history.
 
+### 7.2a What is built (P1, 29 December 2026)
+
+**Proposed, needs the review of C3 and C5 (TC-16).** It works for the four live log sources. A labelled dataset keeps its incidents per upload, so an evaluation never depends on what else is stored. Code: `extend` in `correlation/engine.py` (rules), `incidents/growth.py` (storage).
+
+The new events and the stored incidents of the same source around them in time are grouped together with sections 5 and 6. Then, in each group:
+
+| Case | Result |
+|---|---|
+| An incident is open: nobody decided, acted or gave a verdict | New flagged events join it, with their context. New score, an `incident.updated` audit record with the numbers before and after, and a new analysis |
+| Several open incidents | Each event joins the one whose nearest event shares a key value with it. Incidents are not merged. **Differs from 7.2**, which takes the one created first: that one is often full |
+| The events do not fit under the size cap | They start a new incident that names the full one (`size_cap`) |
+| Every incident of the group is decided | A new incident that names the nearest one (`decided`). The decided one does not change. **Differs from T14**, which would analyse a resolved incident again |
+| Only unflagged events arrive | Nothing changes |
+
+Everything is written in the transaction that ends the job, after a check that nobody decided meanwhile. A failed job has changed nothing.
+
+**Limits.** Events join only incidents of the same log source: an attack in a web log and in a sign-in log is two incidents, which "Related incidents" shows. When two parts of an attack arrive more than the window apart and the part between them comes last, two incidents stay two. The order of the files can therefore still change the result in that case.
+
 ### 7.3 Processing order across uploads
+
+*The first design. 7.2a is what runs.*
 
 The dataset is uploaded in batches. Each correlation run:
 

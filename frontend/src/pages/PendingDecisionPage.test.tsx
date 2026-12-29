@@ -18,10 +18,7 @@ const NOW = Date.parse("2026-11-02T09:15:00.000Z");
 const iso = (ms: number) => new Date(ms).toISOString();
 
 const summaries = new Map(
-  stubData.items.map(({ incident, entities, recommended_scenario_id }) => [
-    incident.incident_id,
-    { incident, entities, recommended_scenario_id } as IncidentSummary,
-  ]),
+  stubData.items.map((item) => [item.incident.incident_id, item as unknown as IncidentSummary]),
 );
 
 const openWindow = (incidentId: string) => ({
