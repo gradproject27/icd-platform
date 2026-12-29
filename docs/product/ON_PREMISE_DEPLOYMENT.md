@@ -66,7 +66,7 @@ tools/ops/backup.sh /srv/icd-backups
 ICD_CONFIRM_RESTORE=yes tools/ops/restore.sh /srv/icd-backups/icd-<time>
 ```
 
-A backup holds the database, the uploaded files, a signed audit checkpoint, the version and checksums. Run it every night with cron, copy it to another machine, and **practise the restore**. The restore replaces the current data and ends with a check of the audit trail. In our test with a small database it took 20 seconds.
+A backup holds the database, the uploaded files, a signed audit checkpoint, the version and checksums. Run it every night with cron, copy it to another machine, and **practise the restore**. ICD may go on working meanwhile: the checkpoint is taken before the database, so it never names a record that the backup does not hold. The restore replaces the current data and ends with a check of the audit trail. In our test with a small database it took 20 seconds.
 
 ## Upgrade
 
