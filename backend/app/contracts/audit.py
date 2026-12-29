@@ -69,6 +69,9 @@ class AuditEventType(StrEnum):
     CONNECTOR_CHANGED = "connector.changed"
     ACCESS_REVIEWED = "access.reviewed"
     COPILOT_ASKED = "copilot.asked"
+    # contracts 1.8, additive (the business profile)
+    ASSET_RATING_CONFIRMED = "asset.rating_confirmed"
+    COMPANY_CHANGED = "company.changed"
 
 
 SIMULATED_EVENT_TYPES = frozenset(

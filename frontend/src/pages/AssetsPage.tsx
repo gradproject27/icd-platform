@@ -17,6 +17,8 @@ import { PAGE_LABELS } from "../labels";
 import { PageState } from "../components/PageState";
 import { Pager } from "../components/Pager";
 import { formatLocalDateTime } from "../countdown/clock";
+import { BusinessProfileSection, ConfirmRating, ProfileFields } from "./BusinessProfile";
+import { impactText, profileFrom } from "./impact";
 
 // The asset register: what each host is for, who owns it, how critical it is and whether it may
 // ever be isolated automatically. Everyone signed in reads it; the Risk Owner and the Platform
@@ -65,14 +67,16 @@ const minutes = (data: FormData, name: string) => {
 };
 
 export function AssetsPage() {
-  const mayWrite = can(useCurrentUser(), "assets.write");
+  const user = useCurrentUser();
+  const mayWrite = can(user, "assets.write");
+  const mayConfirm = can(user, "assets.confirm");
   const [params, setParams] = useSearchParams();
   const q = params.get("q") ?? "";
   const tier = params.get("tier") ?? "";
   const offset = Math.max(0, Number(params.get("offset")) || 0);
   const [load, setLoad] = useState<Load>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
-  const [open, setOpen] = useState<{ asset: Asset | null; view: "form" | "history" } | null>(null);
+  const [open, setOpen] = useState<{ asset: Asset | null; view: "form" | "history" | "confirm" } | null>(null);
   const [saved, setSaved] = useState<string | null>(null);
 
   useEffect(() => {
@@ -103,14 +107,16 @@ export function AssetsPage() {
   return (
     <section>
       <PageHeader title={PAGE_LABELS.assets}>
-        What ICD protects. The criticality tier sets the business impact in the risk score, and a protected asset is never
-        isolated automatically.
+        What ICD protects, and how much it matters to the business. The criticality tier sets the business impact in the risk
+        score, and a protected asset is never isolated automatically.
       </PageHeader>
       {saved && (
         <p className="note" role="status">
           {saved}
         </p>
       )}
+
+      <BusinessProfileSection attempt={attempt} mayWrite={mayWrite} onSaved={finish} />
 
       <div className="filters">
         <form
@@ -147,6 +153,9 @@ export function AssetsPage() {
       {open?.view === "form" && (
         <AssetForm key={open.asset?.asset_id ?? ""} asset={open.asset} onSaved={finish} onCancel={() => setOpen(null)} />
       )}
+      {open?.view === "confirm" && open.asset && (
+        <ConfirmRating key={open.asset.asset_id} asset={open.asset} onSaved={finish} onCancel={() => setOpen(null)} />
+      )}
       {open?.view === "history" && open.asset && (
         <History key={open.asset.asset_id} assetId={open.asset.asset_id} onClose={() => setOpen(null)} />
       )}
@@ -172,6 +181,8 @@ export function AssetsPage() {
             [
               { key: "id", header: "Asset", rowHeader: true, renderCell: (a) => <span className="mono">{a.asset_id}</span> },
               { key: "tier", header: "Tier", renderCell: (a) => a.criticality_tier },
+              { key: "impact", header: "Business impact", renderCell: (a) => impactText(a) },
+              { key: "service", header: "Service", renderCell: (a) => a.profile?.service ?? "-" },
               { key: "protected", header: "Protected", renderCell: (a) => (a.protected ? "Yes" : "No") },
               { key: "function", header: "Business function", renderCell: (a) => a.business_function },
               { key: "owner", header: "Owner", renderCell: (a) => a.owner },
@@ -196,6 +207,15 @@ export function AssetsPage() {
                     {mayWrite && (
                       <button type="button" aria-label={`Edit ${asset.asset_id}`} onClick={() => setOpen({ asset, view: "form" })}>
                         Edit
+                      </button>
+                    )}
+                    {mayConfirm && (asset.rating_status === "unconfirmed" || asset.rating_status === "changed") && (
+                      <button
+                        type="button"
+                        aria-label={`Confirm the impact of ${asset.asset_id}`}
+                        onClick={() => setOpen({ asset, view: "confirm" })}
+                      >
+                        Confirm
                       </button>
                     )}
                     <button
@@ -229,6 +249,7 @@ export function AssetsPage() {
 function AssetForm({ asset, onSaved, onCancel }: { asset: Asset | null; onSaved: (text: string) => void; onCancel: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [hasProfile, setHasProfile] = useState(asset === null || Boolean(asset.profile));
 
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -248,6 +269,7 @@ function AssetForm({ asset, onSaved, onCancel }: { asset: Asset | null; onSaved:
       protected: data.get("protected") !== null,
       recovery_time_minutes: minutes(data, "recovery_time_minutes"),
       recovery_point_minutes: minutes(data, "recovery_point_minutes"),
+      profile: hasProfile ? profileFrom(data) : null,
       identifiers: [first, ...others],
     };
     setBusy(true);
@@ -300,12 +322,12 @@ function AssetForm({ asset, onSaved, onCancel }: { asset: Asset | null; onSaved:
         </select>
       </label>
       <label className="field">
-        Recovery time (minutes)
-        <input name="recovery_time_minutes" type="number" min={0} defaultValue={asset?.recovery_time_minutes ?? ""} />
+        Recovery time, RTO (minutes)
+        <input name="recovery_time_minutes" type="number" min={0} required={hasProfile} defaultValue={asset?.recovery_time_minutes ?? ""} />
       </label>
       <label className="field">
-        Recovery point (minutes)
-        <input name="recovery_point_minutes" type="number" min={0} defaultValue={asset?.recovery_point_minutes ?? ""} />
+        Recovery point, RPO (minutes)
+        <input name="recovery_point_minutes" type="number" min={0} required={hasProfile} defaultValue={asset?.recovery_point_minutes ?? ""} />
       </label>
       <label className="field">
         Host names
@@ -323,6 +345,11 @@ function AssetForm({ asset, onSaved, onCancel }: { asset: Asset | null; onSaved:
         <input name="protected" type="checkbox" defaultChecked={asset?.protected} /> Protected: never isolated, blocked or
         disabled automatically
       </label>
+      <label className="field field--check">
+        <input type="checkbox" checked={hasProfile} onChange={(event) => setHasProfile(event.target.checked)} /> Has a business
+        profile: the facts that decide its impact and tier
+      </label>
+      {hasProfile && <ProfileFields profile={asset?.profile ?? null} />}
       {error && (
         <p className="form-error" role="alert">
           {error}
@@ -375,6 +402,8 @@ function History({ assetId, onClose }: { assetId: string; onClose: () => void })
 
 const CSV_COLUMNS =
   "asset_id, owner, business_function, criticality_tier, environment, protected, recovery_time_minutes, recovery_point_minutes, hostnames, fixed_ips, dynamic_ips";
+const PROFILE_COLUMNS =
+  "service, data_class, integrity, catch_up_minutes, max_downtime_minutes, copy_interval_minutes, depends_on, standards";
 
 /** The file is always checked first; only a file with no problem can be imported. */
 function Import({ onImported }: { onImported: (text: string) => void }) {
@@ -405,7 +434,7 @@ function Import({ onImported }: { onImported: (text: string) => void }) {
     <section className="box" aria-labelledby="asset-import">
       <h2 id="asset-import">Import a CSV file</h2>
       <p className="muted">
-        Columns: {CSV_COLUMNS}. Separate several names with a semicolon. An asset that is already registered is updated;
+        Columns: {CSV_COLUMNS}. For a business profile also: {PROFILE_COLUMNS}. Separate several values with a semicolon. An asset that is already registered is updated;
         nothing is ever deleted.
       </p>
       <input

@@ -11,15 +11,24 @@ from sqlalchemy import Engine, delete, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.assets.matching import AssetIndex
-from app.assets.models import AssetIdentifierRow, AssetRevisionRow, AssetRow
+from app.assets.models import AssetIdentifierRow, AssetRevisionRow, AssetRow, CompanyRow
+from app.assets.profile import LEVELS, BusinessProfile, broken_dependencies, rate, stopped_by
 from app.assets.schemas import (
     Asset,
     AssetCreate,
     AssetIdentifier,
     AssetInput,
+    AssetProfiles,
     AssetRevision,
+    BusinessOverview,
+    Company,
+    CompanyInput,
+    Confirmation,
     ImportProblem,
     ImportResult,
+    ProfileEntry,
+    ServiceAsset,
+    ServiceSummary,
     normalize_hostname,
 )
 from app.audit.log import append_audit, lock_audit
@@ -36,7 +45,17 @@ FIELDS = (
     "recovery_time_minutes",
     "recovery_point_minutes",
 )
-CSV_COLUMNS = ("asset_id", *FIELDS, "hostnames", "fixed_ips", "dynamic_ips")
+PROFILE_COLUMNS = (
+    "service",
+    "data_class",
+    "integrity",
+    "catch_up_minutes",
+    "max_downtime_minutes",
+    "copy_interval_minutes",
+    "depends_on",
+    "standards",
+)
+CSV_COLUMNS = ("asset_id", *FIELDS, *PROFILE_COLUMNS, "hostnames", "fixed_ips", "dynamic_ips")
 OPTIONAL_COLUMNS = {
     "protected",
     "recovery_time_minutes",
@@ -44,6 +63,7 @@ OPTIONAL_COLUMNS = {
     "hostnames",
     "fixed_ips",
     "dynamic_ips",
+    *PROFILE_COLUMNS,
 }
 
 
@@ -57,6 +77,14 @@ class AssetExists(ValueError):
 
 class StaleVersion(ValueError):
     """Someone else changed the asset since it was read."""
+
+
+class BrokenDependency(ValueError):
+    """An asset would depend on one that is missing or may stay down longer than itself."""
+
+
+class NothingToConfirm(ValueError):
+    pass
 
 
 class IdentifierTaken(ValueError):
@@ -105,12 +133,27 @@ def _identifiers(session: Session, ids: Sequence[str]) -> dict[str, list[AssetId
     return found
 
 
+def _rating(row: AssetRow) -> dict:
+    """The rating of the stored profile, and whether it is the one the Risk Owner confirmed."""
+    rating = rate(BusinessProfile.model_validate(row.profile)) if row.profile else None
+    confirmation = Confirmation.model_validate(row.confirmation) if row.confirmation else None
+    if rating is None:
+        status = "none"
+    elif confirmation is None:
+        status = "unconfirmed"
+    else:
+        status = "confirmed" if confirmation.rating == rating else "changed"
+    return {"rating": rating, "rating_status": status, "confirmation": confirmation}
+
+
 def _assets(session: Session, rows: Sequence[AssetRow]) -> list[Asset]:
     identifiers = _identifiers(session, [r.asset_id for r in rows])
     return [
         Asset(
             asset_id=r.asset_id,
             **{name: getattr(r, name) for name in FIELDS},
+            profile=r.profile,
+            **_rating(r),
             identifiers=identifiers[r.asset_id],
             version=r.version,
             created_at=r.created_at,
@@ -144,6 +187,7 @@ def list_assets(
                 AssetRow.asset_id.ilike(like),
                 AssetRow.owner.ilike(like),
                 AssetRow.business_function.ilike(like),
+                AssetRow.profile["service"].astext.ilike(like),
                 AssetRow.asset_id.in_(named),
             )
         )
@@ -215,9 +259,38 @@ def _settle(session: Session, asset_id: str, wanted: AssetIdentifier) -> AssetId
 
 
 def _content(asset: AssetInput) -> dict:
-    data = asset.model_dump(mode="json", include={*FIELDS, "identifiers"})
+    data = asset.model_dump(mode="json", include={*FIELDS, "profile", "identifiers"})
     data["identifiers"].sort(key=lambda i: (i["kind"], i["value"], i["valid_from"] or ""))
     return data
+
+
+def _keep_revision(session: Session, row: AssetRow, source: str) -> Asset:
+    [asset] = _assets(session, [row])
+    session.add(
+        AssetRevisionRow(
+            asset_id=row.asset_id,
+            version=row.version,
+            source=source,
+            changed_by=row.updated_by,
+            changed_at=row.updated_at,
+            data=asset.model_dump(mode="json"),
+        )
+    )
+    return asset
+
+
+def _profiles(session: Session) -> dict[str, BusinessProfile | None]:
+    return {
+        asset_id: BusinessProfile.model_validate(profile) if profile else None
+        for asset_id, profile in session.execute(
+            select(AssetRow.asset_id, AssetRow.profile).order_by(AssetRow.asset_id)
+        )
+    }
+
+
+def _check_dependencies(session: Session, asset_id: str) -> None:
+    if broken := broken_dependencies(_profiles(session), [asset_id]):
+        raise BrokenDependency("; ".join(text for _, _, text in broken))
 
 
 def _write(
@@ -239,6 +312,7 @@ def _write(
         session.add(row)
     for name in FIELDS:
         setattr(row, name, getattr(wanted, name))
+    row.profile = wanted.profile.model_dump(mode="json") if wanted.profile else None
     row.version += 1
     row.updated_at, row.updated_by = now, actor
     session.flush()
@@ -255,17 +329,7 @@ def _write(
         for i in identifiers
     )
     session.flush()
-    [asset] = _assets(session, [row])
-    session.add(
-        AssetRevisionRow(
-            asset_id=asset_id,
-            version=row.version,
-            source=source,
-            changed_by=actor,
-            changed_at=now,
-            data=asset.model_dump(mode="json"),
-        )
-    )
+    asset = _keep_revision(session, row, source)
     append_audit(
         session,
         now,
@@ -288,9 +352,11 @@ def create_asset(engine: Engine, wanted: AssetCreate, now: datetime, actor: str,
         lock_audit(session)
         if session.get(AssetRow, wanted.asset_id) is not None:
             raise AssetExists(f"asset {wanted.asset_id} already exists")
-        return _write(
+        asset = _write(
             session, wanted.asset_id, wanted, now=now, actor=actor, role=role, source="manual"
         )
+        _check_dependencies(session, wanted.asset_id)
+        return asset
 
 
 def update_asset(
@@ -309,7 +375,159 @@ def update_asset(
             raise AssetNotFound(asset_id)
         if row.version != version:
             raise StaleVersion(f"asset {asset_id} is at version {row.version}, not {version}")
-        return _write(session, asset_id, wanted, now=now, actor=actor, role=role, source="manual")
+        if "profile" not in wanted.model_fields_set:
+            wanted = _keep_profile(wanted, _assets(session, [row])[0])
+        asset = _write(session, asset_id, wanted, now=now, actor=actor, role=role, source="manual")
+        _check_dependencies(session, asset_id)
+        return asset
+
+
+def confirm_rating(
+    engine: Engine,
+    asset_id: str,
+    version: int,
+    note: str,
+    now: datetime,
+    actor: str,
+    role: UserRole,
+) -> Asset:
+    """The Risk Owner agrees with the rating of this version. It is a new version of the asset, so
+    the history shows it; an earlier confirmation stays in the versions before."""
+    with Session(engine) as session, session.begin():
+        lock_audit(session)
+        row = session.get(AssetRow, asset_id)
+        if row is None:
+            raise AssetNotFound(asset_id)
+        if row.version != version:
+            raise StaleVersion(f"asset {asset_id} is at version {row.version}, not {version}")
+        current = _rating(row)
+        if current["rating_status"] in ("none", "confirmed"):
+            why = "has no business profile" if row.profile is None else "is already confirmed"
+            raise NothingToConfirm(f"asset {asset_id} {why}")
+        rating = current["rating"]
+        row.confirmation = Confirmation(
+            confirmed_by=actor, confirmed_at=now, note=note, rating=rating
+        ).model_dump(mode="json")
+        row.version += 1
+        row.updated_at, row.updated_by = now, actor
+        session.flush()
+        asset = _keep_revision(session, row, "confirmation")
+        append_audit(
+            session,
+            now,
+            AuditEventType.ASSET_RATING_CONFIRMED,
+            {
+                "asset_id": asset_id,
+                "version": row.version,
+                "impact": rating.impact.value,
+                "criticality_tier": rating.tier,
+                "note": note,
+            },
+            actor=actor,
+            role=role,
+        )
+        return asset
+
+
+# ---- the company and its services ------------------------------------------------------------
+
+
+def _company(row: CompanyRow | None) -> Company | None:
+    if row is None:
+        return None
+    return Company(**{name: getattr(row, name) for name in Company.model_fields})
+
+
+def save_company(
+    engine: Engine, wanted: CompanyInput, now: datetime, actor: str, role: UserRole
+) -> Company:
+    with Session(engine) as session, session.begin():
+        lock_audit(session)
+        row = session.get(CompanyRow, 1)
+        if row is None:
+            row = CompanyRow(company_id=1)
+            session.add(row)
+        for name, value in wanted.model_dump().items():
+            setattr(row, name, value)
+        row.updated_at, row.updated_by = now, actor
+        append_audit(
+            session,
+            now,
+            AuditEventType.COMPANY_CHANGED,
+            wanted.model_dump(),
+            actor=actor,
+            role=role,
+        )
+        return _company(row)
+
+
+def _all_assets(session: Session) -> list[Asset]:
+    return _assets(session, session.scalars(select(AssetRow).order_by(AssetRow.asset_id)).all())
+
+
+def overview(engine: Engine) -> BusinessOverview:
+    with Session(engine) as session:
+        company = _company(session.get(CompanyRow, 1))
+        assets = _all_assets(session)
+    stops = stopped_by({a.asset_id: a.profile for a in assets})
+    services: dict[str, list[ServiceAsset]] = {}
+    for a in assets:
+        if a.profile and a.rating:
+            services.setdefault(a.profile.service, []).append(
+                ServiceAsset(
+                    asset_id=a.asset_id,
+                    business_function=a.business_function,
+                    criticality_tier=a.criticality_tier,
+                    impact=a.rating.impact,
+                    rating_status=a.rating_status,
+                    stops=stops[a.asset_id],
+                )
+            )
+    return BusinessOverview(
+        company=company,
+        services=[
+            ServiceSummary(
+                service=name,
+                impact=max((m.impact for m in members), key=LEVELS.index),
+                assets=members,
+            )
+            for name, members in sorted(services.items())
+        ],
+        without_profile=[a.asset_id for a in assets if a.profile is None],
+        waiting_for_confirmation=[
+            a.asset_id for a in assets if a.rating_status in ("unconfirmed", "changed")
+        ],
+        single_points_of_failure=[i for i, stopped in stops.items() if len(stopped) >= 2],
+    )
+
+
+def published_profiles(engine: Engine) -> AssetProfiles:
+    """Every asset as other tools need it. The first current name and address are given."""
+    with Session(engine) as session:
+        assets = _all_assets(session)
+
+    def first(asset: Asset, kind: str) -> str | None:
+        return next(
+            (i.value for i in asset.identifiers if i.kind == kind and i.valid_to is None), None
+        )
+
+    return AssetProfiles(
+        items=[
+            ProfileEntry(
+                asset_id=a.asset_id,
+                hostname=first(a, "hostname"),
+                ip_or_url=first(a, "ip"),
+                service=a.profile.service if a.profile else None,
+                criticality_tier=a.criticality_tier,
+                impact=a.rating.impact if a.rating else None,
+                rating_status=a.rating_status,
+                mtd_minutes=a.profile.max_downtime_minutes if a.profile else None,
+                rpo_minutes=a.recovery_point_minutes,
+                applicable_standards=a.profile.standards if a.profile else [],
+            )
+            for a in assets
+        ]
+    )
 
 
 # ---- CSV import ------------------------------------------------------------------------------
@@ -320,6 +538,16 @@ def _split(cell: str) -> list[str]:
 
 
 _YES, _NO = {"true", "yes", "1"}, {"false", "no", "0", ""}
+
+
+def _parse_profile(cells: dict[str, str]) -> dict | None:
+    """The profile columns of a row: all empty is no profile, some empty is a mistake."""
+    if not any(cells[name] for name in PROFILE_COLUMNS):
+        return None
+    lists = ("depends_on", "standards")
+    if absent := [n for n in PROFILE_COLUMNS if n not in lists and not cells[n]]:
+        raise ValueError(f"the business profile is not complete: {', '.join(absent)}")
+    return {n: _split(cells[n]) if n in lists else cells[n] for n in PROFILE_COLUMNS}
 
 
 def _parse_row(row: dict[str, str | None]) -> AssetCreate:
@@ -336,6 +564,7 @@ def _parse_row(row: dict[str, str | None]) -> AssetCreate:
         protected=flag in _YES,
         recovery_time_minutes=cells["recovery_time_minutes"] or None,
         recovery_point_minutes=cells["recovery_point_minutes"] or None,
+        profile=_parse_profile(cells),
         identifiers=[
             *(AssetIdentifier(kind="hostname", value=v) for v in _split(cells["hostnames"])),
             *(AssetIdentifier(kind="ip", value=v, fixed=True) for v in _split(cells["fixed_ips"])),
@@ -344,11 +573,12 @@ def _parse_row(row: dict[str, str | None]) -> AssetCreate:
     )
 
 
-def _describe(exc: ValueError) -> str:
+def describe(exc: ValueError) -> str:
     if isinstance(exc, ValidationError):
         first = exc.errors()[0]
         where = ".".join(str(p) for p in first["loc"])
-        return f"{where}: {first['msg']}" if where else first["msg"]
+        message = first["msg"].removeprefix("Value error, ")
+        return f"{where}: {message}" if where else message
     return str(exc)
 
 
@@ -384,7 +614,7 @@ def parse_csv(content: bytes) -> tuple[list[tuple[int, AssetCreate]], list[Impor
                 seen[asset.asset_id] = line
                 good.append((line, asset))
             except ValueError as exc:
-                problems.append(ImportProblem(line=line, message=_describe(exc)))
+                problems.append(ImportProblem(line=line, message=describe(exc)))
     except UnicodeDecodeError:
         return [], [ImportProblem(line=1, message="the file is not UTF-8 text")]
     except csv.Error as exc:
@@ -411,6 +641,17 @@ def _keep_validity(asset: AssetCreate, current: Asset, now: datetime) -> AssetCr
             kept.append(i)
     new = [i for i in asset.identifiers if (i.kind, i.value, i.fixed) not in open_now]
     return asset.model_copy(update={"identifiers": [*kept, *new]})
+
+
+def _keep_profile[T: AssetInput](asset: T, current: Asset) -> T:
+    """Input that does not speak of a profile never takes one away, but it must still fit it."""
+    if asset.profile is not None or current.profile is None:
+        return asset
+    data = asset.model_dump() | {"profile": current.profile.model_dump()}
+    for name in ("recovery_time_minutes", "recovery_point_minutes"):
+        if data[name] is None:
+            data[name] = getattr(current, name)
+    return type(asset).model_validate(data)
 
 
 def _current(session: Session, ids: list[str]) -> dict[str, Asset]:
@@ -453,12 +694,17 @@ def import_csv(
             with Session(engine) as session, session.begin():
                 lock_audit(session)
                 current = _current(session, [asset.asset_id for _, asset in good])
-                wanted = {
-                    a.asset_id: _keep_validity(a, current[a.asset_id], now)
-                    if a.asset_id in current
-                    else a
-                    for _, a in good
-                }
+                wanted = {}
+                for line, a in good:
+                    known = current.get(a.asset_id)
+                    try:
+                        wanted[a.asset_id] = (
+                            _keep_validity(_keep_profile(a, known), known, now) if known else a
+                        )
+                    except ValueError as exc:
+                        problems.append(ImportProblem(line=line, message=describe(exc)))
+                if problems:
+                    raise _Undo
                 # First end what the file takes away: an address may move between two of its rows.
                 for asset_id in current:
                     _end_dropped(session, asset_id, wanted[asset_id], now)
@@ -478,6 +724,11 @@ def import_csv(
                         problems.append(ImportProblem(line=line, message=str(exc)))
                         continue
                     counts["updated" if known else "created"] += 1
+                # After every row, because an asset may stand below the ones that need it.
+                lines = {asset.asset_id: line for line, asset in good}
+                for asset_id, needed, message in broken_dependencies(_profiles(session), lines):
+                    line = lines.get(asset_id) or lines[needed]
+                    problems.append(ImportProblem(line=line, message=message))
                 if dry_run or problems:
                     raise _Undo
                 append_audit(

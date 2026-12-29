@@ -11,14 +11,54 @@ What the organisation owns, how critical it is, and which asset an event is abou
 | `criticality_tier` | 1 (most critical) to 4 |
 | `environment` | for example `production` |
 | `protected` | `true`: ICD never acts on it without a person, whatever its tier |
-| `recovery_time_minutes`, `recovery_point_minutes` | How long it may be down, and how much data may be lost. Shown to people; not used in the score |
+| `recovery_time_minutes`, `recovery_point_minutes` | RTO: how fast it must be restored. RPO: how much data may be lost. Not used in the score |
 | `hostnames`, `fixed_ips`, `dynamic_ips` | Its names and addresses, separated by `;` in the CSV |
 
 A Risk Owner or a Platform Administrator may change the register. Every change makes a new version, keeps the old one, and is audited.
 
+## Business profile
+
+The facts behind the tier. A profile is optional, but it is complete or refused. The rules are in `backend/app/assets/profile.py` (`impact-v1`).
+
+| Field (and CSV column) | Meaning |
+|---|---|
+| `service` | The business service, such as Payments |
+| `data_class` | The most sensitive data it holds. Gives **confidentiality** |
+| `integrity` | `very_low` to `very_high`: the damage that wrong data would cause |
+| `max_downtime_minutes` | MTD: the longest the business can be without it. Gives **availability** |
+| `catch_up_minutes` | WRT: time to check and catch up after it is restored |
+| `copy_interval_minutes` | How often its data is copied |
+| `depends_on` | Asset IDs it cannot work without |
+| `standards` | Such as PCI DSS |
+
+| Level | Data | Longest downtime | Tier |
+|---|---|---|---|
+| Very high | `payment`, `customer_personal` | 1 hour | 1 |
+| High | `staff_personal`, `credentials` | 4 hours | 2 |
+| Moderate | `limited_personal`, `internal`, `encrypted_copies` | 24 hours | 3 |
+| Low | `public` | 72 hours | 4 |
+| Very low | `synthetic` | longer | 4 |
+
+The **impact** is the highest of the three, and it gives the tier. ICD refuses a change that breaks one of these rules:
+
+1. RTO + WRT is above MTD.
+2. The data is copied less often than the RPO needs. This is separate from rule 1.
+3. The asset needs another one that is missing, has no profile, or may stay down longer.
+4. The tier does not match the impact.
+
+**Confirmation.** Only a Risk Owner confirms an impact, with a reason: `POST /assets/{id}/confirmation`. It is audited and becomes a version of the asset. When the impact, one of its parts or the tier changes later, the status becomes `changed` until it is confirmed again; the last confirmed rating is kept. A Risk Owner may confirm a value they entered themselves. The history shows both steps.
+
+**The company.** `GET /business-profile` gives the company, its services, the assets that wait for confirmation, and the single points of failure (an asset whose stop also stops two or more others). An installation has one company.
+
+**For other tools.** `GET /assets/profile` gives each asset with its tier, MTD, RPO and standards. It needs a signed-in account; there is no machine account yet.
+
+**Demo company.** [fixtures/company/assets.csv](../fixtures/company/README.md): an invented online shop with 5 services and 12 assets.
+
+**The risk score does not use the profile or the confirmation yet.** It reads the tier, as before. The NIST SP 800-30 calculation that uses them is the next step.
+
 ## CSV import
 
-One row per asset, on the Assets page or `POST /assets/import`. **All or nothing:** one bad row and nothing is stored, and the answer lists each bad row. Importing the same file again changes nothing.
+One row per asset, on the Assets page or `POST /assets/import`. **All or nothing:** one bad row and nothing is stored, and the answer lists each bad row. Importing the same file again changes nothing. The profile columns are optional. A row without them keeps the stored profile, and its tier must still match.
 
 ```csv
 asset_id,owner,business_function,criticality_tier,environment,protected,recovery_time_minutes,recovery_point_minutes,hostnames,fixed_ips,dynamic_ips

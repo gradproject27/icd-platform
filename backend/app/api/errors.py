@@ -30,7 +30,11 @@ def error_response(
 def _describe(exc: RequestValidationError) -> str:
     first = exc.errors()[0]
     where = ".".join(str(part) for part in first["loc"] if part not in ("body", "query", "path"))
-    return f"{where or 'request'}: {first['msg']}"
+    # Our own checks already say it in plain words; Pydantic only puts a label in front.
+    message = first["msg"].removeprefix("Value error, ")
+    if where or message == first["msg"]:
+        return f"{where or 'request'}: {message}"
+    return message[:1].upper() + message[1:]
 
 
 def install(app: FastAPI) -> None:

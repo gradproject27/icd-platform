@@ -41,7 +41,15 @@ export type {
   Asset,
   AssetIdentifier,
   AssetPage,
+  BusinessProfile,
+  Confirmation,
+  ImpactRating,
+  Level,
 } from "./asset-page";
+export type {
+  AssetProfiles,
+  ProfileEntry,
+} from "./asset-profiles";
 export type {
   AttackGraph,
   GraphEntity,
@@ -62,6 +70,12 @@ export type {
 export type {
   AuditVerification,
 } from "./audit-verification";
+export type {
+  BusinessOverview,
+  Company,
+  ServiceAsset,
+  ServiceSummary,
+} from "./business-overview";
 export type {
   Campaign,
   CampaignList,

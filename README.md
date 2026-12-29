@@ -150,7 +150,7 @@ The TypeScript types of the six contracts in `frontend/src/api/contracts/` are g
 | Audit trail | `/incidents/:id/audit` | `GET /incidents/{id}/audit`, filters by event group, actor and result in the URL; simulated actions named as such | Security Analyst, Security Manager, Auditor, Platform Administrator |
 | Explanation | `/incidents/:id/explanation` | the incident, its events, its audit trail (C5's freeze-gate record) and the report: why this score, why these events, why a window or none | everyone |
 | Settings | `/configuration` | `GET /incidents`: risk and correlation configuration versions in use; the fixed 60 s window and catalogue v0. No thresholds: the API does not serve them | every role |
-| Assets & Hosts | `/assets` | `GET /assets` and its history; edit and CSV import | every role; Risk Owner and Platform Administrator edit |
+| Assets & Hosts | `/assets` | `GET /assets` and its history; the company and its services; edit and CSV import | every role; Risk Owner and Platform Administrator edit; Risk Owner confirms the impact |
 | Alerts | `/alerts`, `/alerts/:id` | `GET /alerts` | everyone who may read incidents |
 | Cases | `/cases` | `GET /incidents` by owner, verdict and state | the same |
 | AI analysis | `/ai-analysis` | `GET /incidents` by analysis state | the same |

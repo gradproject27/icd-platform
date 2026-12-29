@@ -12,7 +12,7 @@ Open the address of your installation (on your own computer: http://localhost:80
 |---|---|
 | Security Analyst | Upload logs, investigate, decide on a response, work on cases |
 | Security Manager | Hand out cases, record verdicts, close, create reports |
-| Risk Owner | Say which assets are important |
+| Risk Owner | Say which assets are important, and confirm their business impact |
 | Auditor | Read everything, check the audit trail and reports |
 | Platform Administrator | Accounts, assets, uploads. Does not see incidents |
 
@@ -20,7 +20,7 @@ The menu shows only what your role may use.
 
 ## 2. Tell ICD what is important
 
-**Assets & Hosts**, for a Risk Owner or an administrator. Add each server with its tier (1 is the most important) or import a CSV file ([format](asset-register.md)). Do this before the first upload: a later change does not change old incidents. An unknown server counts as important.
+**Assets & Hosts**, for a Risk Owner or an administrator. Add each server with its tier (1 is the most important) or import a CSV file ([format](asset-register.md)). Do this before the first upload: a later change does not change old incidents. An unknown server counts as important. With a business profile, ICD works out the tier from the data and the recovery limits, and the Risk Owner confirms it.
 
 ## 3. Bring in logs
 

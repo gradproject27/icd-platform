@@ -21,6 +21,7 @@ export const ROLES_WITH = {
   "uploads.create": ["soc_analyst", "system_administrator"],
   "assets.read": ALL,
   "assets.write": ["risk_owner", "system_administrator"],
+  "assets.confirm": ["risk_owner"],
   "configuration.read": ALL,
   "audit.read": ["auditor", "system_administrator"],
   "users.manage": ["system_administrator"],

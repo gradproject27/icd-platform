@@ -47,7 +47,13 @@ from app.api.schemas import (
     Upload,
     UploadAccepted,
 )
-from app.assets.schemas import AssetHistory, AssetPage, ImportResult
+from app.assets.schemas import (
+    AssetHistory,
+    AssetPage,
+    AssetProfiles,
+    BusinessOverview,
+    ImportResult,
+)
 from app.auth.schemas import UserList
 from app.contracts.export import schema_text
 from app.soc import (
@@ -93,6 +99,8 @@ SHAPES: dict[str, type[BaseModel]] = {
     "asset-page": AssetPage,
     "asset-history": AssetHistory,
     "asset-import-result": ImportResult,
+    "asset-profiles": AssetProfiles,
+    "business-overview": BusinessOverview,
     "audit-page": AuditPage,
     "audit-verification": AuditVerification,
     "user-list": UserList,

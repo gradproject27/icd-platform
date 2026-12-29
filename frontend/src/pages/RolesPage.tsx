@@ -17,6 +17,7 @@ const PERMISSION_TEXT: Record<Permission, string> = {
   "uploads.create": "Upload log files",
   "assets.read": "See assets and vulnerabilities",
   "assets.write": "Change assets and vulnerabilities",
+  "assets.confirm": "Confirm the business impact of an asset",
   "configuration.read": "See rules, playbooks and settings",
   "audit.read": "Read and verify the whole audit log",
   "users.manage": "Create accounts, give roles, review access",

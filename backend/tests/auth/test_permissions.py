@@ -31,6 +31,7 @@ EXPECTED = {
     "uploads.create": {A, P},
     "assets.read": {A, M, R, U, P},
     "assets.write": {R, P},
+    "assets.confirm": {R},
     "configuration.read": {A, M, R, U, P},
     "audit.read": {U, P},
     "users.manage": {P},

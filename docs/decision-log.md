@@ -123,3 +123,12 @@ Owner-approved decisions, to be confirmed by the whole team in one meeting and t
 | TC-16 | 29 Dec 2026 | Events of a later upload join an open incident of the same live source. After a decision they start a new incident that names the old one. A higher risk level has the incident judged again (T19). Changes §7.2 of the correlation design and T14. | **proposed**, implemented; needs the review of C3 and C5 | [correlation-and-risk-design.md](correlation-and-risk-design.md) §7.2a |
 | TC-11 | 29 Dec 2026 | Contracts 1.6: detections, assets in the evidence and case audit types, all optional. | **proposed**, implemented; needs the review of the contract owners | [contracts-v1.md](contracts-v1.md) |
 | TC-12 | 29 Dec 2026 | Ideas from AiSOC (AGPL-3.0) are used only as ideas; no code or text was copied. | implemented | [product/AISOC_REVERSE_ENGINEERING.md](product/AISOC_REVERSE_ENGINEERING.md) |
+
+## Risk update with NIST SP 800-30 (30 Dec 2026)
+
+| ID | Date | Decision or measurement | Status | Evidence |
+|---|---|---|---|---|
+| NR-1 | 30 Dec 2026 | Incident risk will follow NIST SP 800-30, with the business impact from a company profile. Built in steps; the score is unchanged until the calculation step. | direction given by the project owner | [asset-register.md](asset-register.md) |
+| NR-2 | 30 Dec 2026 | Impact = highest of confidentiality (from the data class), integrity (entered) and availability (from the MTD). It gives the tier, and a tier that does not match is refused (`impact-v1`). | **proposed**, implemented; the scales need C3 and a risk owner | [asset-register.md](asset-register.md) |
+| NR-3 | 30 Dec 2026 | Only the Risk Owner confirms an impact. A change of the rating needs a new confirmation. | rule given by the project owner, implemented | [asset-register.md](asset-register.md) |
+| NR-4 | 30 Dec 2026 | The ratings and recovery times of the 12 demo assets. | **proposed**, for a risk owner | [fixtures/company](../fixtures/company/README.md) |

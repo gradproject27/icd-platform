@@ -450,6 +450,8 @@ Frozen at version 1.4 on 26 Nov 2026 (M1 gate; agreed at 1.3 on 25 Nov 2026, the
 
 **Contracts 1.7 (29 Dec 2026, additive, proposed).** Only `AuditRecord.event_type` grows, by 18 values for the console: `detection.rule_switched`, `expected_activity.added`, `expected_activity.ended`, `indicator.created`, `indicator.updated`, `indicator.imported`, `vulnerability.changed`, `vulnerability.imported`, `case.task_added`, `case.task_changed`, `case.deadline_changed`, `playbook.changed`, `playbook.started`, `shift.handed_over`, `sla.targets_changed`, `connector.changed`, `access.reviewed` and `copilot.asked`. Every earlier record stays valid. The answers of the new pages are shapes of the API (`docs/api/schemas`), not contracts between the parts. By the change rule it needs C3's review with C5.
 
+**Contracts 1.8 (30 Dec 2026, additive, proposed).** Only `AuditRecord.event_type` grows, by `asset.rating_confirmed` and `company.changed`. Every earlier record stays valid. By the change rule it needs C3's review with C5.
+
 ## 8. Review questions for AI1 (T1-09)
 
 1. **Model input.** Which EvidencePackage fields should the model receive? The proposal is everything except `package_id` and `masked`, with the masked entity values.

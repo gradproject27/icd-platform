@@ -30,6 +30,7 @@ class Permission(StrEnum):
     UPLOAD = "uploads.create"
     READ_ASSETS = "assets.read"
     WRITE_ASSETS = "assets.write"
+    CONFIRM_RATINGS = "assets.confirm"  # agree with the business impact of an asset
     READ_CONFIGURATION = "configuration.read"
     READ_AUDIT = "audit.read"
     MANAGE_USERS = "users.manage"
@@ -55,6 +56,7 @@ MATRIX: dict[Permission, frozenset[UserRole]] = {
     P.UPLOAD: frozenset({ANALYST, ADMIN}),
     P.READ_ASSETS: frozenset({ANALYST, MANAGER, OWNER, AUDITOR, ADMIN}),
     P.WRITE_ASSETS: frozenset({OWNER, ADMIN}),
+    P.CONFIRM_RATINGS: frozenset({OWNER}),
     P.READ_CONFIGURATION: frozenset({ANALYST, MANAGER, OWNER, AUDITOR, ADMIN}),
     P.READ_AUDIT: frozenset({AUDITOR, ADMIN}),
     P.MANAGE_USERS: frozenset({ADMIN}),
@@ -121,6 +123,10 @@ ROUTES: dict[tuple[str, str], Permission] = {
     ("GET", "/assets/{asset_id}"): P.READ_ASSETS,
     ("PUT", "/assets/{asset_id}"): P.WRITE_ASSETS,
     ("GET", "/assets/{asset_id}/history"): P.READ_ASSETS,
+    ("POST", "/assets/{asset_id}/confirmation"): P.CONFIRM_RATINGS,
+    ("GET", "/assets/profile"): P.READ_ASSETS,
+    ("GET", "/business-profile"): P.READ_ASSETS,
+    ("PUT", "/business-profile/company"): P.WRITE_ASSETS,
     ("GET", "/audit/records"): P.READ_AUDIT,
     ("GET", "/audit/verification"): P.READ_AUDIT,
     ("GET", "/audit/exports/{sha256}"): P.READ_AUDIT,

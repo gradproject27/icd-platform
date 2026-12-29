@@ -71,6 +71,8 @@ export const AUDIT_GROUP_OF: Record<AuditEventType, AuditGroup> = {
   "connector.changed": "administration",
   "access.reviewed": "administration",
   "copilot.asked": "data",
+  "asset.rating_confirmed": "administration",
+  "company.changed": "administration",
 };
 
 /** "key: value" pairs of a record's details, in the order the server wrote them; null reads "-". */

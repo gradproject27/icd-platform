@@ -68,7 +68,9 @@ export type AuditEventType =
   | "sla.targets_changed"
   | "connector.changed"
   | "access.reviewed"
-  | "copilot.asked";
+  | "copilot.asked"
+  | "asset.rating_confirmed"
+  | "company.changed";
 /**
  * Outcome of the audited operation.
  *

@@ -1,8 +1,12 @@
-import type { Asset, AssetHistory, AssetPage, ImportResult } from "./c1";
+import type { Asset, AssetHistory, AssetPage, BusinessOverview, Company, ImportResult } from "./c1";
 import { request } from "./client";
 import { ApiError } from "./errors";
 
-export type AssetInput = Omit<Asset, "created_at" | "updated_at" | "updated_by" | "version">;
+export type AssetInput = Omit<
+  Asset,
+  "created_at" | "updated_at" | "updated_by" | "version" | "rating" | "rating_status" | "confirmation"
+>;
+export type CompanyInput = Omit<Company, "updated_at" | "updated_by">;
 
 const LONG_TIMEOUT_MS = 60_000;
 
@@ -35,6 +39,21 @@ export function updateAsset({ asset_id, ...rest }: AssetInput, version: number):
 
 export const getAssetHistory = (assetId: string, signal?: AbortSignal) =>
   request<AssetHistory>(`/assets/${encodeURIComponent(assetId)}/history`, { signal });
+
+/** The Risk Owner agrees with the impact of the version that was read. */
+export const confirmRating = (assetId: string, version: number, note: string) =>
+  request<Asset>(`/assets/${encodeURIComponent(assetId)}/confirmation`, json("POST", { version, note }));
+
+export async function getBusinessOverview(signal?: AbortSignal): Promise<BusinessOverview> {
+  const overview = await request<BusinessOverview>("/business-profile", { signal });
+  if (!Array.isArray((overview as Partial<BusinessOverview> | null)?.services)) {
+    throw new ApiError("parse", "The ICD API sent an unexpected business profile.");
+  }
+  return overview;
+}
+
+export const saveCompany = (company: CompanyInput) =>
+  request<Company>("/business-profile/company", json("PUT", company));
 
 /** All or nothing: with one problem in the file, nothing is written. */
 export function importAssets(file: File, dryRun: boolean): Promise<ImportResult> {

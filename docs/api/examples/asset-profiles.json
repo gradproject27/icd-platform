@@ -1,0 +1,19 @@
+{
+  "items": [
+    {
+      "asset_id": "web-01",
+      "hostname": "web-01",
+      "ip_or_url": "10.10.1.21",
+      "service": "Store and orders",
+      "criticality_tier": 2,
+      "impact": "high",
+      "rating_status": "unconfirmed",
+      "mtd_minutes": 120,
+      "rpo_minutes": 60,
+      "applicable_standards": [
+        "ISO 27001",
+        "PCI DSS"
+      ]
+    }
+  ]
+}

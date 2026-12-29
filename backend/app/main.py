@@ -3,6 +3,7 @@ from fastapi.responses import JSONResponse
 
 from app.api import errors
 from app.api.alerts import router as alert_router
+from app.api.assets import business as business_router
 from app.api.assets import router as asset_router
 from app.api.audit import router as audit_router
 from app.api.cases import router as case_router
@@ -41,6 +42,7 @@ app.include_router(alert_router)
 app.include_router(case_router)
 app.include_router(response_router)
 app.include_router(asset_router)
+app.include_router(business_router)
 app.include_router(audit_router)
 for _module in (
     connectors,

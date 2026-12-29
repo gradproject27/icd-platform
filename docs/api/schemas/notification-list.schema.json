@@ -54,7 +54,9 @@
         "sla.targets_changed",
         "connector.changed",
         "access.reviewed",
-        "copilot.asked"
+        "copilot.asked",
+        "asset.rating_confirmed",
+        "company.changed"
       ],
       "title": "AuditEventType",
       "type": "string"

@@ -194,6 +194,8 @@ export const AUDIT_EVENT_LABELS: Record<AuditEventType, string> = {
   "connector.changed": "Connector changed",
   "access.reviewed": "Account reviewed",
   "copilot.asked": "Copilot asked",
+  "asset.rating_confirmed": "Asset impact confirmed",
+  "company.changed": "Company details changed",
 };
 
 export const AUDIT_RESULT_LABELS: Record<AuditResult, string> = {

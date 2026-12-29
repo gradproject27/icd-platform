@@ -99,7 +99,8 @@ def freeze(response, incident_a, events, analysed):
 def change(host="web-01", **values):
     """Change the target's register entry, as a person would."""
     current = get_asset(get_engine(), f"asset-{host}")
-    data = current.model_dump(exclude={"asset_id", "version", "created_at", "updated_at",
+    data = current.model_dump(exclude={"asset_id", "version", "rating", "rating_status",
+                                       "confirmation", "created_at", "updated_at",
                                        "updated_by"})  # fmt: skip
     wanted = type(current).__mro__[1].model_validate(data | values)
     return update_asset(get_engine(), current.asset_id, wanted, current.version, T0, "usr-admin-1",
