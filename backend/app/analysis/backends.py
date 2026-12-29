@@ -23,6 +23,7 @@ The platform picks one from environment variables (`generator_from_env`, runbook
 No new dependency: the HTTP call uses the standard library.
 """
 
+import http.client
 import json
 import os
 import urllib.error
@@ -30,6 +31,8 @@ import urllib.request
 from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Literal, Protocol
+
+from pydantic import BaseModel
 
 from app.analysis.output import LlmOutput
 from app.contracts import EvidencePackage
@@ -57,6 +60,10 @@ class Generator(Protocol):
 
 class OpenAIHttpGenerator:
     """POST /v1/chat/completions. Temperature 0 by default, so a run can be repeated."""
+
+    # The answer's form, sent only with json_schema. The copilot sets its own.
+    form: type[BaseModel] = LlmOutput
+    form_name = "llm_output_v0"
 
     def __init__(
         self,
@@ -103,7 +110,7 @@ class OpenAIHttpGenerator:
         if self.json_schema:
             body["response_format"] = {
                 "type": "json_schema",
-                "json_schema": {"name": "llm_output_v0", "schema": LlmOutput.model_json_schema()},
+                "json_schema": {"name": self.form_name, "schema": self.form.model_json_schema()},
             }
         return body
 
@@ -119,7 +126,7 @@ class OpenAIHttpGenerator:
                 data = json.load(response)
         except urllib.error.HTTPError as exc:
             raise BackendError(f"HTTP {exc.code} from the model server") from exc
-        except (urllib.error.URLError, TimeoutError) as exc:
+        except (OSError, http.client.HTTPException) as exc:  # also a connection cut in between
             raise BackendError(f"model server not reachable: {exc}") from exc
         except json.JSONDecodeError as exc:
             raise BackendError("the model server did not answer with JSON") from exc

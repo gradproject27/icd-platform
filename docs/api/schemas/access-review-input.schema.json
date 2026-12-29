@@ -1,0 +1,40 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "note": {
+      "anyOf": [
+        {
+          "maxLength": 2000,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Note"
+    },
+    "outcome": {
+      "enum": [
+        "keep",
+        "change"
+      ],
+      "title": "Outcome",
+      "type": "string"
+    },
+    "username": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Username",
+      "type": "string"
+    }
+  },
+  "required": [
+    "username",
+    "outcome"
+  ],
+  "title": "AccessReviewInput",
+  "type": "object"
+}

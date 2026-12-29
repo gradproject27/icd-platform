@@ -1,0 +1,29 @@
+{
+  "items": [
+    {
+      "name": "Password attack",
+      "description": "Failed sign-ins",
+      "applies_to": {
+        "incident_types": [],
+        "min_level": null
+      },
+      "steps": [
+        {
+          "kind": "manual",
+          "title": "Ask"
+        },
+        {
+          "kind": "decision",
+          "title": "Decide"
+        }
+      ],
+      "enabled": true,
+      "playbook_id": "password-attack",
+      "version": 1,
+      "updated_by": "soc-manager",
+      "updated_at": "2026-12-29T14:15:37.672620Z",
+      "runs": 0,
+      "finished_runs": 0
+    }
+  ]
+}

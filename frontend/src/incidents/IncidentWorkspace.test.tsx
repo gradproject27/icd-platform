@@ -30,6 +30,8 @@ describe("IncidentWorkspace", () => {
       ["Details", BASE],
       ["AI report", `${BASE}/report`],
       ["Explanation", `${BASE}/explanation`],
+      ["Tasks and playbooks", `${BASE}/work`],
+      ["Copilot", `${BASE}/copilot`],
       ["Entity graph", `${BASE}/graph`],
       ["Audit trail", `${BASE}/audit`],
       ["Incident report", `${BASE}/case-report`],

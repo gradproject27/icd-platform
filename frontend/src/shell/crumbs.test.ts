@@ -8,11 +8,12 @@ describe("breadcrumbsFor", () => {
 
   it.each([
     ["/incidents", "Incidents"],
-    ["/review", "Review queue"],
-    ["/entities", "Risk"],
+    ["/review", "Investigation Queue"],
+    ["/entities", "Entity Risk"],
     ["/upload", "Upload"],
-    ["/configuration", "Configuration"],
-    ["/overview", "Overview"],
+    ["/configuration", "Settings"],
+    ["/overview", "Dashboard"],
+    ["/threat-intel", "Threat Intel"],
   ])("names the top page %s", (path, label) => {
     expect(breadcrumbsFor(path)).toEqual([{ label }]);
   });

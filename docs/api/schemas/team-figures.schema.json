@@ -1,0 +1,72 @@
+{
+  "$defs": {
+    "MemberFigures": {
+      "additionalProperties": false,
+      "properties": {
+        "decided": {
+          "description": "Decisions that this person recorded in the window.",
+          "minimum": 0,
+          "title": "Decided",
+          "type": "integer"
+        },
+        "notes": {
+          "minimum": 0,
+          "title": "Notes",
+          "type": "integer"
+        },
+        "open": {
+          "minimum": 0,
+          "title": "Open",
+          "type": "integer"
+        },
+        "overdue": {
+          "minimum": 0,
+          "title": "Overdue",
+          "type": "integer"
+        },
+        "user": {
+          "minLength": 1,
+          "title": "User",
+          "type": "string"
+        },
+        "verdicts": {
+          "minimum": 0,
+          "title": "Verdicts",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "user",
+        "open",
+        "overdue",
+        "decided",
+        "verdicts",
+        "notes"
+      ],
+      "title": "MemberFigures",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Shows how the work is spread, so that it can be shared better. It ranks nobody.",
+  "properties": {
+    "members": {
+      "items": {
+        "$ref": "#/$defs/MemberFigures"
+      },
+      "title": "Members",
+      "type": "array"
+    },
+    "without_owner": {
+      "minimum": 0,
+      "title": "Without Owner",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "members",
+    "without_owner"
+  ],
+  "title": "TeamFigures",
+  "type": "object"
+}

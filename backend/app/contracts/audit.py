@@ -50,6 +50,25 @@ class AuditEventType(StrEnum):
     CASE_NOTE_ADDED = "case.note_added"
     CASE_VERDICT_RECORDED = "case.verdict_recorded"
     INCIDENT_REPORT_EXPORTED = "incident.report_exported"
+    # contracts 1.7, additive (the console: detection, intelligence, teamwork, administration)
+    DETECTION_RULE_SWITCHED = "detection.rule_switched"
+    EXPECTED_ACTIVITY_ADDED = "expected_activity.added"
+    EXPECTED_ACTIVITY_ENDED = "expected_activity.ended"
+    INDICATOR_CREATED = "indicator.created"
+    INDICATOR_UPDATED = "indicator.updated"
+    INDICATORS_IMPORTED = "indicator.imported"
+    VULNERABILITY_CHANGED = "vulnerability.changed"
+    VULNERABILITIES_IMPORTED = "vulnerability.imported"
+    CASE_TASK_ADDED = "case.task_added"
+    CASE_TASK_CHANGED = "case.task_changed"
+    CASE_DEADLINE_CHANGED = "case.deadline_changed"
+    PLAYBOOK_CHANGED = "playbook.changed"
+    PLAYBOOK_STARTED = "playbook.started"
+    SHIFT_HANDED_OVER = "shift.handed_over"
+    SLA_TARGETS_CHANGED = "sla.targets_changed"
+    CONNECTOR_CHANGED = "connector.changed"
+    ACCESS_REVIEWED = "access.reviewed"
+    COPILOT_ASKED = "copilot.asked"
 
 
 SIMULATED_EVENT_TYPES = frozenset(
@@ -78,6 +97,11 @@ INCIDENT_SCOPED_EVENT_TYPES = frozenset(
         AuditEventType.CASE_NOTE_ADDED,
         AuditEventType.CASE_VERDICT_RECORDED,
         AuditEventType.INCIDENT_REPORT_EXPORTED,
+        AuditEventType.CASE_TASK_ADDED,
+        AuditEventType.CASE_TASK_CHANGED,
+        AuditEventType.CASE_DEADLINE_CHANGED,
+        AuditEventType.PLAYBOOK_STARTED,
+        AuditEventType.COPILOT_ASKED,
     }
 )
 NON_USER_ACTORS = frozenset({"system", "anonymous"})

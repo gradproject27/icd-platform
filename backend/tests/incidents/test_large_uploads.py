@@ -86,7 +86,9 @@ def test_seventy_thousand_registered_assets(engine):
     names = [f"srv-{n}" for n in range(70_000)]
     try:
         with engine.begin() as connection:
-            connection.execute(text("TRUNCATE asset_identifiers, asset_revisions, assets"))
+            connection.execute(
+                text("TRUNCATE vulnerabilities, asset_identifiers, asset_revisions, assets")
+            )
             connection.execute(
                 text(
                     "INSERT INTO assets (asset_id, owner, business_function, criticality_tier, "
@@ -108,4 +110,6 @@ def test_seventy_thousand_registered_assets(engine):
         assert index.match("srv-69999", None, T0).asset_id == "a-69999"
     finally:
         with engine.begin() as connection:
-            connection.execute(text("TRUNCATE asset_identifiers, asset_revisions, assets"))
+            connection.execute(
+                text("TRUNCATE vulnerabilities, asset_identifiers, asset_revisions, assets")
+            )

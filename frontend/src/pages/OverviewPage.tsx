@@ -7,6 +7,7 @@ import { getEntityRisk, getIncidentCounts, getRecentDecisions, listIncidents } f
 import { getNotifications } from "../api/notifications";
 import type { EntityRiskList, IncidentList, RecentDecisionList } from "../api/proposed";
 import { Countdown } from "../components/Countdown";
+import { PageHeader, Stat } from "../components/Page";
 import { PageState } from "../components/PageState";
 import { SeverityBars } from "../components/AlertChips";
 import { RiskChip, RiskShape } from "../components/RiskChip";
@@ -16,10 +17,12 @@ import {
   DECISION_LABELS,
   INCIDENT_STATUS_LABELS,
   NOTIFICATION_REASON_LABELS,
+  PAGE_LABELS,
   RISK_LEVEL_LABELS,
   SEVERITY_LABELS,
   VERDICT_LABELS,
 } from "../labels";
+import { Funnel } from "../overview/Funnel";
 import { BarTable, StackedBar, TimeColumns, type BarRow } from "../overview/charts";
 import {
   LEVEL_ORDER,
@@ -100,18 +103,6 @@ function PanelState<T>({ load, retry, loading, render }: {
 
 const LEVEL_LABEL: Record<LevelKey, string> = { ...RISK_LEVEL_LABELS, none: "Not scored" };
 
-function Kpi({ label, value, note, to }: { label: string; value: number; note: string; to: string }) {
-  return (
-    <Link className="kpi" to={to}>
-      <span className="kpi__label">{label}</span>
-      {" "}
-      <span className="kpi__value">{value}</span>
-      {" "}
-      <span className="kpi__note">{note}</span>
-    </Link>
-  );
-}
-
 function IncidentSummaryPanels({ counts }: { counts: IncidentCounts }) {
   const levels = counts.by_risk_level;
   const statuses = counts.by_status;
@@ -146,17 +137,18 @@ function IncidentSummaryPanels({ counts }: { counts: IncidentCounts }) {
 
   return (
     <>
-      <div className="kpi-row">
-        <Kpi label="Incidents" value={counts.total} note="All correlated incidents" to="/incidents" />
-        <Kpi
+      <div className="kpi-row kpi-row--lead">
+        <Stat label="Incidents" value={counts.total} note="All correlated incidents" to="/incidents" tone="accent" large />
+        <Stat
           label="Awaiting human decision [SIMULATED]"
           value={statuses.awaiting_human_decision ?? 0}
+          tone="warn"
           note="Open the queue filtered by this state"
           to="/incidents?state=awaiting_human_decision"
         />
-        <Kpi label="High risk" value={levels.high ?? 0} note="Level High from the risk engine" to="/incidents?level=high" />
-        <Kpi label="Without an owner" value={counts.unassigned_open} note="Open incidents nobody works on yet" to="/cases?view=unassigned" />
-        <Kpi label="Escalated" value={statuses.escalated ?? 0} note="Incidents in the state Escalated" to="/incidents?state=escalated" />
+        <Stat label="High risk" value={levels.high ?? 0} note="Level High from the risk engine" to="/incidents?level=high" tone="bad" />
+        <Stat label="Without an owner" value={counts.unassigned_open} note="Open incidents nobody works on yet" to="/cases?view=unassigned" tone="violet" />
+        <Stat label="Escalated" value={statuses.escalated ?? 0} note="Incidents in the state Escalated" to="/incidents?state=escalated" tone="high" />
       </div>
 
       <div className="overview-grid overview-grid--pairs">
@@ -335,16 +327,21 @@ export function OverviewPage() {
 
   return (
     <section className="overview">
-      <h1>Overview</h1>
-      <p className="muted">
-        Where the incidents stand now. Every number opens the incident list filtered the same way.
-      </p>
+      <PageHeader title={PAGE_LABELS.overview}>What needs attention now. Every number opens the list behind it.</PageHeader>
       {stub && (
         <p className="stub-banner" role="note">
           {STUB_BANNER}
         </p>
       )}
 
+      <Funnel />
+
+      <header className="section-head">
+        <div>
+          <h2>Security operations</h2>
+          <p>Every incident, whatever its date</p>
+        </div>
+      </header>
       <PanelState
         load={incidents.load}
         retry={incidents.retry}

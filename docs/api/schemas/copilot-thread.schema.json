@@ -1,0 +1,145 @@
+{
+  "$defs": {
+    "CopilotStatement": {
+      "additionalProperties": false,
+      "properties": {
+        "basis": {
+          "description": "evidence: the cited events show it. interpretation: the model's reading.",
+          "enum": [
+            "evidence",
+            "interpretation"
+          ],
+          "title": "Basis",
+          "type": "string"
+        },
+        "cited_event_ids": {
+          "items": {
+            "maxLength": 128,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9._:-]+$",
+            "type": "string"
+          },
+          "title": "Cited Event Ids",
+          "type": "array"
+        },
+        "text": {
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text",
+        "basis",
+        "cited_event_ids"
+      ],
+      "title": "CopilotStatement",
+      "type": "object"
+    },
+    "CopilotTurn": {
+      "additionalProperties": false,
+      "properties": {
+        "asked_at": {
+          "format": "date-time",
+          "title": "Asked At",
+          "type": "string"
+        },
+        "asked_by": {
+          "minLength": 1,
+          "title": "Asked By",
+          "type": "string"
+        },
+        "model_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Model Id"
+        },
+        "problem": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Problem"
+        },
+        "question": {
+          "minLength": 1,
+          "title": "Question",
+          "type": "string"
+        },
+        "statements": {
+          "items": {
+            "$ref": "#/$defs/CopilotStatement"
+          },
+          "title": "Statements",
+          "type": "array"
+        },
+        "status": {
+          "description": "refused: the answer did not pass the checks and is not shown.",
+          "enum": [
+            "waiting",
+            "answered",
+            "refused",
+            "failed"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "turn_id": {
+          "title": "Turn Id",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "turn_id",
+        "question",
+        "asked_by",
+        "asked_at",
+        "status",
+        "statements",
+        "problem",
+        "model_id"
+      ],
+      "title": "CopilotTurn",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "available": {
+      "description": "A language model that can answer is configured.",
+      "title": "Available",
+      "type": "boolean"
+    },
+    "incident_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Incident Id",
+      "type": "string"
+    },
+    "items": {
+      "items": {
+        "$ref": "#/$defs/CopilotTurn"
+      },
+      "title": "Items",
+      "type": "array"
+    }
+  },
+  "required": [
+    "incident_id",
+    "available",
+    "items"
+  ],
+  "title": "CopilotThread",
+  "type": "object"
+}

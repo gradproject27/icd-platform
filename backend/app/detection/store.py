@@ -16,7 +16,7 @@ from app.api.schemas import LIVE_SOURCES
 from app.contracts import Event
 from app.detection.engine import Detector, Finding, detections_by_event
 from app.detection.models import AlertEventRow, AlertRow
-from app.detection.rules import RuleSet, active_rules
+from app.detection.rules import RuleSet
 from app.incidents.models import IncidentEventRow
 from app.jobs.errors import JobLost
 from app.jobs.queue import holds, unfinished_uploads
@@ -84,7 +84,11 @@ def detect_upload(
     rules: RuleSet | None = None,
 ) -> int:
     """Judge the stored events of one upload. Returns the number of alerts."""
-    rules = rules or active_rules()
+    if rules is None:
+        from app.soc.detections import enabled_rules
+
+        with Session(engine) as session:
+            rules = enabled_rules(session)
     detector = Detector(rules, dataset_id)
     if not detector.rules and dataset_id not in rules.source_findings:
         return 0

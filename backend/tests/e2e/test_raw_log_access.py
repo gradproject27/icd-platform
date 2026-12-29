@@ -55,6 +55,7 @@ def places(people, send):
                 "job_id": jobs[number],
                 "asset_id": "a",
                 "sha256": "0" * 64,
+                "playbook_id": "a",
             }
             urls += [
                 route.format(**values, alert_id=a["alert_id"])
@@ -86,6 +87,7 @@ def test_without_asking_nobody_gets_raw_text_inside_incidents_and_alerts(people,
     assert shown == {
         "/uploads/{upload_id}/events",
         "/incidents/{incident_id}/events/{event_id}/original",
+        "/events/search",
     }
     assert all(places[route][0] == Permission.READ_RAW for route in shown)
 
@@ -136,8 +138,11 @@ def test_every_view_of_raw_text_leaves_one_record_and_nothing_else_does(people, 
         assert len(views()) == before, route
         analyst.get(url, params=asked)
         assert len(views()) == before + 1, route
+    # Counted values and file paths, no log text (the test above proves it): nothing to record.
+    without_text = {"/events/facets", "/file-changes"}
+    assert all(places[route][0] == Permission.READ_RAW for route in without_text)
     for route, (permission, urls) in places.items():
-        if permission == Permission.READ_RAW:
+        if permission == Permission.READ_RAW and route not in without_text:
             answer = next(a for a in map(analyst.get, urls) if a.status_code == 200)
             before = len(views())
             assert analyst.get(answer.url.path).status_code == 200

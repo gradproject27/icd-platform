@@ -91,10 +91,17 @@ def _analysis(engine, job, worker_id, settings, clock) -> dict[str, Any]:
     return run_analysis_job(engine, job, worker_id, settings, clock)
 
 
+def _copilot(engine, job, worker_id, settings, clock) -> dict[str, Any]:
+    from app.soc.copilot import run_copilot_job
+
+    return run_copilot_job(engine, job, worker_id, settings, clock)
+
+
 RUNNERS: dict[JobKind, Runner] = {
     JobKind.INGEST: _ingest,
     JobKind.ANALYSIS: _analysis,
     JobKind.CONFIDENCE: _confidence,
+    JobKind.COPILOT: _copilot,
 }
 
 
@@ -103,7 +110,7 @@ RUNNERS: dict[JobKind, Runner] = {
 # every kind.
 LANES: dict[str, tuple[JobKind, ...]] = {
     "ingest": (JobKind.INGEST,),
-    "ai": (JobKind.ANALYSIS, JobKind.CONFIDENCE),
+    "ai": (JobKind.ANALYSIS, JobKind.CONFIDENCE, JobKind.COPILOT),
 }
 
 

@@ -14,6 +14,19 @@ from app.auth.access import auth_mode, authorize, warn_about_mode
 from app.auth.routes import router as auth_router
 from app.db import check_database
 from app.settings import get_settings
+from app.soc import (
+    connectors,
+    copilot,
+    detections,
+    files,
+    graph,
+    intel,
+    metrics,
+    posture,
+    search,
+    vulnerabilities,
+    work,
+)
 
 warn_about_mode()
 # The interactive documentation is not behind the login, so it exists only in dev mode.
@@ -29,6 +42,20 @@ app.include_router(case_router)
 app.include_router(response_router)
 app.include_router(asset_router)
 app.include_router(audit_router)
+for _module in (
+    connectors,
+    copilot,
+    detections,
+    files,
+    graph,
+    intel,
+    metrics,
+    posture,
+    search,
+    vulnerabilities,
+    work,
+):
+    app.include_router(_module.router)
 
 # Multipart framing around the file; a request bigger than the limit plus this is refused
 # before its body is read.

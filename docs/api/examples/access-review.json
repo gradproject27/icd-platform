@@ -1,0 +1,72 @@
+{
+  "items": [
+    {
+      "username": "auditor",
+      "role": "auditor",
+      "disabled": false,
+      "created_at": "2026-12-29T14:15:36.144352Z",
+      "last_seen_at": "2026-12-29T14:15:36.239083Z",
+      "reviewed_at": null,
+      "reviewed_by": null,
+      "outcome": null,
+      "note": null,
+      "attention": [
+        "Never reviewed"
+      ]
+    },
+    {
+      "username": "risk-owner",
+      "role": "risk_owner",
+      "disabled": false,
+      "created_at": "2026-12-29T14:15:35.740886Z",
+      "last_seen_at": "2026-12-29T14:15:35.833222Z",
+      "reviewed_at": null,
+      "reviewed_by": null,
+      "outcome": null,
+      "note": null,
+      "attention": [
+        "Never reviewed"
+      ]
+    },
+    {
+      "username": "soc-analyst",
+      "role": "soc_analyst",
+      "disabled": false,
+      "created_at": "2026-12-29T14:15:34.129562Z",
+      "last_seen_at": "2026-12-29T14:15:34.334107Z",
+      "reviewed_at": "2026-12-29T14:15:38.488128Z",
+      "reviewed_by": "system-administrator",
+      "outcome": "keep",
+      "note": "Works on the morning shift",
+      "attention": []
+    },
+    {
+      "username": "soc-manager",
+      "role": "soc_manager",
+      "disabled": false,
+      "created_at": "2026-12-29T14:15:34.745561Z",
+      "last_seen_at": "2026-12-29T14:15:34.875362Z",
+      "reviewed_at": null,
+      "reviewed_by": null,
+      "outcome": null,
+      "note": null,
+      "attention": [
+        "Never reviewed"
+      ]
+    },
+    {
+      "username": "system-administrator",
+      "role": "system_administrator",
+      "disabled": false,
+      "created_at": "2026-12-29T14:15:35.278587Z",
+      "last_seen_at": "2026-12-29T14:15:35.409838Z",
+      "reviewed_at": null,
+      "reviewed_by": null,
+      "outcome": null,
+      "note": null,
+      "attention": [
+        "Never reviewed"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "items": [
+    {
+      "key": "missing-web-access",
+      "severity": "high",
+      "title": "No Web server access log (nginx, Apache) has ever arrived",
+      "detail": "5 rules read this log, so what they look for cannot be seen.",
+      "page": "/connectors"
+    },
+    {
+      "key": "missing-windows-events",
+      "severity": "high",
+      "title": "No Windows event log (JSON lines: Security, Sysmon, PowerShell) has ever arrived",
+      "detail": "10 rules read this log, so what they look for cannot be seen.",
+      "page": "/connectors"
+    },
+    {
+      "key": "unregistered-hosts",
+      "severity": "high",
+      "title": "Suspicious activity on hosts that are not registered",
+      "detail": "file-01. Their importance is unknown, so the risk score takes the careful value and no response can run by itself.",
+      "page": "/assets"
+    },
+    {
+      "key": "weak-critical",
+      "severity": "high",
+      "title": "1 important asset has a serious open vulnerability",
+      "detail": "Tier 1 or 2 with a critical or high one that is neither fixed nor accepted.",
+      "page": "/vulnerabilities"
+    },
+    {
+      "key": "off-linux-sudo-sensitive",
+      "severity": "medium",
+      "title": "The rule \"Sensitive command run with sudo\" is switched off",
+      "detail": "What it looks for raises no alert.",
+      "page": "/rules"
+    }
+  ],
+  "checked": [
+    "Which live log sources arrive, and how recently",
+    "Suspicious hosts that are not in the asset register",
+    "Detection rules that are switched off",
+    "Serious vulnerabilities on tier 1 and 2 assets",
+    "Indicators past their date"
+  ]
+}

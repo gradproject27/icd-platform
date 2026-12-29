@@ -6,9 +6,9 @@
 
 | Check | Result |
 |---|---|
-| Backend tests with PostgreSQL | 2,029 passed, 0 failed, run in parts |
-| Backend tests without a database | 1,659 passed, 370 skipped |
-| Dashboard tests | 384 passed, 0 failed |
+| Backend tests with PostgreSQL | 2,180 passed, 0 failed, run in parts, on the branch `claude/aisoc-parity` |
+| Backend tests without a database | 1,748 passed, 432 skipped |
+| Dashboard tests | 483 passed, 0 failed |
 | Ruff, ESLint, TypeScript, contract drift, production build | clean |
 | Acceptance run on a new installation | 17 of 17 steps ([record](../demo-runs/2026-12-29-soc-acceptance.md)) |
 | CI | **All five jobs green** on pull request #78, commit `5d657fe`, 29 December 2026: lint, dashboard, secret scan, backend tests (1,846 passed in 3 minutes) and the Compose smoke test |

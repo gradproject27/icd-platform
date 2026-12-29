@@ -24,7 +24,8 @@ def check() -> int:
 
 def main() -> None:
     from app.response.expiry import start_expiry_thread
-    from app.worker.runner import run_forever
+    from app.soc.connectors import start_delivery_thread
+    from app.worker.runner import LANES, lanes_from_env, run_forever
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     stop = threading.Event()
@@ -33,6 +34,10 @@ def main() -> None:
     engine = get_engine()
     # C5: response windows expire on their own thread, so a long job never delays an expiry.
     expiry = start_expiry_thread(engine, stop)
+    # Webhooks need a way out of the network, which only the worker of the "ai" lane has.
+    kinds = lanes_from_env()
+    if kinds is None or set(LANES["ai"]) <= set(kinds):
+        start_delivery_thread(engine, stop)
     run_forever(engine, get_settings(), utcnow, stop)
     expiry.join(timeout=5)
 

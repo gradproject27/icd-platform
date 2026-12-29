@@ -1,0 +1,9 @@
+{
+  "items": [
+    {
+      "level": "high",
+      "take_minutes": 15,
+      "decide_minutes": 240
+    }
+  ]
+}

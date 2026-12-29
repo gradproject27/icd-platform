@@ -317,6 +317,9 @@ def list_incidents(
     verdict: Annotated[list[Verdict] | None, Query()] = None,
     open_only: Annotated[bool, Query(description="Leave out resolved and closed.")] = False,
     analysis_status: Annotated[list[AnalysisStatus] | None, Query()] = None,
+    hours: Annotated[
+        int | None, Query(ge=1, le=24 * 366, description="With activity in the last hours.")
+    ] = None,
     sort: IncidentSort = IncidentSort.NEWEST,
     limit: Annotated[int, Query(ge=1, le=MAX_INCIDENTS)] = MAX_INCIDENTS,
     offset: Annotated[int, Query(ge=0)] = 0,
@@ -342,6 +345,8 @@ def list_incidents(
         query = query.where(_STATUS.not_in(_FINISHED))
     if analysis_status:
         query = query.where(_ANALYSIS.in_([s.value for s in analysis_status]))
+    if hours is not None:
+        query = query.where(IncidentRow.last_event_at >= utcnow() - timedelta(hours=hours))
     if upload_id is not None:
         query = query.where(IncidentRow.incident_id.in_(_with_events_of(upload_id)))
     if status:

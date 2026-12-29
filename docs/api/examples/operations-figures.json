@@ -1,0 +1,81 @@
+{
+  "since": null,
+  "uploads": 2,
+  "events": 40,
+  "suspicious_events": 18,
+  "alerts": 8,
+  "incidents": 2,
+  "decided": 0,
+  "rejected": [
+    {
+      "reason": "unrecognised_line",
+      "count": 1
+    }
+  ],
+  "sources": [
+    {
+      "dataset_id": "wazuh-alerts",
+      "uploads": 1,
+      "events": 4,
+      "last_upload_at": "2026-12-29T14:15:36.952378Z",
+      "last_event_at": "2026-12-28T04:05:00Z"
+    },
+    {
+      "dataset_id": "linux-auth",
+      "uploads": 1,
+      "events": 36,
+      "last_upload_at": "2026-12-29T14:15:36.543760Z",
+      "last_event_at": "2026-12-28T07:17:00Z"
+    }
+  ],
+  "jobs": [
+    {
+      "kind": "ingest",
+      "queued": 0,
+      "running": 0,
+      "done": 2,
+      "failed": 0,
+      "median_seconds": 0.10191700000000001,
+      "p95_seconds": 0.154069,
+      "oldest_queued_at": null
+    },
+    {
+      "kind": "analysis",
+      "queued": 0,
+      "running": 0,
+      "done": 2,
+      "failed": 0,
+      "median_seconds": 0.106187,
+      "p95_seconds": 0.132172,
+      "oldest_queued_at": null
+    },
+    {
+      "kind": "copilot",
+      "queued": 0,
+      "running": 0,
+      "done": 0,
+      "failed": 0,
+      "median_seconds": null,
+      "p95_seconds": null,
+      "oldest_queued_at": null
+    },
+    {
+      "kind": "confidence",
+      "queued": 0,
+      "running": 0,
+      "done": 0,
+      "failed": 0,
+      "median_seconds": null,
+      "p95_seconds": null,
+      "oldest_queued_at": null
+    }
+  ],
+  "failures": [],
+  "models": [
+    {
+      "generated_by": "mock",
+      "model_id": "ai1-stub-v1",
+      "reports": 2
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+{
+  "$defs": {
+    "Control": {
+      "additionalProperties": false,
+      "properties": {
+        "finding": {
+          "minLength": 1,
+          "title": "Finding",
+          "type": "string"
+        },
+        "iso_27001": {
+          "description": "Related Annex A controls, 2022 edition.",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Iso 27001",
+          "type": "array"
+        },
+        "key": {
+          "minLength": 1,
+          "title": "Key",
+          "type": "string"
+        },
+        "nist_csf": {
+          "description": "Related CSF 2.0 categories.",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Nist Csf",
+          "type": "array"
+        },
+        "state": {
+          "enum": [
+            "ok",
+            "attention",
+            "unknown"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "title",
+        "state",
+        "finding",
+        "iso_27001",
+        "nist_csf"
+      ],
+      "title": "Control",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Evidence for an auditor's own judgement. ICD certifies nothing.",
+  "properties": {
+    "checked_at": {
+      "format": "date-time",
+      "title": "Checked At",
+      "type": "string"
+    },
+    "controls": {
+      "items": {
+        "$ref": "#/$defs/Control"
+      },
+      "title": "Controls",
+      "type": "array"
+    }
+  },
+  "required": [
+    "checked_at",
+    "controls"
+  ],
+  "title": "Compliance",
+  "type": "object"
+}

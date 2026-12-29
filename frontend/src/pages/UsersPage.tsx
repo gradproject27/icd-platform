@@ -6,9 +6,10 @@ import { changeUser, createUser, listUsers, type UserChange } from "../api/sessi
 import { ASSIGNABLE_ROLES } from "../auth/roles";
 import { useCurrentUser } from "../auth/useCurrentUser";
 import { DataTable, type DataTableColumn } from "../components/DataTable";
+import { PageHeader } from "../components/Page";
 import { PageState } from "../components/PageState";
 import { formatLocalDateTime } from "../countdown/clock";
-import { ROLE_LABELS } from "../labels";
+import { ROLE_LABELS, PAGE_LABELS } from "../labels";
 
 type Load = { kind: "loading" } | { kind: "error"; message: string } | { kind: "ready"; items: UserAccount[] };
 
@@ -86,8 +87,7 @@ export function UsersPage() {
 
   return (
     <section>
-      <h1>Users</h1>
-      <p>Each person has one account and one role. Changing a role or disabling an account ends its sessions.</p>
+      <PageHeader title={PAGE_LABELS.users}>Each person has one account and one role. Changing a role or disabling an account ends its sessions.</PageHeader>
       {message && (
         <p className={message.ok ? "note" : "form-error"} role={message.ok ? "status" : "alert"}>
           {message.text}

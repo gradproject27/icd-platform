@@ -48,3 +48,8 @@ MITRE ATT&CK and ATT&CK are registered trademarks of The MITRE Corporation.
 > http://www.apache.org/licenses/LICENSE-2.0
 >
 > Unless required by applicable law or agreed to in writing, software distributed under the License is distributed on an "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied. See the License for the specific language governing permissions and limitations under the License.
+
+### Inter and JetBrains Mono (fonts)
+
+- **What:** the two variable fonts of the console, as unchanged `woff2` files from the npm packages `@fontsource-variable/inter` 5.3.2 and `@fontsource-variable/jetbrains-mono` 5.3.1. They are not in this repository; the web image serves them, so no font is loaded from another host.
+- **Licence:** SIL Open Font License 1.1 for both. The full texts are in `frontend/public/licences/` and are served at `/licences/`.

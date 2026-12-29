@@ -1,0 +1,56 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "days": {
+      "description": "How long the explanation holds.",
+      "maximum": 180,
+      "minimum": 1,
+      "title": "Days",
+      "type": "integer"
+    },
+    "field": {
+      "enum": [
+        "host",
+        "src_ip",
+        "user"
+      ],
+      "title": "Field",
+      "type": "string"
+    },
+    "reason": {
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Reason",
+      "type": "string"
+    },
+    "rule_id": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Rule Id"
+    },
+    "value": {
+      "maxLength": 255,
+      "minLength": 1,
+      "title": "Value",
+      "type": "string"
+    }
+  },
+  "required": [
+    "field",
+    "value",
+    "reason",
+    "days"
+  ],
+  "title": "ExpectedActivityInput",
+  "type": "object"
+}

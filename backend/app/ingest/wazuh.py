@@ -73,7 +73,9 @@ def parse_wazuh(path: Path, context: IntakeContext) -> Iterator[Event | Quaranti
             yield builder.rejected(line, "bad_json", "not a JSON line")
             continue
         record = _dict(record)
-        rule, agent, data = (_dict(record.get(name)) for name in ("rule", "agent", "data"))
+        rule, agent, data, file = (
+            _dict(record.get(name)) for name in ("rule", "agent", "data", "syscheck")
+        )
         level = rule.get("level")
         if not isinstance(level, int) or isinstance(level, bool) or _text(rule.get("id")) is None:
             yield builder.rejected(line, "not_a_finding", "no Wazuh rule ID and level")
@@ -112,5 +114,10 @@ def parse_wazuh(path: Path, context: IntakeContext) -> Iterator[Event | Quaranti
                 "location": _text(record.get("location")),
                 "full_log": (_text(record.get("full_log")) or "")[:2000] or None,
                 "action": action,
+                # Integrity monitoring: what Wazuh saw change in a file.
+                "file_path": _text(file.get("path")),
+                "file_change": _text(file.get("event")),
+                "file_user": _first(file, "uname_after", "uid_after"),
+                "file_sha256": _text(file.get("sha256_after")),
             },
         )

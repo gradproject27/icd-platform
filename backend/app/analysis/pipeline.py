@@ -56,14 +56,20 @@ class AnalysisResult:
         return self.errors + (self.grounding.problems if self.grounding else ())
 
 
-def parse_output(text: str) -> LlmOutput:
-    """Parse the model text. Tolerates a code fence and a leading <think> block (Qwen3)."""
+def json_part(text: str) -> str:
+    """The JSON object in a model's text, without a code fence and a <think> block (Qwen3)."""
     text = THINK_BLOCK.sub("", text)
     start, end = text.find("{"), text.rfind("}")
     if start == -1 or end < start:
         raise ValueError("no JSON object in the model output")
+    return text[start : end + 1]
+
+
+def parse_output(text: str) -> LlmOutput:
+    """Parse the model text of an analysis."""
+    body = json_part(text)
     try:
-        data = json.loads(text[start : end + 1])
+        data = json.loads(body)
     except json.JSONDecodeError as exc:
         raise ValueError(f"model output is not valid JSON: {exc.msg}") from exc
     return LlmOutput.model_validate(data)
