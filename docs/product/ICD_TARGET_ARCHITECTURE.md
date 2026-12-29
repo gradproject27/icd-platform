@@ -66,6 +66,8 @@ flowchart TB
 
 **Detection over live data.** Today a rule looks at one upload plus events already stored. With live data the job runs per batch, over the batch and the longest window before it, in event time. That is needed for findings M9 and M10, so they are repaired first.
 
+**Incidents that grow.** Correlation also starts per upload today: 300 failed sign-ins in one file give 1 incident; the same lines in five files gave 5 incidents and 5 alerts (measured on 29 December 2026). A live source would make this happen all the time. So new events must join an open incident with the same host, address pair or account within the time window, with a new risk assessment and a line in the history. If a decision was already made, or the incident is closed, a new linked incident starts instead. This comes **before** the first connector.
+
 **Search.** The caller chooses fields from a fixed list; the server builds the query with parameters. Free SQL does not exist, for people and for the AI. Limits: time range required, 1,000 rows, 5 seconds.
 
 ## New tables

@@ -13,7 +13,7 @@ A status compares what was seen or read, for a small team with one server. It is
 | 3 | [SIEM functionality](#3-siem-functionality) | Missing in ICD | P1 |
 | 4 | [Log normalization](#4-log-normalization) | Comparable | P2 |
 | 5 | [Detection engine](#5-detection-engine) | ICD partially implemented | P0 repairs S; import P5 |
-| 6 | [Correlation engine](#6-correlation-engine) | ICD stronger, with one limit | P1 |
+| 6 | [Correlation engine](#6-correlation-engine) | Comparable | P1 |
 | 7 | [Alert management](#7-alert-management) | ICD weaker | P4 |
 | 8 | [Incident management](#8-incident-management) | ICD stronger | P4 |
 | 9 | [AI investigation](#9-ai-investigation) | ICD partially implemented | P3 |
@@ -39,7 +39,7 @@ A status compares what was seen or read, for a small team with one server. It is
 | 29 | [Scalability](#29-scalability) | ICD weaker, enough for its aim | P8 |
 | 30 | [Interface](#30-interface) | ICD weaker | P4 |
 
-**Count of 30:** ICD stronger 8, comparable 3, ICD partially implemented 5, ICD weaker 8, missing in ICD 6. "Not verified in either project" applies to one question above all: how good the answers of a real model are.
+**Count of 30:** ICD stronger 7, comparable 4, ICD partially implemented 5, ICD weaker 8, missing in ICD 6. "Not verified in either project" applies to one question above all: how good the answers of a real model are.
 
 Priorities P0 to P8 are the milestones of the [roadmap](ICD_PRODUCT_ROADMAP.md). Size: S one part of the code, M several, L a new area with interface and database.
 
@@ -50,7 +50,7 @@ Priorities P0 to P8 are the milestones of the [roadmap](ICD_PRODUCT_ROADMAP.md).
 | | |
 |---|---|
 | AiSOC | 31 services defined, 16 in the core profile, about 8 GB (`docker-compose.yml`, `README.md`) |
-| ICD | 5 containers and PostgreSQL, about 280 MB idle |
+| ICD | 5 containers and PostgreSQL, 347 MiB idle; AiSOC's core profile 2,736 MiB on the same computer |
 | What differs | AiSOC scales further; ICD runs on one computer |
 | Security | Fewer parts to protect in ICD |
 | Use | None |
@@ -115,16 +115,16 @@ Priorities P0 to P8 are the milestones of the [roadmap](ICD_PRODUCT_ROADMAP.md).
 
 ## 6 Correlation engine
 
-**ICD stronger, with one limit.** P1; size M; needs: P0.
+**Comparable.** Each has a serious limit. P1; size M; needs: P0.
 
 | | |
 |---|---|
 | AiSOC | Key entity and tactic, one hour, in Redis (`correlator.py`); one attack gave 3 incident numbers (RUN) |
-| ICD | Host, address pair, account; every link has a reason; stored. Splits above 500 events |
-| What differs | ICD's incident lasts and explains itself. Its large attacks have several parts |
+| ICD | Host, address pair, account; every link has a reason; stored. Works per upload, and splits above 500 events |
+| What differs | ICD's incident lasts and explains itself. But 300 failed sign-ins in one file give 1 incident; the same lines in five files gave 5 incidents and 5 alerts (measured on 29 December 2026). AiSOC joins alerts that arrive later, for one hour |
 | Security | A lost Redis drops AiSOC's incidents |
 | Use | ICD shows why events belong together |
-| Plan for ICD | Show the parts of one attack as one group, with one decision for the group |
+| Plan for ICD | Let incidents grow over uploads. Show the parts of one attack as one group, with one decision for the group |
 | Done when, and tests | 2,000 regular events appear as one line in the list. Measure pairwise recall again on UNSW-NB15 |
 
 ## 7 Alert management

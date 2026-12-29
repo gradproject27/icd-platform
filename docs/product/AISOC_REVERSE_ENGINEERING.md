@@ -82,7 +82,9 @@ A separate router can add specialists for phishing, identity, cloud and insider 
 
 **A person decides.** Investigation never acts. Its response plan is a dry run (`responder_agent.py`).
 
-**What the run showed.** Without a model the case investigation failed in 20 ms with a clear message in the ledger. But the API answered `"status": "completed"` for the same run that its list and database call `failed`. No statement about answer quality is possible here, and its own audit says the live model path was not exercised either (`docs/audit/REPOSITORY_REALITY.md`, "Unverified").
+**A second copy**, on another computer with a local model (read only): idle, its 16 containers used 2,736 MiB. All recorded tool lookups returned nothing or failed, because no source was connected. One report still named phishing as the cause with confidence 0.8. ICD's design therefore requires that failed and empty lookups are listed as unknown.
+
+**What the run showed.** Without a model the case investigation failed in 20 ms with a clear message in the ledger. But the API answered `"status": "completed"` for the same run that its list and database call `failed`. One case says little about answer quality, and its own audit says the live model path was not exercised either (`docs/audit/REPOSITORY_REALITY.md`, "Unverified").
 
 ## 4. Connectors
 

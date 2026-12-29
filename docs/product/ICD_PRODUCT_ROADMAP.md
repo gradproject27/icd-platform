@@ -6,7 +6,7 @@
 |---|---|---|---|
 | P0 | Make today's build trustworthy | - | Supervisor: H3 |
 | P1 | Complete the way from log to incident | P0 | - |
-| P2 | Real source, without a person | P0 | Owner: new way out of the network |
+| P2 | Real source, without a person | P0, and the first part of P1 | Owner: new way out of the network |
 | P3 | Investigation with steps | P0, search of P1 | Owner: real model for the test |
 | P4 | Workspace for the analyst | P1; the steps tab needs P3 | - |
 | P5 | Context | P2 | Risk owner, if lists shall change the risk |
@@ -51,15 +51,15 @@ No dates are given, because the speed of the team was not measured. If time is s
 
 | | |
 |---|---|
-| Scope | Search over events; one line for the parts of an attack; measure the grouping again |
+| Scope | **First: one attack is one incident, also when it arrives in pieces.** Today an incident belongs to one upload. 300 failed sign-ins in one file give 1 incident; the same lines in five files gave 5 incidents and 5 alerts (measured on 29 December 2026). Then: search over events; one line for the parts of an attack; measure the grouping again |
 | Architecture | New module `search` |
-| Files and modules | `app/search/`, `correlation/`, `incidents/store.py`, `pages/HuntPage.tsx` |
-| Database | `incident_groups`; indexes on `events` |
+| Files and modules | `app/search/`, `correlation/`, `detection/store.py`, `jobs/ingest.py`, `incidents/store.py` and `models.py`, `pages/HuntPage.tsx` |
+| Database | `incidents.upload_id` stays as the first upload; the links already name the upload of each event; `incident_groups`; indexes on `events` |
 | API | `GET /events/search`, `GET /incident-groups/{id}` |
 | Interface | Hunt page; group in the incident list |
 | Security | Fields from a fixed list, time limit, raw text by right, audit of each search with raw text |
-| Tests | Rights, speed at 5 million events, no free SQL, pairwise recall on both UNSW files |
-| Accepted when | A typical search below 2 s at 5 million events on a named 16 GB machine; an attack of 2,000 events is one line |
+| Tests | The same attack as 1, 5 and 50 files, in and out of order; a retry; a closed incident gets no silent change; rights, speed at 5 million events, no free SQL, pairwise recall on both UNSW files |
+| Accepted when | A typical search below 2 s at 5 million events on a named 16 GB machine; an attack of 2,000 events is one line; the five files above give one incident |
 | Way back | Hide the page; new table can stay |
 
 ## P2 Real source, without a person

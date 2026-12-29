@@ -53,7 +53,7 @@ The paths are below `backend/app/`. The screens are `frontend/src/pages/`: Uploa
 | `auth` | Login, sessions, five roles, one matrix | `db`, `audit` | A route without an entry cannot be called; lockout | No MFA, no single sign-on |
 | `ingest` | Parsers, one interface | `contracts` | A bad line never stops the file | Upload only, no live source |
 | `detection` | Rules file, engine, alerts | `ingest` events | Broken rule file refused at start | 17 rules; error rate not measured |
-| `correlation` | Grouping, risk, entity risk, patterns | `contracts`, `assets` | Same input gives same output | 500 events per incident; parts are linked, not joined |
+| `correlation` | Grouping, risk, entity risk, patterns | `contracts`, `assets` | Same input gives same output | **One upload at a time:** the same attack in five files gives five incidents; 500 events per incident, parts are linked, not joined |
 | `assets` | Register with history, CSV import, matching | `audit` | Unknown stays unknown | No discovery, no vulnerabilities |
 | `evidence` | Selection and masking | `incidents` | A leak stops the package | 50 events per incident |
 | `analysis` | Prompts, checks, cache, backends | `evidence` | An unsupported claim refuses the report | One question, no tools, no steps |
@@ -95,4 +95,4 @@ State after commit `5d657fe` of 29 December 2026.
 
 ## 8. What ICD cannot do yet
 
-No live source. No search over events. An investigation is one question to a model, without steps or tools. No threat intelligence. No known weaknesses of software. No tasks in a case. No costs, no metrics, no alarms. The incident page is one long page: with 45 events it is about 8,800 pixels high.
+An incident does not continue over uploads: 300 failed sign-ins in one file give 1 incident; the same lines in five files gave 5 incidents and 5 alerts (measured on 29 December 2026). No live source. No search over events. An investigation is one question to a model, without steps or tools. No threat intelligence. No known weaknesses of software. No tasks in a case. No costs, no metrics, no alarms. The incident page is one long page: with 45 events it is about 8,800 pixels high.
