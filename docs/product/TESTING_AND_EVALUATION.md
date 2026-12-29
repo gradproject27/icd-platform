@@ -6,12 +6,12 @@
 
 | Check | Result |
 |---|---|
-| Backend tests with PostgreSQL | 1,733 passed, 0 failed (about 90 seconds in four parallel parts) |
-| Backend tests without a database | 1,452 passed, 281 skipped |
+| Backend tests with PostgreSQL | 1,846 passed, 0 failed, in one process |
+| Backend tests without a database | 1,545 passed, 301 skipped |
 | Dashboard tests | 379 passed, 0 failed |
 | Ruff, ESLint, TypeScript, contract drift, production build | clean |
 | Acceptance run on a new installation | 17 of 17 steps ([record](../demo-runs/2026-12-29-soc-acceptance.md)) |
-| CI | see pull request #78. For the commit before the SOC workflow, lint, dashboard and secret scan passed, and **the test job did not finish within an hour** (see below) |
+| CI | **No complete green run yet.** Lint, dashboard and secret scan passed on pull request #78; the backend test job did not finish, so the Compose smoke test was skipped (see below) |
 
 Before this work, `main` had 1,150 backend and 246 dashboard tests in its README.
 
@@ -21,6 +21,11 @@ Before this work, `main` had 1,150 backend and 246 dashboard tests in its README
 |---|---|
 | One upload can go through the API to a closed incident, with the right audit records | `backend/tests/e2e/test_upload_to_closure.py` |
 | An attack goes from the log file to a checked report | `backend/tests/e2e/test_logs_to_report.py` |
+| A regular attack of 499 to 8,000 events gives the fewest incidents, never one per event | `backend/tests/e2e/test_large_attacks.py` |
+| Large uploads stay below PostgreSQL's limit of parameters | `backend/tests/incidents/test_large_uploads.py` |
+| Raw log text reaches only roles that may read it, and each view is recorded | `backend/tests/e2e/test_raw_log_access.py` |
+| File names, Wazuh descriptions and joined names do not reach the model | `backend/tests/evidence/test_neutral_evidence.py` |
+| "message repeated 20 times" counts as 20 | `backend/tests/ingest/test_repeated_messages.py` |
 | Every rule fires on its attack and stays silent on normal use | `backend/tests/detection/test_rules.py` |
 | A dataset label never raises an alert | the same two files |
 | Two people cannot take the same case; a note cannot be changed | `backend/tests/cases/test_cases.py` |
@@ -50,7 +55,11 @@ All are fixed, and the first three have a test or an acceptance step.
 
 ## The test job that did not finish
 
-The job log is not available while it runs, so its cause is not proven. The same commit passes here in 102 seconds, 1,560 tests in one process. A likely cause was found: the threads of scikit-learn, used only by tests of a research tool, block each other on a busy machine. Three copies at once did not end within 50 seconds; with one thread each they ended in 6. The tests now use one thread, a test that hangs for 2 minutes prints where, and each CI job ends after 20 minutes. With these changes and two busy processors all 1,733 tests pass in one process in 150 seconds.
+**Cause found: a test name of 2 MB.** pytest makes the name of a parametrized test from its values. One case of `test_unsafe_or_broken_files_are_refused` in `backend/tests/assets/test_assets.py` tests a file above 2 MB, so its name had 2,097,240 characters, and `pytest -v` prints every name. The saved CI log ends after the case before it, with nothing after. The same tests passed on our machines because a file or a terminal takes such a line.
+
+**What was wrong before.** This page and a comment in the tests blamed the threads of scikit-learn. That was a guess, and it was wrong: the job stopped again at the 20-minute limit with one thread.
+
+**The fix.** The case has a short name, and `backend/tests/conftest.py` stops the run when any name is longer than 2,000 characters. The longest line of the whole output is now about 1,000 characters. The limit of 20 minutes per job stays as a safety net; it is not the fix. **The proof is a complete green run on GitHub, which does not exist yet.**
 
 ## Speed
 

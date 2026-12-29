@@ -8,7 +8,7 @@
 | **Status** | Draft. Items marked **(proposed, needs team agreement)** are C3 design choices, not decisions. Section 15 lists every one of them. Q1 to Q9 were answered by the team on 28 Oct 2026 (section 15); the correlation engine v0 implements them in `backend/app/correlation/` |
 | **Sources** | Ratified decision register (OD-xx, TD-xx, D2); approved requirements (FR-xx, NFR-xx); acceptance scenarios (AS-xx); constraints (CON-xx, C-xx); data requirements (DR-xx); contracts v1 (T1-07, [contracts-v1.md](contracts-v1.md)); [response workflow specification](response-workflow-spec.md) |
 
-> **Since 29 Dec 2026** (`correlation-v3`, `tactics-v2`, `risk-v0.2`): events marked by ICD's detection rules or by a source tool open incidents in the same way as flagged events of a dataset. Such an event takes `S_i` from the severity of its detection and `C_i` from the confidence of its detection ([detection-rules.md](detection-rules.md)). The formula and the thresholds (40 and 70) did not change, and labelled datasets are scored as before.
+> **Since 29 Dec 2026** (`correlation-v4`, `tactics-v2`, `risk-v0.3`): events marked by ICD's detection rules or by a source tool open incidents in the same way as flagged events of a dataset. Such an event takes `S_i` from the severity of its detection and `C_i` from the confidence of its detection ([detection-rules.md](detection-rules.md)). The formula and the thresholds (40 and 70) did not change, and labelled datasets are scored as before.
 
 ## 1. Scope and rules
 
@@ -269,13 +269,15 @@ UNSW-NB15 has no host or user, so only the `ip_pair` key links its flow records,
 | # | Rule | Decision |
 |---|---|---|
 | D2 | The cap counts **every linked event**, flagged and context together | `size_cap.max_incident_events = 500` in `correlation.toml` |
-| D3 | A group over the cap is cut at its **largest time gap between two consecutive flagged events**, earliest gap on a tie, again until every part fits. A context event stays with the flagged event it was attached to (section 6). A part with one flagged event cannot be cut and is kept whole (the report marks it `over_cap`) | `split_points()` in `engine.py` |
+| D3 | A group over the cap is cut at its **largest time gap between two consecutive flagged events** that leaves at least a quarter of the links on both sides, again until every part fits. On a tie the cut that gives the fewest, equal parts wins (since `correlation-v4`, 29 Dec 2026, **proposed**; before, the earliest gap won). A context event stays with the flagged event it was attached to (section 6). A part with one flagged event cannot be cut and is kept whole (the report marks it `over_cap`) | `split_points()` in `engine.py` |
 | D4 | Each part is its own incident. Its first flagged event starts it (empty `link_keys`), its ID comes from that event, and `Incident.split` records `reason = size_cap`, the cap, `group_id` (the ID of part 1), `part`, `parts` and the gap it was cut at | Contracts 1.2, additive |
 | D5 | Every incident records `correlation_config_version` (R6) | Contracts 1.2, additive |
 | D6 | The cap changed `correlation.toml`, so `config_version` is `correlation-v1` | |
 | D8 | Over-merge markers, **report only**: more than the cap (one flagged event, cannot be cut), longer than 120 minutes, 4 or more attack types | `app.correlation.report` |
 
-The cut keeps everything deterministic: the same events give the same parts and IDs in any input order. Parts can be uneven: on a synthetic file in the UNSW-NB15_1 layout, a 600-event group became parts of 6, 130 and 464 events. The real distribution is measured with `python -m app.correlation.report` (section 14).
+**Why D3 changed.** With equal gaps the earliest one says nothing about a pause. The old rule took one event off after the other: 700 failed sign-ins, one a second, became 201 incidents, 200 of them with one event. The new rule gives 2 incidents of 350. Regular traffic gives the fewest parts that the cap allows (8,000 events: 16 incidents of 500), and traffic with uneven gaps never gives a part below a quarter of the cap, except next to a single flagged event that brings most of the links. The numbers in [evaluation.md](evaluation.md) were measured with the old rule and must be measured again.
+
+The cut keeps everything deterministic: the same events give the same parts and IDs in any input order. Parts can be uneven. The real distribution is measured with `python -m app.correlation.report` (section 14).
 
 The incident type (section 8) and the risk score (section 9) are computed per part. A part is scored on its own flagged events.
 
@@ -327,7 +329,7 @@ The type is recomputed whenever the incident is updated. The list of attack type
 
 | Term | Rule (team answers, 29 Oct 2026) | Config |
 |---|---|---|
-| `S_i` severity | 1) the source's own severity in `extra_fields["severity"]` when listed (Precinct6 product severity: critical 1.0, high 0.8, medium 0.5, low 0.3, informational/info 0.1); 2) else from the kill-chain stage of `label.attack_type` (section 8): stage 1 → 0.3, 2 → 0.6, 3 → 0.9, 4 → 0.9, 5 (DoS) → 0.7; 3) else 0.5 with flag `severity_default`. No model learns severity: UNSW-NB15 and CIC-IDS2017 have no severity column, and Precinct6's is read directly (Q8) | `[severity]` |
+| `S_i` severity | 1) the severity of the event's detection (since `risk-v0.3` before the source's own, which is text from the uploaded file); 2) the source's own severity in `extra_fields["severity"]` when listed (Precinct6 product severity: critical 1.0, high 0.8, medium 0.5, low 0.3, informational/info 0.1); 3) else from the kill-chain stage of `label.attack_type` (section 8): stage 1 → 0.3, 2 → 0.6, 3 → 0.9, 4 → 0.9, 5 (DoS) → 0.7; 3) else 0.5 with flag `severity_default`. No model learns severity: UNSW-NB15 and CIC-IDS2017 have no severity column, and Precinct6's is read directly (Q8) | `[severity]` |
 | `C_i` event confidence | How far the dataset's flagged label is trusted, per `provenance.dataset_id`: 1.0 by default (UNSW-NB15 labels are lab ground truth), Precinct6 0.8 (labels come from WitFoo's own correlation engine). Provisional. **Never from the LLM** (OD-04): the score is computed before the analysis and sent to it (section 9.4), and the dataset's own "is this alert true" columns are CON-20 | `[confidence]` |
 | `O_i` outcome | From `extra_fields["action"]`: success 1.0, failed or blocked 0.5, no value or an unlisted value = unknown 1.0 with flag `outcome_unknown`. A blocked attack never scores 0. UNSW-NB15 has no outcome field, so its events are unknown. Value lists provisional until C2 profiles Precinct6 actions | `[outcome]` |
 | `D_i` decay | `0.5 ^ ((W − t_i) / T½)`, `T½ = 24 h`. `W` is, since `risk-v0.1` (29 Dec 2026), the **incident's own latest flagged event**, so an unrelated later event never changes its score. In `risk-v0` it was the **dataset clock**: the latest event time in the input, the same `W` as section 7.3. Never the wall clock: the datasets are historical (2015 to 2024), so the wall clock would make every `D` almost 0. An event after `W` is not boosted. Successful compromise (Backdoors, Backdoor, Worms) has `D = 1` | `[decay]` |

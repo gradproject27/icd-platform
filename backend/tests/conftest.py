@@ -8,13 +8,25 @@ import pytest
 
 # Migration 0013 refuses TRUNCATE of the audit tables unless the session asks for a reset.
 os.environ.setdefault("PGOPTIONS", "-c icd.allow_reset=1")
-# scikit-learn's worker threads wait by spinning. On a busy machine they block each other for many
-# minutes; with one thread the small test models are also faster. Set before scikit-learn loads.
+# One thread is enough for the small test models. Set before scikit-learn loads.
 os.environ.setdefault("OMP_NUM_THREADS", "1")
 # The tests of the API call it as one fixed analyst; tests/auth covers the login itself.
 os.environ["ICD_AUTH_MODE"] = "dev"
 os.environ["ICD_DEV_USER"] = "analyst-dev"
 os.environ["ICD_DEV_ROLE"] = "soc_analyst"
+
+# The name of a parametrized test is made from its values. A 2 MB value once gave a 2 MB name, and
+# the CI log stopped at that line. The longest honest name today has about 1,000 characters.
+MAX_TEST_NAME = 2000
+
+
+def pytest_collection_modifyitems(items):
+    for item in items:
+        if len(item.nodeid) > MAX_TEST_NAME:
+            raise pytest.UsageError(
+                f"{item.nodeid[:120]}... has a name of {len(item.nodeid):,} characters. "
+                "Give the value a short name: pytest.param(..., id='short name')."
+            )
 
 
 @pytest.fixture

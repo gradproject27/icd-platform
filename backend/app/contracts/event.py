@@ -132,6 +132,11 @@ class Event(_Contract):
         "the JSON when there are none.",
     )
 
+    def without_raw_text(self) -> "Event":
+        """For a reader who did not ask for, or may not see, log lines. extra_fields are the
+        source's own values: the message, the command, the address of a request."""
+        return self.model_copy(update={"extra_fields": {}})
+
     @property
     def suspicious(self) -> bool:
         """A detection found it, or its dataset labels it as an attack."""

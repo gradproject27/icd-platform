@@ -54,7 +54,7 @@ def incident(events, incident_id="inc-test"):
             "events": [
                 {
                     "event_id": e.event_id,
-                    "role": "flagged" if e.label.status == "flagged" else "context",
+                    "role": "flagged" if e.suspicious else "context",
                     "link_keys": [] if e is first else ["ip_pair"],
                     "linked_at": NOW.isoformat(),
                 }

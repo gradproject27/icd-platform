@@ -47,6 +47,7 @@
           "type": "object"
         },
         "event_count": {
+          "description": "How often it happened; a line that says 'repeated 20 times' counts as 20.",
           "minimum": 0,
           "title": "Event Count",
           "type": "integer"

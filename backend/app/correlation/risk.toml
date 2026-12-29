@@ -6,15 +6,16 @@
 #   I   = max asset impact (FIPS 199)   unknown asset -> unknown_impact, flag asset_unknown
 #   score = round half up (100 * L * I)
 # Any change to a value here must change config_version.
-config_version = "risk-v0.2"  # v0.2: severity and confidence of detection rules; v0.1: incident's own decay clock (P0-09), asset register (P0-07)
+config_version = "risk-v0.3"  # v0.3: a rule's severity comes before the log's own; v0.2: severity and confidence of detection rules; v0.1: incident's own decay clock (P0-09), asset register (P0-07)
 
 [thresholds]
 medium = 40  # 40 to 69 is Medium; below 40 is Low (OD-05)
 high = 70    # 70 to 100 is High, a freeze precondition (OD-16)
 
 [severity]
-# S_i. 1) the source's own severity in extra_fields["severity"], when it is in source_values;
-# 2) else the severity of the event's detection (app/detection/rules.toml), by the same table;
+# S_i. 1) the severity of the event's detection (app/detection/rules.toml), by source_values;
+# 2) else the source's own severity in extra_fields["severity"], when it is in the same table:
+#    text from the uploaded file, so it never overrides a rule;
 # 3) else the kill-chain stage of the attack type (correlation.toml);
 # 4) else default, with flag severity_default.
 default = 0.5

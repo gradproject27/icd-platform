@@ -58,7 +58,13 @@ from app.api.schemas import (
 )
 from app.assets.schemas import RatedAsset
 from app.audit.log import append_audit
-from app.auth.access import POLICY_VIOLATION, CurrentIdentity, still_allowed
+from app.auth.access import (
+    POLICY_VIOLATION,
+    CurrentIdentity,
+    RawReader,
+    audit_raw_view,
+    still_allowed,
+)
 from app.auth.permissions import Permission
 from app.cases.models import IncidentCaseRow
 from app.cases.store import Verdict, write_verdict
@@ -459,10 +465,12 @@ def get_incident(incident_id: str) -> IncidentSummary:
 @router.get("/incidents/{incident_id}/events", response_model=IncidentEventList)
 def incident_events(
     incident_id: str,
+    raw_reader: RawReader,
     limit: Annotated[int, Query(ge=1, le=MAX_INCIDENT_EVENTS)] = MAX_INCIDENT_EVENTS,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> IncidentEventList:
-    """The linked events by time, one page. Only the page is read from the database."""
+    """The linked events by time, one page. Only the page is read from the database. They come
+    without the raw text of the log, unless a reader who may see it asks."""
     linked = (EventRow.upload_id == IncidentEventRow.upload_id) & (
         EventRow.event_id == IncidentEventRow.event_id
     )
@@ -480,10 +488,15 @@ def incident_events(
             .limit(limit)
             .offset(offset)
         ).all()
+    events = [Event.model_validate(data) for data, _, _ in rows]
+    if raw_reader is None:
+        events = [event.without_raw_text() for event in events]
+    elif events:
+        audit_raw_view(raw_reader, {"events": len(events), "offset": offset}, incident_id)
     return IncidentEventList(
         items=[
-            IncidentEventItem(event=Event.model_validate(data), role=role, link_keys=keys)
-            for data, role, keys in rows
+            IncidentEventItem(event=event, role=role, link_keys=keys)
+            for event, (_, role, keys) in zip(events, rows, strict=True)
         ],
         total=total or 0,
         limit=limit,
@@ -574,16 +587,7 @@ def original_record(incident_id: str, event_id: str, who: CurrentIdentity) -> Or
             ErrorCode.ORIGINAL_NOT_AVAILABLE,
             "The uploaded file for this event is no longer stored.",
         ) from None
-    with Session(get_engine()) as session, session.begin():
-        append_audit(
-            session,
-            utcnow(),
-            AuditEventType.RAW_RECORD_VIEWED,
-            {"event_id": event_id},
-            incident_id=incident_id,
-            actor=who.user,
-            role=who.role,
-        )
+    audit_raw_view(who, {"event_id": event_id}, incident_id)
     return OriginalRecord(
         event_id=event.event_id,
         record_ref=event.provenance.record_ref,

@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "package_id": "pkg-inc-639e41803da5d007-f8ac5d38a9cc",
+  "package_id": "pkg-inc-639e41803da5d007-7307294e8686",
   "incident_id": "inc-639e41803da5d007",
   "created_at": "2026-01-15T23:00:00Z",
   "incident": {
@@ -26,7 +26,7 @@
       "dst_ip": null,
       "user": null,
       "summary": "Exploit attempt against host-01",
-      "source": "fx-038"
+      "source": "record-01"
     },
     {
       "event_id": "fx-039",
@@ -40,7 +40,7 @@
       "dst_ip": null,
       "user": null,
       "summary": "Backdoor started on host-01, 20 minutes after the exploit",
-      "source": "fx-039"
+      "source": "record-02"
     }
   ],
   "total_event_count": 2,

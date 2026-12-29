@@ -35,6 +35,8 @@
 | Read and verify the whole audit trail | | | | yes | yes |
 | Manage accounts | | | | | yes |
 
+**Original log text** means the uploaded line and every field that repeats part of it: the message, the `sudo` command, the address of a web request (`extra_fields`), and the excerpt and quoted values of a rejected line. Events inside alerts and incidents come without it, for every role. A reader with this right can ask for it (`include_raw=true`); anyone else is refused, and the refusal is recorded. Each answer that holds such text writes one `raw_record.viewed` record. `tests/e2e/test_raw_log_access.py` calls every `GET` route as the Risk Owner and the Platform Administrator and looks for a marker from the raw text. The title of a Wazuh finding is the description from Wazuh's rule, not a log line, and is shown to everyone who may read alerts.
+
 The table is `backend/app/auth/permissions.py`. A route without an entry cannot be called. `tests/auth/test_permissions.py` calls every route as every role. The browser cannot send a role: it is always read from the account.
 
 ## Safety of the response
@@ -51,7 +53,7 @@ The table is `backend/app/auth/permissions.py`. A route without an entry cannot 
 | Invent evidence unnoticed | Each factual claim must cite events of the package that contain the names it uses. Otherwise the report is refused |
 | Change a score | The score is computed before it and compared after it |
 | Approve, act or gain a permission | It returns text. No module gives it a tool, an account or a path to the response engine |
-| See names and addresses | Host, user and address **fields** become tokens. The full text of a `sudo` command is left out. Free text from a log may still contain names |
+| See names and addresses | Host, user and address **fields** become tokens. The full text of a `sudo` command, the name of the uploaded file and the description of a Wazuh rule are left out. A name that no field of the event holds can still stand in a summary, and event IDs of the research datasets contain the file name |
 
 Text in a log can try to instruct the model. ICD removes markup, plants a marker and refuses a report that repeats it. This lowers the risk. It does not remove it, which is why the model has no power to act.
 

@@ -71,7 +71,7 @@ class EventConfidences:
 
 @dataclass(frozen=True)
 class RiskConfig:
-    config_version: str = "risk-v0.2"
+    config_version: str = "risk-v0.3"
     thresholds: RiskThresholds = field(default_factory=RiskThresholds)
     default_severity: float = 0.5
     stage_severity: dict[int, float] = field(default_factory=dict)
@@ -213,11 +213,12 @@ def event_strength(
     attack_type = event.attack_type
     source = _text(event, "severity")
     stage = correlation.stage(attack_type)
-    if source is not None and source in config.source_severity:
-        severity, severity_source = config.source_severity[source], f"source severity {source}"
-    elif (detection := event.detection) is not None:
+    # The rule comes first: "severity" in an uploaded log is text that its writer chose.
+    if (detection := event.detection) is not None:
         severity = config.source_severity[detection.severity.value]
         severity_source = f"{detection.severity.value}, rule {detection.rule_id}"
+    elif source is not None and source in config.source_severity:
+        severity, severity_source = config.source_severity[source], f"source severity {source}"
     elif stage in config.stage_severity:
         severity, severity_source = config.stage_severity[stage], f"kill-chain stage {stage}"
     else:

@@ -33,7 +33,7 @@ from app.api.schemas import (
     UploadAccepted,
 )
 from app.audit.log import append_audit
-from app.auth.access import CurrentIdentity
+from app.auth.access import CurrentIdentity, RawReader, audit_raw_view
 from app.contracts import AuditEventType, Event, LabelStatus
 from app.correlation.tactics import load_tactics_config
 from app.db import get_engine
@@ -220,6 +220,7 @@ def _require_upload(session: Session, upload_id: str) -> None:
 @router.get("/uploads/{upload_id}/events", response_model=EventPage)
 def list_events(
     upload_id: str,
+    who: CurrentIdentity,
     label_status: LabelStatus | None = None,
     suspicious: bool | None = None,
     limit: Annotated[int, Query(ge=1, le=MAX_PAGE)] = 100,
@@ -236,6 +237,8 @@ def list_events(
             query = query.where(EventRow.event_id > after)
         rows = session.execute(query.order_by(EventRow.event_id).limit(limit + 1)).all()
     page = rows[:limit]
+    if page:
+        audit_raw_view(who, {"upload_id": upload_id, "events": len(page)})
     return EventPage(
         items=[Event.model_validate(data) for _, data in page],
         next_after=page[-1].event_id if len(rows) > limit else None,
@@ -250,11 +253,12 @@ ECS_BATCH = 500
     response_class=StreamingResponse,
     responses={200: {"content": {"application/x-ndjson": {}}}},
 )
-def export_ecs(upload_id: str) -> StreamingResponse:
+def export_ecs(upload_id: str, who: CurrentIdentity) -> StreamingResponse:
     """P7: the upload's events as ECS 9.5.0 documents, one JSON object per line, oldest first.
     An export view: the stored events and the Event contract are unchanged."""
     with Session(get_engine()) as session:
         _require_upload(session, upload_id)
+    audit_raw_view(who, {"upload_id": upload_id, "export": "ecs"})
     tactics = load_tactics_config()
 
     def lines():
@@ -276,9 +280,15 @@ def export_ecs(upload_id: str) -> StreamingResponse:
     )
 
 
+def _reason_without_values(reason: str) -> str:
+    """A reason can quote the line it is about ("'root' is not a date")."""
+    return re.sub(r"""['"].*['"]""", "(value)", reason, flags=re.DOTALL)
+
+
 @router.get("/uploads/{upload_id}/quarantine", response_model=QuarantinePage)
 def list_quarantine(
     upload_id: str,
+    raw_reader: RawReader,
     limit: Annotated[int, Query(ge=1, le=MAX_PAGE)] = 100,
     after: Annotated[int | None, Query(ge=0)] = None,
 ) -> QuarantinePage:
@@ -289,14 +299,16 @@ def list_quarantine(
             query = query.where(QuarantineRow.seq > after)
         rows = session.scalars(query.order_by(QuarantineRow.seq).limit(limit + 1)).all()
     page = rows[:limit]
+    if raw_reader is not None and page:
+        audit_raw_view(raw_reader, {"upload_id": upload_id, "quarantined": len(page)})
     return QuarantinePage(
         items=[
             QuarantinedRecord(
                 seq=row.seq,
                 record_ref=row.record_ref,
                 reason_code=row.reason_code,
-                reason=row.reason,
-                raw_excerpt=row.raw_excerpt,
+                reason=row.reason if raw_reader is not None else _reason_without_values(row.reason),
+                raw_excerpt=row.raw_excerpt if raw_reader is not None else None,
             )
             for row in page
         ],

@@ -75,6 +75,9 @@ export interface Alert {
   entities: {
     [k: string]: string | undefined;
   };
+  /**
+   * How often it happened; a line that says 'repeated 20 times' counts as 20.
+   */
   event_count: number;
   first_event_at: string;
   /**

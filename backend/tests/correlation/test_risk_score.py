@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from app.contracts import Event, Incident, RiskFlag, RiskLevel
+from app.contracts import Detection, Event, Incident, RiskFlag, RiskLevel
 from app.correlation import (
     check_level,
     correlate,
@@ -127,7 +127,7 @@ def test_every_scored_incident_is_consistent_and_explained():
     for incident in scored_fixture():
         risk = incident.risk
         check_level(risk)
-        assert risk.config_version == "risk-v0.2" and risk.computed_at == NOW
+        assert risk.config_version == "risk-v0.3" and risk.computed_at == NOW
         assert [f.name for f in risk.factors] == ["likelihood", "impact"]
         assert all(f.reason for f in risk.factors)
         assert 1 <= len(risk.top_contributors) <= 3 and all(c.reason for c in risk.top_contributors)
@@ -225,6 +225,24 @@ def test_a_backdoor_outscores_a_wide_reconnaissance_scan():
 
 
 # --- the factors ----------------------------------------------------------------------------
+
+
+def test_the_rule_decides_the_severity_not_the_uploaded_text():
+    rule = {
+        "rule_id": "windows-lsass-dump", "rule_version": "1", "source": "icd_rule",
+        "title": "x", "severity": "critical", "confidence": 0.9,
+    }  # fmt: skip
+    found = {"detections": [Detection.model_validate(rule)]}
+    for text in ("low", "informational", " INFO ", "nonsense", ""):
+        event = ev(0, status="unlabelled", extra={"severity": text}).model_copy(update=found)
+        strength = event_strength(event, T0, RISK, CORRELATION)
+        assert (strength.severity, strength.severity_source) == (
+            1.0, "critical, rule windows-lsass-dump",
+        )  # fmt: skip
+    # It cannot raise a low rule either.
+    low = {"detections": [Detection.model_validate({**rule, "severity": "low"})]}
+    event = ev(0, status="unlabelled", extra={"severity": "critical"}).model_copy(update=low)
+    assert event_strength(event, T0, RISK, CORRELATION).severity == 0.3
 
 
 def test_severity_prefers_the_source_value_then_the_stage_then_the_default():

@@ -12,14 +12,14 @@ import os
 from typing import Annotated
 from urllib.parse import urlsplit
 
-from fastapi import Depends, WebSocketException
+from fastapi import Depends, Query, WebSocketException
 from fastapi.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session
 from starlette.requests import HTTPConnection
 
 from app.api.errors import ApiException
 from app.api.schemas import ErrorCode
-from app.audit.log import append_audit
+from app.audit.log import Details, append_audit
 from app.auth.permissions import BACKGROUND_READS, ROUTES, Permission, allowed
 from app.auth.service import Identity, identify
 from app.contracts import AuditEventType, AuditResult, UserRole
@@ -131,6 +131,42 @@ def _current(connection: HTTPConnection) -> Identity:
 
 
 CurrentIdentity = Annotated[Identity, Depends(_current)]
+
+
+def _raw_reader(
+    connection: HTTPConnection,
+    include_raw: Annotated[
+        bool,
+        Query(description="Also the raw text of the log. Needs incidents.read_raw; it is audited."),
+    ] = False,
+) -> Identity | None:
+    """Who asked for raw log text and may read it; None when it was not asked for. The permission
+    of a route only opens the route: this one guards what stands inside the answer."""
+    if not include_raw:
+        return None
+    who = _current(connection)
+    if not allowed(who.role, Permission.READ_RAW):
+        route = (connection.scope["method"], connection.scope["route"].path)
+        _audit_refusal(who, route, Permission.READ_RAW.value)
+        raise ApiException(403, ErrorCode.NOT_AUTHORIZED, "Your role may not read log lines.")
+    return who
+
+
+RawReader = Annotated[Identity | None, Depends(_raw_reader)]
+
+
+def audit_raw_view(who: Identity, details: Details, incident_id: str | None = None) -> None:
+    """Every answer that holds raw log text leaves one record, before it is sent."""
+    with Session(get_engine()) as session, session.begin():
+        append_audit(
+            session,
+            utcnow(),
+            AuditEventType.RAW_RECORD_VIEWED,
+            details,
+            incident_id=incident_id,
+            actor=who.user,
+            role=who.role,
+        )
 
 
 def still_allowed(connection: HTTPConnection, permission: Permission) -> bool:

@@ -91,7 +91,7 @@ def parse_wazuh(path: Path, context: IntakeContext) -> Iterator[Event | Quaranti
             line,
             timestamp=timestamp,
             event_type=event_type,
-            summary=f"Wazuh rule {rule['id']}, level {level}",
+            summary=f"Wazuh rule {norm.id_part(str(rule['id']))}, level {level}",
             host=_first(agent, "name"),
             src_ip=norm.ip_address(_first(data, "srcip", "src_ip")),
             dst_ip=norm.ip_address(_first(data, "dstip", "dest_ip") or _first(agent, "ip")),

@@ -215,7 +215,7 @@ In the tables below, **Required** means the key must be present. "default" means
 | `attack_type` | string, min 1 | no | `null` | OD-21 |
 | `host`, `src_ip`, `dst_ip`, `user` | string, min 1 | no | `null`. Strings, not IP types, because they may be masked tokens | NFR-S-07 |
 | `summary` | string, 1 to 500 | yes | n/a | FR-13 |
-| `source` | string, min 1 | yes | n/a. The provenance source, for example the file name | FR-05 |
+| `source` | string, min 1 | yes | n/a. In a masked package a neutral reference, `file-01:<line>`; never the file name | FR-05 |
 
 **Validators.**
 - On each EvidenceEvent: `role == flagged` requires `label_status == flagged`, and `role == context` requires `unflagged` or `unlabelled`, so a context event is never presented to the AI as flagged.
@@ -446,7 +446,7 @@ Frozen at version 1.4 on 26 Nov 2026 (M1 gate; agreed at 1.3 on 25 Nov 2026, the
 
 **Contracts 1.5 (29 Dec 2026, additive, proposed).** Only `AuditRecord` changes: new `event_type` values (`response.safety_escalated`, `asset.created`, `asset.updated`, `asset.imported`, `user.created`, `user.updated`, `dataset.uploaded`, `analysis.requested`, `raw_record.viewed`) and two new `UserRole` values (`risk_owner`, `auditor`). `security_engineer` stays readable for old records and can no longer be given to an account. Every earlier record stays valid. By the change rule it needs C3's review with C5.
 
-**Contracts 1.6 (29 Dec 2026, additive, proposed).** For ICD's own detection rules and case work. New: `Severity`, `Detection` (rule, version, source, title, severity, confidence, technique) and `Event.detections`; `EvidenceEvent.detected_by`; `EvidenceAsset` and `EvidencePackage.assets` (masked name, tier, environment); four `AuditRecord.event_type` values (`case.assigned`, `case.note_added`, `case.verdict_recorded`, `incident.report_exported`). All are optional, so every earlier record stays valid. A dataset's `label` is unchanged and is never set by a rule. By the change rule it needs the review of C3 with C2, C5 and AI1.
+**Contracts 1.6 (29 Dec 2026, additive, proposed).** For ICD's own detection rules and case work. New: `Severity`, `Detection` (rule, version, source, title, severity, confidence, technique) and `Event.detections`; `EvidenceEvent.detected_by`; `EvidenceAsset` and `EvidencePackage.assets` (masked name, tier, environment); four `AuditRecord.event_type` values (`case.assigned`, `case.note_added`, `case.verdict_recorded`, `incident.report_exported`). All are optional, so every earlier record stays valid. A dataset's `label` is unchanged and is never set by a rule. By the change rule it needs the review of C3 with C2, C5 and AI1. Later the same day `raw_record.viewed` stopped requiring `incident_id`, because log text of an upload can be read before an incident exists; every earlier record stays valid.
 
 ## 8. Review questions for AI1 (T1-09)
 

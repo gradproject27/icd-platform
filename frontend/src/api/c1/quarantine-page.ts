@@ -18,7 +18,7 @@ export interface QuarantinePage {
  */
 export interface QuarantinedRecord {
   /**
-   * Start of the original record, cut at 500 characters.
+   * Start of the original record, cut at 500 characters; only with include_raw.
    */
   raw_excerpt?: string | null;
   /**

@@ -103,7 +103,7 @@ Every quarantined record keeps `record_ref` (file and line), the reason in plain
 ## 6. Original record, evidence and masking
 
 - **Original record link (FR-05).** Every Event and quarantined record has `record_ref` = `<file name>:<line>`. The worker keeps the uploaded file as `/data/uploads/<upload_id>`, so `read_original(path, record_ref)` returns the line. `python -m app.ingest.cli unsw-nb15 <file> --show-record UNSW-NB15_1.csv:42` prints it (it can hold real IPs: use it locally only). A dashboard endpoint is a Week 3 item for C1.
-- **Evidence package (with AI1).** The contract is `EvidencePackage` (frozen). `evidence_event(event, role)` fills an `EvidenceEvent` from an Event: event ID, timestamp, event type, role, label status, attack type, the four entity fields, summary, and `source` = `record_ref`. Up to 50 events per incident (OD-03).
+- **Evidence package (with AI1).** The contract is `EvidencePackage` (frozen). `evidence_event(event, role)` fills an `EvidenceEvent` from an Event: event ID, timestamp, event type, role, label status, attack type, the four entity fields, summary, and `source` = `record_ref`. Masking turns the file name into `file-01` and keeps the line, because a file name can hold a host or a person. Up to 50 events per incident (OD-03).
 - **Masking is Week 3.** Because summaries never hold entities, the masker only has to replace `host`, `src_ip`, `dst_ip` and `user` with tokens and set `masked = true`. Until then C1's handoff refuses the package (`unmasked_evidence`).
 
 ## 7. Untrusted input
@@ -245,7 +245,7 @@ These have no labels. ICD's rules judge them after storage ([detection-rules.md]
 
 | Source | Form | Good to know |
 |---|---|---|
-| `linux-auth` | syslog of `auth.log` or `secure`, with an ISO 8601 time or the older `Dec 29 04:11:02` | The older time has no year and no zone. ICD takes the latest possible year and UTC, and notes this on the event |
+| `linux-auth` | syslog of `auth.log` or `secure`, with an ISO 8601 time or the older `Dec 29 04:11:02` | The older time has no year and no zone. ICD takes the latest possible year and UTC, and notes this on the event. "message repeated N times: [ ... ]" is one event of the message inside with `repeated` = N |
 | `web-access` | Common or combined log format of nginx and Apache | The upload must name the server (`source_host`). The address is decoded twice, because attackers encode twice |
 | `windows-events` | One flat JSON object per line, as NXLog writes it | The same reader as OTRF, without the research labels. The nested form of Winlogbeat is not read |
 | `wazuh-alerts` | `alerts.json` of Wazuh 4, one alert per line | From level 7 an alert in ICD. Version 5 is not tested |

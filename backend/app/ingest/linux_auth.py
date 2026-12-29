@@ -4,7 +4,9 @@ It reads syslog lines with an ISO 8601 time (rsyslog's default since Debian 12) 
 "Dec 29 04:11:02". The older form has no year and no zone: the year is the latest one that does
 not put the event after the upload, the zone is taken as UTC, and `timestamp_assumption` records
 both on the event. Messages of sshd, sudo, su, useradd, usermod, gpasswd and passwd get their own
-event type; any other message is kept as system_message.
+event type; any other message is kept as system_message. rsyslog writes a run of equal messages once
+and then "message repeated 20 times: [ ... ]": that line becomes one event of the message inside,
+with `repeated` = 20, which the detection rules count as 20.
 """
 
 import re
@@ -24,6 +26,7 @@ _LINE = re.compile(
     r"|(?P<old>[A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d))"
     r" (?P<host>\S+) (?P<program>[^\s:\[]+)(?:\[\d+\])?: ?(?P<message>.*)$"
 )
+_REPEATED = re.compile(r"^message repeated (?P<times>\d{1,6}) times: \[ ?(?P<message>.*)\]\s*$")
 _MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
 _FROM = r" from (?P<ip>\S+)(?: port (?P<port>\d+))?"
 _SSH = [
@@ -142,7 +145,13 @@ def parse_linux_auth(path: Path, context: IntakeContext) -> Iterator[Event | Qua
         except Rejected as exc:
             yield builder.rejected(line, exc.code, exc.reason)
             continue
-        event_type, summary, fields, extra = _read(found["program"], found["message"])
+        message, repeated = found["message"], None
+        if (again := _REPEATED.match(message)) is not None and int(again["times"]) > 0:
+            message, repeated = again["message"], int(again["times"])
+        event_type, summary, fields, extra = _read(found["program"], message)
+        if repeated is not None:
+            summary = f"{summary}, repeated {repeated} times"
+            extra = {**extra, "repeated": repeated}
         yield builder.event(
             line,
             timestamp=timestamp,

@@ -8,6 +8,7 @@ Version `detection-v1`, 29 December 2026. How ICD finds an attack in ordinary lo
 2. After an upload is stored, every rule reads the events of its own log formats, sorted by the time in the log. When the upload continues an earlier log, the events just before it are read as well, so an attack across two files is found.
 3. A rule matches one event, or counts events of one host, address or account in a time window. A window is measured in the time of the log, not the time of the upload.
 4. Matches close together become one **alert** with its events, the rule version and a fingerprint of the rule file.
+   A line "message repeated 20 times: [ ... ]", which rsyslog writes for equal messages, counts as 20. The alert shows this number; its list shows the stored lines.
 5. The matching events are marked as suspicious. Correlation builds incidents from suspicious events only.
 
 A rule never reads the label of a dataset. The labelled research datasets are not judged by rules, so measuring correlation on them stays fair.
@@ -42,7 +43,7 @@ The Windows rules also read the OTRF research files, which are Windows events.
 
 ## What the numbers mean
 
-- **Severity** is how bad it is when the alert is right. It goes into the risk formula ([correlation-and-risk-design.md](correlation-and-risk-design.md)).
+- **Severity** is how bad it is when the alert is right. The rule decides it: a field `severity` in an uploaded log cannot change it. It goes into the risk formula ([correlation-and-risk-design.md](correlation-and-risk-design.md)).
 - **Confidence** is how often we expect the alert to be right. It is an engineering judgement. **It was not measured**, because no labelled logs of a normal company are available to us.
 - Neither one is the business risk, and neither one says how good the AI report is.
 
@@ -51,7 +52,7 @@ The Windows rules also read the OTRF research files, which are Windows events.
 - 17 rules find 17 patterns. ICD does not replace a SIEM or an EDR, and an empty alert list does not mean that nothing happened.
 - Web rules see the address and the status of a request. An access log does not hold the body, so an attack in a form is not seen.
 - Thresholds are fixed. A slow attack below 5 failures in 10 minutes is missed.
-- The full command of `sudo` can be seen by analysts, but is not sent to the AI.
+- The full command of `sudo` can be seen by analysts, but is not sent to the AI. The AI gets the number, technique and severity of a Wazuh finding, not its description.
 
 ## Change or add a rule
 

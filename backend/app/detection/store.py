@@ -42,7 +42,7 @@ def _alert_row(
         "attack_type": d.attack_type,
         "technique_id": d.technique_id,
         "entities": dict(finding.group),
-        "event_count": len(finding.hits),
+        "event_count": finding.event_count,
         "first_event_at": finding.hits[0].timestamp,
         "last_event_at": finding.hits[-1].timestamp,
         "created_at": now,

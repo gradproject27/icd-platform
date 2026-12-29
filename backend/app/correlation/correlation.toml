@@ -1,7 +1,7 @@
 # Correlation engine v0 configuration (C3, T2-08). See docs/correlation-and-risk-design.md.
 # Any change here changes config_version.
 
-config_version = "correlation-v3"  # v3: stages of the detection rules' techniques; v2: Shellcode stage 3 -> 2 (ATT&CK TA0002, 25 Nov 2026)
+config_version = "correlation-v4"  # v4: equal gaps are cut into equal parts; v3: stages of the detection rules' techniques; v2: Shellcode stage 3 -> 2 (ATT&CK TA0002, 25 Nov 2026)
 
 # Gap window in minutes, boundary inclusive (OD-15; Q1 answered 28 Oct 2026).
 window_minutes = 15
@@ -17,7 +17,8 @@ keys = ["host", "ip_pair", "user"]
 
 # Size cap (W3-D13, decided 16 Nov 2026): an incident links at most max_incident_events events,
 # flagged and context together. A larger group is cut at its largest time gap between two
-# flagged events, again until every part fits; each part records why (Incident.split).
+# flagged events that leaves a quarter of the links on both sides, again until every part fits.
+# Equal gaps are cut into equal parts. Each part records why (Incident.split).
 [size_cap]
 max_incident_events = 500
 

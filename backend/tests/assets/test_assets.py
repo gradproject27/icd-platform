@@ -275,7 +275,7 @@ def test_an_import_with_one_bad_row_writes_nothing(db):
         ((HEADER + "=1+1,Ann,Billing,1,production,,web,,\n").encode(), "asset_id"),
         ((HEADER + "a1,A,B,1,production,maybe,web,,\n").encode(), "not yes or no"),
         ((HEADER + "a1,A,B,1,test,,w,,\na1,A,B,1,test,,v,,\n").encode(), "already on line 2"),
-        (b"x" * (2 * 1024 * 1024 + 1), "larger than 2 MB"),
+        pytest.param(b"x" * (2 * 1024 * 1024 + 1), "larger than 2 MB", id="over 2 MB"),
     ],
 )  # fmt: skip
 def test_unsafe_or_broken_files_are_refused(content, message):

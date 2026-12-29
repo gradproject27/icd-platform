@@ -3,7 +3,7 @@ asset_revisions, and the change is audited in the same transaction."""
 
 import csv
 import io
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from datetime import datetime
 
 from pydantic import ValidationError
@@ -63,12 +63,34 @@ class IdentifierTaken(ValueError):
     """Another asset holds this host name or address at an overlapping time."""
 
 
+_VALUES = 1_000  # in one IN (...) list; PostgreSQL takes at most 65,535 parameters
+
+
+def _chunks(ids: Sequence[str]) -> Iterator[Sequence[str]]:
+    for start in range(0, len(ids), _VALUES):
+        yield ids[start : start + _VALUES]
+
+
+def _rows(session: Session, ids: Sequence[str]) -> list[AssetRow]:
+    return [
+        row
+        for chunk in _chunks(ids)
+        for row in session.scalars(select(AssetRow).where(AssetRow.asset_id.in_(chunk)))
+    ]
+
+
 def _identifiers(session: Session, ids: Sequence[str]) -> dict[str, list[AssetIdentifier]]:
     found: dict[str, list[AssetIdentifier]] = {i: [] for i in ids}
-    rows = session.scalars(
-        select(AssetIdentifierRow)
-        .where(AssetIdentifierRow.asset_id.in_(ids))
-        .order_by(AssetIdentifierRow.kind, AssetIdentifierRow.value, AssetIdentifierRow.valid_from)
+    rows = (
+        row
+        for chunk in _chunks(ids)
+        for row in session.scalars(
+            select(AssetIdentifierRow)
+            .where(AssetIdentifierRow.asset_id.in_(chunk))
+            .order_by(
+                AssetIdentifierRow.kind, AssetIdentifierRow.value, AssetIdentifierRow.valid_from
+            )
+        )
     )
     for row in rows:
         found[row.asset_id].append(
@@ -131,25 +153,19 @@ def list_assets(
         return _assets(session, rows), total or 0
 
 
-_VALUES = 1_000
-
-
 def index_for(session: Session, names: Iterable[object | None]) -> AssetIndex:
     """The part of the register that holds any of these host names or addresses."""
     wanted = sorted({normalize_hostname(str(n)) for n in names if n is not None})
     held: set[str] = set()
-    for start in range(0, len(wanted), _VALUES):
+    for chunk in _chunks(wanted):
         held.update(
             session.scalars(
-                select(AssetIdentifierRow.asset_id).where(
-                    AssetIdentifierRow.value.in_(wanted[start : start + _VALUES])
-                )
+                select(AssetIdentifierRow.asset_id).where(AssetIdentifierRow.value.in_(chunk))
             )
         )
     if not held:
         return AssetIndex()
-    rows = session.scalars(select(AssetRow).where(AssetRow.asset_id.in_(held))).all()
-    return AssetIndex.build(_assets(session, rows))
+    return AssetIndex.build(_assets(session, _rows(session, sorted(held))))
 
 
 def history(engine: Engine, asset_id: str) -> list[AssetRevision]:
@@ -398,8 +414,7 @@ def _keep_validity(asset: AssetCreate, current: Asset, now: datetime) -> AssetCr
 
 
 def _current(session: Session, ids: list[str]) -> dict[str, Asset]:
-    rows = session.scalars(select(AssetRow).where(AssetRow.asset_id.in_(ids))).all()
-    return {a.asset_id: a for a in _assets(session, rows)}
+    return {a.asset_id: a for a in _assets(session, _rows(session, ids))}
 
 
 def _end_dropped(session: Session, asset_id: str, wanted: AssetInput, now: datetime) -> None:

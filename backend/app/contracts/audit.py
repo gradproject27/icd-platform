@@ -74,7 +74,6 @@ INCIDENT_SCOPED_EVENT_TYPES = frozenset(
         AuditEventType.INCIDENT_UPDATED,
         AuditEventType.RESPONSE_SAFETY_ESCALATED,
         AuditEventType.ANALYSIS_REQUESTED,
-        AuditEventType.RAW_RECORD_VIEWED,
         AuditEventType.CASE_ASSIGNED,
         AuditEventType.CASE_NOTE_ADDED,
         AuditEventType.CASE_VERDICT_RECORDED,

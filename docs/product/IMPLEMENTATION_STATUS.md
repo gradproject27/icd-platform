@@ -2,7 +2,7 @@
 
 29 December 2026. Started from `main` at `693fd12`. Both parts, the trusted core (P0) and the SOC workflow, are in draft pull request #78. **Nothing is merged.**
 
-**VERIFIED** means that the tests were run and passed locally on 29 December. The CI result is on the pull request.
+**VERIFIED** means that the tests were run and passed locally on 29 December. It does not mean that CI passed: there is no complete green CI run of pull request #78 yet ([why](TESTING_AND_EVALUATION.md)).
 
 ## The SOC workflow
 
@@ -10,7 +10,7 @@
 |---|---|---|---|
 | Read ordinary logs | IMPLEMENTED AND VERIFIED | Linux sign-ins, web access, Windows events, Wazuh alerts; repeats left out; bad lines kept | Collection without uploads. Files from a real company were not tested |
 | Detection rules | IMPLEMENTED AND VERIFIED | 17 rules, each with a test that fires and one that stays silent | How often they are wrong in a normal network is not measured |
-| Alerts, correlation, incidents | IMPLEMENTED AND VERIFIED | Alert list and page, reasons for each link, related incidents | Better grouping of very large attacks |
+| Alerts, correlation, incidents | IMPLEMENTED AND VERIFIED | Alert list and page, reasons for each link, related incidents. An attack above 500 events becomes the fewest equal parts, which name their group | One view over all parts of a very large attack |
 | Risk and assets | IMPLEMENTED AND VERIFIED | Fixed formula with visible parts, asset tiers | Expert ratings; known weaknesses of software |
 | AI investigation: path, citations, failure | IMPLEMENTED AND VERIFIED | Checked citations, observed and assumed kept apart, retries, escalation | |
 | AI investigation: quality of a real model | IMPLEMENTED BUT NOT FULLY VERIFIED | Prompt v3 with alerts and assets | Prompt v3 was only run with the stand-in model |

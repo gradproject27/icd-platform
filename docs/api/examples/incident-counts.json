@@ -22,10 +22,10 @@
     }
   ],
   "risk_config_versions": {
-    "risk-v0.2": 3
+    "risk-v0.3": 3
   },
   "correlation_config_versions": {
-    "correlation-v3": 3
+    "correlation-v4": 3
   },
   "unassigned_open": 3,
   "by_verdict": {},

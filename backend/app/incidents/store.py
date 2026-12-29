@@ -6,7 +6,7 @@ incident that is already stored replaces it and its links, so running the correl
 same upload again gives the same rows (C3's incident IDs are deterministic).
 """
 
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from datetime import datetime
 
 from sqlalchemy import Engine, delete, func, select
@@ -38,6 +38,16 @@ class IncidentConflict(Exception):
 
 class MissingEvents(Exception):
     """An incident links events that are not stored for its upload."""
+
+
+# Rows or IDs in one statement. PostgreSQL takes at most 65,535 parameters in one, and an
+# incident row has 12.
+_ID_CHUNK = 1_000
+
+
+def _chunks[T](items: Sequence[T]) -> Iterator[Sequence[T]]:
+    for start in range(0, len(items), _ID_CHUNK):
+        yield items[start : start + _ID_CHUNK]
 
 
 def _row(upload_id: str, incident: Incident, config_version: str) -> dict:
@@ -78,46 +88,54 @@ def store_incidents(
         raise ValueError("incident IDs must be unique")
     if not incidents:
         return 0
-    linked = {link.event_id for incident in incidents for link in incident.events}
+    linked = sorted({link.event_id for incident in incidents for link in incident.events})
     with Session(engine) as session, session.begin():
         if owner is not None and not holds(session.connection(), *owner):
             raise JobLost
-        others = session.scalars(
-            select(IncidentRow.incident_id).where(
-                IncidentRow.incident_id.in_(ids), IncidentRow.upload_id != upload_id
+        others = [
+            other
+            for chunk in _chunks(ids)
+            for other in session.scalars(
+                select(IncidentRow.incident_id).where(
+                    IncidentRow.incident_id.in_(chunk), IncidentRow.upload_id != upload_id
+                )
             )
-        ).all()
+        ]
         if others:
             raise IncidentConflict(
                 f"{len(others)} incident(s) are already stored for another upload, "
                 f"for example {sorted(others)[0]}."
             )
-        stored = set(
-            session.scalars(
+        stored = {
+            event_id
+            for chunk in _chunks(linked)
+            for event_id in session.scalars(
                 select(EventRow.event_id).where(
-                    EventRow.upload_id == upload_id, EventRow.event_id.in_(linked)
+                    EventRow.upload_id == upload_id, EventRow.event_id.in_(chunk)
                 )
             )
-        )
-        missing = sorted(linked - stored)
+        }
+        missing = [event_id for event_id in linked if event_id not in stored]
         if missing:
             raise MissingEvents(
                 f"{len(missing)} linked event(s) are not stored for upload {upload_id}, "
                 f"for example {', '.join(missing[:3])}."
             )
         rows = [_row(upload_id, incident, config_version) for incident in incidents]
-        statement = insert(IncidentRow).values(rows)
-        session.execute(
-            statement.on_conflict_do_update(
-                index_elements=[IncidentRow.incident_id],
-                set_={
-                    column: statement.excluded[column]
-                    for column in rows[0]
-                    if column != "incident_id"
-                },
+        for chunk in _chunks(rows):
+            statement = insert(IncidentRow).values(chunk)
+            session.execute(
+                statement.on_conflict_do_update(
+                    index_elements=[IncidentRow.incident_id],
+                    set_={
+                        column: statement.excluded[column]
+                        for column in rows[0]
+                        if column != "incident_id"
+                    },
+                )
             )
-        )
-        session.execute(delete(IncidentEventRow).where(IncidentEventRow.incident_id.in_(ids)))
+        for chunk in _chunks(ids):
+            session.execute(delete(IncidentEventRow).where(IncidentEventRow.incident_id.in_(chunk)))
         session.execute(
             insert(IncidentEventRow),
             [
@@ -198,9 +216,8 @@ def load_incidents(engine: Engine, upload_id: str) -> list[Incident]:
     return [Incident.model_validate(data) for data in rows]
 
 
-# Rows read per round trip while matching unflagged events, and IDs per IN (...) list.
+# Rows read per round trip while matching unflagged events.
 _STREAM_ROWS = 10_000
-_ID_CHUNK = 1_000
 
 
 def _events_that_can_matter(
@@ -231,8 +248,7 @@ def _events_that_can_matter(
         if not wanted.isdisjoint(key_values_of(*fields, config))
     ]
     context = []
-    for start in range(0, len(matching), _ID_CHUNK):
-        ids = matching[start : start + _ID_CHUNK]
+    for ids in _chunks(matching):
         context += [
             Event.model_validate(data)
             for data in session.scalars(

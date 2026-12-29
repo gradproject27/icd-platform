@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.api.errors import ApiException
 from app.api.schemas import DatasetSource, ErrorCode
+from app.auth.access import RawReader, audit_raw_view
 from app.contracts import Event, IncidentStatus, Severity
 from app.contracts.common import Id, NonEmptyStr, UtcDatetime, _Contract
 from app.contracts.event import SEVERITY_ORDER
@@ -41,7 +42,9 @@ class Alert(_Contract):
     attack_type: NonEmptyStr | None
     technique_id: NonEmptyStr | None
     entities: dict[str, str] = Field(description="What the events share, for example src_ip.")
-    event_count: Count
+    event_count: Count = Field(
+        description="How often it happened; a line that says 'repeated 20 times' counts as 20."
+    )
     first_event_at: UtcDatetime
     last_event_at: UtcDatetime
     created_at: UtcDatetime
@@ -214,7 +217,8 @@ def _guidance(alert: AlertRow) -> AlertGuidance | None:
 
 
 @router.get("/alerts/{alert_id}", response_model=AlertDetail)
-def get_alert(alert_id: str) -> AlertDetail:
+def get_alert(alert_id: str, raw_reader: RawReader) -> AlertDetail:
+    """The events come without the raw text of the log, unless a reader who may see it asks."""
     with Session(get_engine()) as session:
         found = session.execute(_query().where(AlertRow.alert_id == alert_id)).first()
         if found is None:
@@ -232,10 +236,17 @@ def get_alert(alert_id: str) -> AlertDetail:
             .order_by(EventRow.timestamp, EventRow.event_id)
             .limit(SHOWN_EVENTS)
         ).all()
+    events = [(Event.model_validate(data), role) for data, role in rows]
+    if raw_reader is None:
+        events = [(event.without_raw_text(), role) for event, role in events]
+    elif events:
+        audit_raw_view(
+            raw_reader, {"alert_id": alert_id, "events": len(events)}, found[0].incident_id
+        )
     return AlertDetail(
         alert=to_alert(*found),
         guidance=_guidance(found[0]),
-        events=[AlertEvent(event=Event.model_validate(data), role=role) for data, role in rows],
+        events=[AlertEvent(event=event, role=role) for event, role in events],
         linked_event_count=total or 0,
     )
 

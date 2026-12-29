@@ -390,7 +390,7 @@
                 "reason": "asset not rated (web-01): assumed 1.00 (CVSS v4.0: Not Defined = High, worst case)"
               }
             ],
-            "config_version": "risk-v0.2",
+            "config_version": "risk-v0.3",
             "computed_at": "2026-12-29T05:04:41.544970Z",
             "likelihood": 0.6831124058067775,
             "impact": 1.0,
@@ -420,7 +420,7 @@
           "analysis_attempts": 1,
           "latest_report_id": "rep-5e40709148ea4e67afa3fedf50e41c05",
           "confidence": 1.0,
-          "correlation_config_version": "correlation-v3",
+          "correlation_config_version": "correlation-v4",
           "split": null
         },
         "entities": {

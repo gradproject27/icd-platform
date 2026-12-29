@@ -15,7 +15,7 @@
             }
           ],
           "default": null,
-          "description": "Start of the original record, cut at 500 characters.",
+          "description": "Start of the original record, cut at 500 characters; only with include_raw.",
           "title": "Raw Excerpt"
         },
         "reason": {

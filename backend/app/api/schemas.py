@@ -321,7 +321,8 @@ class QuarantinedRecord(_Contract):
     reason_code: Code = Field(description="C2's reason code, for example bad_timestamp.")
     reason: NonEmptyStr = Field(description="Plain-language reason.")
     raw_excerpt: Annotated[str, StringConstraints(max_length=500)] | None = Field(
-        default=None, description="Start of the original record, cut at 500 characters."
+        default=None,
+        description="Start of the original record, cut at 500 characters; only with include_raw.",
     )
 
 

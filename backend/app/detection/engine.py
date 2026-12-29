@@ -27,6 +27,7 @@ class Hit:
     timestamp: datetime
     event_id: str
     distinct: str | None = None
+    times: int = 1  # how often the log says that it happened
 
     @property
     def order(self) -> tuple[datetime, str]:
@@ -42,6 +43,11 @@ class Finding:
     hits: tuple[Hit, ...]
     before: tuple[Hit, ...] = ()  # the earlier events that an `after` rule needed
 
+    @property
+    def event_count(self) -> int:
+        """How often it happened: a line "message repeated 20 times" counts as 20."""
+        return min(sum(h.times for h in self.hits), MAX_COUNT)
+
     def alert_id(self, upload_id: str) -> str:
         """Stable, so a repeated job gives the same alerts."""
         key = "|".join([upload_id, self.detection.rule_id, repr(self.group), self.hits[0].event_id])
@@ -49,6 +55,15 @@ class Finding:
 
 
 Key = tuple[str, ...]
+MAX_COUNT = 2**31 - 1  # what the alerts table can hold
+
+
+def _times(event: Event) -> int:
+    """Only our own Linux parser writes `repeated`; the same field of another log is just text."""
+    times = event.extra_fields.get("repeated")
+    if event.provenance.dataset_id != "linux-auth" or type(times) is not int:
+        return 1
+    return max(times, 1)
 
 
 def _holds(conditions: Iterable[Condition], event: Event) -> bool:
@@ -59,15 +74,17 @@ def _counted(hits: list[Hit], window: timedelta, least: int, distinct: bool) -> 
     """The hits that lie in a window with enough of them (two pointers over sorted hits)."""
     counted = [False] * len(hits)
     inside: Counter[str | None] = Counter()
-    start = marked = 0
+    start = marked = total = 0
     for end, hit in enumerate(hits):
         inside[hit.distinct] += 1
+        total += hit.times
         while hit.timestamp - hits[start].timestamp > window:
             inside[hits[start].distinct] -= 1
             if not inside[hits[start].distinct]:
                 del inside[hits[start].distinct]
+            total -= hits[start].times
             start += 1
-        if (len(inside) if distinct else end - start + 1) >= least:
+        if (len(inside) if distinct else total) >= least:
             for i in range(max(start, marked), end + 1):
                 counted[i] = True
             marked = end + 1
@@ -81,14 +98,15 @@ def _preceded(
     kept: list[Hit] = []
     used: dict[str, Hit] = {}
     recent: deque[Hit] = deque()
-    position = 0
+    position = total = 0
     for hit in hits:
         while position < len(earlier) and earlier[position].timestamp <= hit.timestamp:
             recent.append(earlier[position])
+            total += earlier[position].times
             position += 1
         while recent and hit.timestamp - recent[0].timestamp > window:
-            recent.popleft()
-        if len(recent) >= least:
+            total -= recent.popleft().times
+        if total >= least:
             kept.append(hit)
             used.update((h.event_id, h) for h in recent)
     return kept, sorted(used.values(), key=lambda h: h.order)
@@ -125,7 +143,12 @@ class Detector:
             if None in values or (rule.distinct and distinct is None):
                 continue
             key = (rule.id, tuple(str(v) for v in values))
-            hit = Hit(event.timestamp, event.event_id, None if distinct is None else str(distinct))
+            hit = Hit(
+                event.timestamp,
+                event.event_id,
+                None if distinct is None else str(distinct),
+                _times(event),
+            )
             if matches:
                 self._hits[key].append(hit)
             if earlier:
