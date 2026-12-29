@@ -597,19 +597,21 @@ def original_record(incident_id: str, event_id: str, who: CurrentIdentity) -> Or
     """The uploaded line an event came from (FR-05). It is the raw record, not masked, so reading
     it is audited."""
     with Session(get_engine()) as session:
-        row = _incident_row(session, incident_id)
+        _incident_row(session, incident_id)
         linked = session.get(IncidentEventRow, (incident_id, event_id))
         if linked is None:
             raise ApiException(
                 404, ErrorCode.NOT_FOUND, f"Event {event_id} is not in incident {incident_id}."
             )
+        # The event's own upload: an incident can hold events of several files.
+        upload_id = linked.upload_id
         data = session.scalar(
             select(EventRow.data).where(
-                EventRow.upload_id == row.upload_id, EventRow.event_id == event_id
+                EventRow.upload_id == upload_id, EventRow.event_id == event_id
             )
         )
     event = Event.model_validate(data)
-    path = get_settings().upload_dir / row.upload_id
+    path = get_settings().upload_dir / upload_id
     try:
         line = read_original(path, event.provenance.record_ref)
     except ValueError:

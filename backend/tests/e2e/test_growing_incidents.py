@@ -344,6 +344,21 @@ def test_an_upload_shows_the_incident_it_added_to(log, incidents):
 # ---- jobs that fail, and two workers -------------------------------------------------------------
 
 
+def test_the_original_line_of_every_file_can_be_opened(people, log, incidents, db):
+    # Different lines at the same line number: the answer must come from the event's own file.
+    log(attack(0, 10))
+    log(attack(100, 10))
+    incident_id = incidents()[0]["incident"]["incident_id"]
+    linked = links(db, incident_id)
+    assert len({upload for _, upload, _ in linked}) == 2
+    lines = []
+    for event_id, _, _ in linked:
+        answer = people["soc_analyst"].get(f"/incidents/{incident_id}/events/{event_id}/original")
+        assert answer.status_code == 200, answer.text
+        lines.append(answer.json()["line"])
+    assert sorted(lines) == sorted((attack(0, 10) + attack(100, 10)).splitlines())
+
+
 def queue(people, *contents):
     for n, content in enumerate(contents):
         answer = people["soc_analyst"].post(

@@ -25,7 +25,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, timedelta
 from http.cookiejar import CookieJar, DefaultCookiePolicy
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -60,6 +60,10 @@ def compose(*args: str, env: dict[str, str] | None = None) -> str:
             f"docker compose {args[0]} failed: {(done.stderr or done.stdout).strip()[-300:]}"
         )
     return done.stdout
+
+
+def day_before(found: re.Match[bytes]) -> bytes:
+    return str(date.fromisoformat(found[0].decode()) - timedelta(days=1)).encode()
 
 
 class Browser:
@@ -323,6 +327,9 @@ class Run:
         compose(*up, env=dead)
         try:
             log = (LOGS / "linux-auth.log").read_bytes().replace(b"web-01", host.encode())
+            # A day earlier: at the same time it would join the open incident of the first server,
+            # because the attacker and the accounts are the same.
+            log = re.sub(rb"^\d{4}-\d\d-\d\d", day_before, log, flags=re.MULTILINE)
             job = analyst.upload("linux-auth", "auth-b.log", log)
             listed = analyst.get(f"/incidents?upload_id={job['upload_id']}")["items"]
             check(listed, "no incident without the model")
