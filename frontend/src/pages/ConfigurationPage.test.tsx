@@ -18,7 +18,7 @@ function serve({ role = "soc_analyst", incidents }: { role?: UserRole | null; in
     if (path === "/api/me") {
       return role ? jsonResponse({ user: "dev", role }) : jsonResponse({ error: { code: "not_authenticated", message: "No user." } }, 401);
     }
-    if (path === "/api/incident-counts") return incidents ?? answerIncidents(url, list.items as IncidentSummary[])!;
+    if (path === "/api/incident-counts") return incidents ?? answerIncidents(url, list.items as unknown as IncidentSummary[])!;
     return jsonResponse({ error: { code: "not_found", message: "Not in this test." } }, 404);
   });
   return fetchMock;
