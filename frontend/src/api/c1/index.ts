@@ -383,6 +383,10 @@ export type {
   VulnerabilityInput,
 } from "./vulnerability-input";
 export type {
+  AttackOption,
   Vulnerability,
   VulnerabilityPage,
 } from "./vulnerability-page";
+export type {
+  Verification,
+} from "./vulnerability-verification";

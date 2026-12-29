@@ -1,5 +1,5 @@
 """Tables of the console features (migration 0017). None of them holds evidence and none of them
-changes a risk score or a decision: those stay in their own tables."""
+decides anything. Only a verified weakness is read by the risk (app/assets/weakness.py)."""
 
 from datetime import date, datetime
 from typing import Any
@@ -201,14 +201,30 @@ class VulnerabilityRow(Base):
         UniqueConstraint("asset_id", "cve", name="vulnerabilities_once"),
         CheckConstraint("status IN ('open', 'accepted', 'fixed')", name="vulnerabilities_status"),
         CheckConstraint("cvss IS NULL OR (cvss >= 0 AND cvss <= 10)", name="vulnerabilities_cvss"),
+        CheckConstraint("epss IS NULL OR (epss >= 0 AND epss <= 1)", name="vulnerabilities_epss"),
+        CheckConstraint(
+            "(verified_by IS NULL) = (verified_at IS NULL) "
+            "AND (verified_by IS NULL OR evidence IS NOT NULL)",
+            name="vulnerabilities_verified",
+        ),
+        CheckConstraint(
+            "(status = 'fixed') = (fixed_on IS NOT NULL)", name="vulnerabilities_fixed"
+        ),
     )
 
     vulnerability_id: Mapped[int] = _key()
     asset_id: Mapped[str] = mapped_column(ForeignKey("assets.asset_id"), index=True)
-    cve: Mapped[str] = mapped_column(String(32))
+    cve: Mapped[str] = mapped_column(String(32))  # or a CWE ID, for the company's own code
     title: Mapped[str] = mapped_column(String(300))
     severity: Mapped[str] = mapped_column(String(16))
     cvss: Mapped[float | None] = mapped_column(Float)
+    epss: Mapped[float | None] = mapped_column(Float)  # 0 to 1; changes daily, so with its day
+    epss_on: Mapped[date | None] = mapped_column(Date)
+    attacks: Mapped[list[str]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
+    evidence: Mapped[str | None] = mapped_column(Text)
+    verified_by: Mapped[str | None] = mapped_column(String(64))
+    verified_at: Mapped[datetime | None] = mapped_column(Timestamp)
+    fixed_on: Mapped[date | None] = mapped_column(Date)
     status: Mapped[str] = mapped_column(String(8))
     note: Mapped[str | None] = mapped_column(Text)
     source: Mapped[str] = mapped_column(String(120))

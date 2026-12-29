@@ -126,6 +126,26 @@ describe("actions reach the API", () => {
     await settle();
   });
 
+  it("shows what is verified, and verifies a weakness with its evidence and its attacks", async () => {
+    const fetchMock = open("/vulnerabilities", "risk_owner", (_, init) => (init?.method === "PUT" ? jsonResponse({}) : null));
+    const table = await screen.findByRole("table", { name: "Vulnerabilities" });
+    const [first, second] = within(table).getAllByRole("row").slice(1);
+    expect(first).toHaveTextContent("CVSS 10.0, EPSS 94% (2026-12-29)");
+    expect(first).toHaveTextContent("Used by: Attempt to run a command through the web site");
+    expect(second).toHaveTextContent("Not verified");
+    fireEvent.click(within(second!).getByRole("button", { name: "Check CWE-521 on asset-web-01" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText("How was it checked?"), { target: { value: "Tried a short password" } });
+    const attacks = within(dialog).getByLabelText<HTMLSelectElement>("Attacks that use it");
+    [...attacks.options].find((option) => option.value === "Brute Force")!.selected = true;
+    fireEvent.submit(attacks.closest("form")!);
+    expect(await sent(fetchMock, "PUT")).toEqual({
+      path: "/api/vulnerabilities/2/verification",
+      body: { verified: true, evidence: "Tried a short password", attacks: ["Brute Force"] },
+    });
+    await settle();
+  });
+
   it("shows the key of a new connector once", async () => {
     const fetchMock = open("/connectors", "system_administrator", (at, init) =>
       at === "/api/connectors" && init?.method === "POST" ? jsonResponse(connectorCreated, 201) : null,

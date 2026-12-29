@@ -10,12 +10,13 @@ Rules, in order:
 """
 
 import ipaddress
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime
 from functools import cached_property
 
 from app.assets.schemas import Asset, AssetMatch, normalize_hostname
+from app.assets.weakness import Weakness
 
 
 @dataclass(frozen=True)
@@ -55,6 +56,8 @@ class AssetIndex:
     """The register in memory, for matching many events. An empty register knows nothing."""
 
     held: Mapping[tuple[str, str], list[_Held]] = field(default_factory=dict)
+    # The verified weaknesses by asset ID, where the risk needs them (incidents/store.py).
+    weaknesses: Mapping[str, Sequence[Weakness]] = field(default_factory=dict)
 
     @classmethod
     def build(cls, assets: Iterable[Asset]) -> "AssetIndex":

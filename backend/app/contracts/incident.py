@@ -147,6 +147,12 @@ class AssetRisk(_Contract):
         min_length=1, description="Plain sentences: certainty, harm, likelihood, impact, risk."
     )
     missing: list[RiskFlag] = Field(description="What was not known for this asset.")
+    weaknesses: list[NonEmptyStr] = Field(
+        default_factory=list,
+        max_length=10,
+        description="CVE or CWE IDs of the verified weaknesses that the deciding attack uses "
+        "(contracts 1.10).",
+    )
 
 
 class NistAssessment(_Contract):

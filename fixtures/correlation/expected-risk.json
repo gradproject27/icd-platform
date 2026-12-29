@@ -1,6 +1,6 @@
 {
   "fixture_version": "c3-risk-fixtures-v2",
-  "risk_config_version": "nist-v1",
+  "risk_config_version": "nist-v2",
   "assets_file": "assets.toml",
   "note": "Expected NIST SP 800-30 risk per incident of expected-incidents.json, by start_event_id, worked out by hand from the tables. Checked by an independent reference in backend/tests/test_correlation_fixtures.py.",
   "incidents": [

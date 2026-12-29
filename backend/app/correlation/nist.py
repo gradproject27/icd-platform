@@ -91,6 +91,7 @@ class NistConfig:
     default_confidence: float = 1.0
     dataset_confidence: Mapping[str, float] = field(default_factory=dict)
     corroboration_stages: int = 2
+    weakness_levels: int = 1  # a verified weakness that the attack uses adds this much harm
     stages: Mapping[str, str] = field(default_factory=dict)
     assumed_impact: Level = Level.HIGH
     availability_only: frozenset[str] = frozenset()
@@ -116,6 +117,8 @@ class NistConfig:
             raise ValueError("confidences must be 0 to 1")
         if self.corroboration_stages < 2:
             raise ValueError("corroboration needs at least two stages")
+        if self.weakness_levels not in (0, 1):
+            raise ValueError("a weakness adds no level or one")
         for name, table in (("likelihood", self.likelihood), ("risk", self.risk)):
             rows = [table.get(level, ()) for level in LEVELS]
             if any(len(row) != len(LEVELS) for row in rows):
@@ -142,8 +145,23 @@ class NistConfig:
         level = next((lv for lv, limit in self.certainty if confidence >= limit), Level.VERY_LOW)
         return LEVELS[min(rank(level) + corroborated, len(LEVELS) - 1)]
 
-    def rate(self, certainty: Level, stage: str, outcome: Outcome, impact: Level) -> Rated:
-        harm = self.harm[stage][OUTCOMES.index(outcome)]
+    def harm_of(self, stage: str, outcome: Outcome, *, weakness: bool = False) -> Level:
+        """A blocked attempt did not get to use the weakness."""
+        level = rank(self.harm[stage][OUTCOMES.index(outcome)])
+        if weakness and outcome != "blocked":
+            level += self.weakness_levels
+        return LEVELS[min(level, len(LEVELS) - 1)]
+
+    def rate(
+        self,
+        certainty: Level,
+        stage: str,
+        outcome: Outcome,
+        impact: Level,
+        *,
+        weakness: bool = False,
+    ) -> Rated:
+        harm = self.harm_of(stage, outcome, weakness=weakness)
         likelihood = self.likelihood[certainty][rank(harm)]
         return Rated(certainty, harm, likelihood, impact, self.risk[likelihood][rank(impact)])
 
@@ -175,6 +193,7 @@ def load_nist_config(path: Path, assets_path: Path | None = None) -> NistConfig:
         default_confidence=raw["confidence"]["default"],
         dataset_confidence=dict(raw["confidence"].get("dataset", {})),
         corroboration_stages=raw["corroboration"]["stages"],
+        weakness_levels=raw["weakness"]["levels"],
         harm={stage: _row(row) for stage, row in raw["harm"].items()},
         stages=dict(raw.get("stages", {})),
         proof_rules=frozenset(raw["proof"]["rules"]),

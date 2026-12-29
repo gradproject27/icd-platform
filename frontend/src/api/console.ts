@@ -43,6 +43,7 @@ import type {
   VulnerabilityImport,
   VulnerabilityInput,
   VulnerabilityPage,
+  Verification,
 } from "./c1";
 import { request } from "./client";
 
@@ -116,11 +117,13 @@ export const getCampaigns = (window: Window, signal?: Signal) => read<CampaignLi
 export const getAdvice = (signal?: Signal) => read<AdviceList>("/advice", {}, signal);
 export const listFileChanges = (query: Page & Window & { q: string }, signal?: Signal) => read<FileChangePage>("/file-changes", query, signal);
 
-export const listVulnerabilities = (query: Page & { status?: string | null; severity?: string | null; q?: string }, signal?: Signal) =>
+export const listVulnerabilities = (query: Page & { status?: string | null; severity?: string | null; verified?: string | null; q?: string }, signal?: Signal) =>
   read<VulnerabilityPage>("/vulnerabilities", query, signal);
 export const addVulnerability = (body: VulnerabilityInput) => send<unknown>("POST", "/vulnerabilities", body);
 export const changeVulnerability = (vulnerabilityId: number, body: VulnerabilityChange) =>
   send<unknown>("PUT", `/vulnerabilities/${vulnerabilityId}`, body);
+export const verifyVulnerability = (vulnerabilityId: number, body: Verification) =>
+  send<unknown>("PUT", `/vulnerabilities/${vulnerabilityId}/verification`, body);
 export const importVulnerabilities = (file: File, source: string, dryRun: boolean) =>
   upload<VulnerabilityImport>(path("/vulnerabilities/import", { source, dry_run: dryRun }), file);
 

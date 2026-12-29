@@ -1,4 +1,4 @@
-"""Rate stored incidents again when the business impact behind them is confirmed (risk update).
+"""Rate stored incidents again when an impact is confirmed or a verified weakness changes.
 
 Only undecided incidents change: what a person has decided on stays as it was. The old result stays
 in risk_assessments, and every change is audited.
@@ -93,7 +93,7 @@ def rerate(
                 )
                 changed.append(incident.incident_id)
                 if _level(incident) > _level(before) and response.look_again(
-                    session, incident.incident_id, "a confirmed impact raised the risk level"
+                    session, incident.incident_id, f"the risk level rose: {details['change']}"
                 ):
                     look_again.append(incident.incident_id)
     session.add_all(analysis_jobs_for(session, look_again, now, max_attempts))
@@ -143,11 +143,17 @@ def _store(
 
 
 def rerate_asset(
-    session: Session, asset: Asset, now: datetime, response: ResponseEngine, max_attempts: int
+    session: Session,
+    asset: Asset,
+    now: datetime,
+    response: ResponseEngine,
+    max_attempts: int,
+    change: str = "asset impact confirmed",
 ) -> list[str]:
-    """The undecided incidents on an asset whose impact the Risk Owner has just confirmed."""
+    """The undecided incidents on an asset, after its confirmed impact or a verified weakness of it
+    changed."""
     details = {
-        "change": "asset impact confirmed",
+        "change": change,
         "asset_id": asset.asset_id,
         "asset_version": str(asset.version),
     }

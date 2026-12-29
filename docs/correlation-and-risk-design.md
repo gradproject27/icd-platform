@@ -470,7 +470,7 @@ One reviewed table per dataset, pinned to ATT&CK v20: dataset label, technique I
 
 Outcome `O` (R2), asset impact `I` (R3), severity for unknown types (R4), score range and completeness (R5) and the validation plan (R6) are not decided. Options and recommendations: decision document "Risk score inputs: recommendations" of 25 Nov 2026. A better `C` alone does not fix the high share of High incidents on UNSW-NB15, because `I` is still 1.0 there.
 
-## 9B. Incident risk by NIST SP 800-30 (`nist-v1`, 30 Dec 2026)
+## 9B. Incident risk by NIST SP 800-30 (`nist-v2`, 30 Dec 2026)
 
 Direction of the project owner (NR-1). It replaces sections 9 and 9A. Code: `nist.py`, `levels.py` and `risk.py` in `backend/app/correlation/`; every value is in `risk.toml`. The LLM never sets a risk.
 
@@ -502,6 +502,8 @@ NIST gives the two tables. The certainty and harm scales are the team's own (NR-
 
 *Confirmed* needs a hit of one of the six rules in `[proof]`. An allowed connection or a `200 OK` proves nothing. A web answer of 500 or more is an error, not a refusal, so the result is not known.
 
+**Weakness.** When the attack uses a weakness of the asset that a person verified and that was not repaired before, harm is one level higher, except for a blocked attempt ([asset-register.md](asset-register.md)). CVSS and EPSS never enter the risk.
+
 ### 9B.3 What is not known
 
 | Missing | What ICD does | Flag |
@@ -516,13 +518,14 @@ Each incident stores every step with its level and its reason (`RiskAssessment.n
 
 ### 9B.4 When it is computed
 
-As in 9A.3, and also when a Risk Owner confirms an impact: then the undecided incidents of that asset are rated again. After a change of the method, `python -m app.incidents.rerate` does the same for all undecided incidents. Decided ones keep their risk.
+As in 9A.3, and also when a Risk Owner confirms an impact or a verified weakness changes: then the undecided incidents of that asset are rated again. After a change of the method, `python -m app.incidents.rerate` does the same for all undecided incidents. Decided ones keep their risk.
 
 ### 9B.5 Limits
 
 - With a High certainty, a blocked exploit and one with an unknown result both reach likelihood Moderate, so both are Medium on an asset of High impact. The list only sorts them apart.
 - Only a comparison with ratings by several people can show whether the scales are right. That has not been done yet.
-- Known weaknesses, the risk that remains after a response, and accepting a risk are later steps.
+- The link between a weakness and an attack is as good as the person who enters it.
+- The risk that remains after a response, and accepting an incident's risk are later steps.
 
 ## 10. Decision record
 

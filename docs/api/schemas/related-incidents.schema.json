@@ -144,6 +144,16 @@
           },
           "title": "Stride",
           "type": "array"
+        },
+        "weaknesses": {
+          "description": "CVE or CWE IDs of the verified weaknesses that the deciding attack uses (contracts 1.10).",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "maxItems": 10,
+          "title": "Weaknesses",
+          "type": "array"
         }
       },
       "required": [

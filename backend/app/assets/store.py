@@ -172,6 +172,10 @@ def get_asset(engine: Engine, asset_id: str) -> Asset:
         return _assets(session, [row])[0]
 
 
+def get_assets(session: Session, asset_ids: Sequence[str]) -> list[Asset]:
+    return _assets(session, _rows(session, asset_ids))
+
+
 def list_assets(
     engine: Engine, *, search: str | None = None, tier: int | None = None, limit=100, offset=0
 ) -> tuple[list[Asset], int]:

@@ -419,6 +419,23 @@ export interface AssetRisk {
    * STRIDE classes of the attack type.
    */
   stride: string[];
+  /**
+   * CVE or CWE IDs of the verified weaknesses that the deciding attack uses (contracts 1.10).
+   *
+   * @maxItems 10
+   */
+  weaknesses?:
+    | []
+    | [string]
+    | [string, string]
+    | [string, string, string]
+    | [string, string, string, string]
+    | [string, string, string, string, string]
+    | [string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string, string, string];
 }
 /**
  * One evidence group behind the score: its strongest event (contracts 1.1).

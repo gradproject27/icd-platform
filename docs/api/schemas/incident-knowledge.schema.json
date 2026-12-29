@@ -98,13 +98,49 @@
           ],
           "title": "Cvss"
         },
+        "epss": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Epss"
+        },
+        "epss_on": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Epss On"
+        },
         "severity": {
           "$ref": "#/$defs/Severity"
+        },
+        "status": {
+          "enum": [
+            "open",
+            "accepted"
+          ],
+          "title": "Status",
+          "type": "string"
         },
         "title": {
           "minLength": 1,
           "title": "Title",
           "type": "string"
+        },
+        "verified": {
+          "description": "Only a verified one can raise the harm in a risk.",
+          "title": "Verified",
+          "type": "boolean"
         },
         "vulnerability_id": {
           "title": "Vulnerability Id",
@@ -117,7 +153,11 @@
         "cve",
         "title",
         "severity",
-        "cvss"
+        "cvss",
+        "epss",
+        "epss_on",
+        "status",
+        "verified"
       ],
       "title": "KnownWeakness",
       "type": "object"
@@ -136,7 +176,7 @@
     }
   },
   "additionalProperties": false,
-  "description": "What ICD knows about the values of an incident. For the reader only: neither the risk score\nnor the model's input uses it.",
+  "description": "What ICD knows about the values of an incident, for the reader. The risk has already used\nthe verified weaknesses that the attack uses, and nothing else of this.",
   "properties": {
     "incident_id": {
       "maxLength": 128,
@@ -152,8 +192,19 @@
       "title": "Indicators",
       "type": "array"
     },
+    "no_information": {
+      "description": "Registered assets of the incident for which no weakness was ever recorded.",
+      "items": {
+        "maxLength": 128,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9._:-]+$",
+        "type": "string"
+      },
+      "title": "No Information",
+      "type": "array"
+    },
     "weaknesses": {
-      "description": "Open ones, of the assets involved.",
+      "description": "Not repaired, of the assets involved; verified ones first.",
       "items": {
         "$ref": "#/$defs/KnownWeakness"
       },
@@ -164,7 +215,8 @@
   "required": [
     "incident_id",
     "indicators",
-    "weaknesses"
+    "weaknesses",
+    "no_information"
   ],
   "title": "IncidentKnowledge",
   "type": "object"

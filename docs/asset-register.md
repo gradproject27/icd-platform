@@ -78,8 +78,26 @@ pc-044,Sales,Laptop,4,production,false,,,pc-044,,10.0.5.44
 ## What it changes
 
 - **Risk.** The impact that the Risk Owner confirmed is the business impact in the incident's risk ([method](correlation-and-risk-design.md), section 9B). A changed rating that waits for confirmation does not count yet: the last confirmed one does. An asset that is not registered, not certain or never confirmed counts as High, and the incident says that this was assumed.
+- **Verified weaknesses.** See below. They raise the harm of an attack that uses them.
 - **Open incidents.** Confirming an impact rates every undecided incident of that asset again, in the same transaction. A decided incident keeps the risk that the decision was based on.
 - **Response.** The safety gate ([response-workflow-spec.md](response-workflow-spec.md), section 7a). An asset without a confirmed impact is never acted on automatically.
+
+## Weaknesses
+
+The page Vulnerabilities holds what a scanner or a person reported: a CVE, or a CWE class for a flaw in the company's own code.
+
+| State | Effect on the risk |
+|---|---|
+| Reported, not verified | None, however serious it is |
+| Verified, and the attack uses it | One level more harm, unless the attempt was blocked |
+| Verified, accepted | The same: accepting a weakness does not repair it |
+| Repaired | None for attacks after the day of the repair. Earlier attacks keep it |
+
+- **To verify** needs the way it was checked, and names the attacks that use it: ICD's detection rules or ATT&CK techniques. An alert of another tool that names the CVE is found by itself.
+- Verifying, taking it back, or a repair rates the undecided incidents of the asset again.
+- A repaired weakness that a scan finds again must be verified again.
+- **CSV import:** `asset, cve, title` and `severity` or `cvss`; optional `epss`, `verified` (yes), `evidence`, `attacks` (separated by semicolons). Example: [weaknesses.csv](../fixtures/company/weaknesses.csv).
+- ICD does not scan, and does not fetch CVSS or EPSS from the internet.
 
 ## Limits
 

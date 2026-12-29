@@ -32,6 +32,7 @@ from app.incidents.models import IncidentEventRow, IncidentRow, RiskAssessmentRo
 from app.jobs.errors import JobLost
 from app.jobs.queue import holds
 from app.models import EventRow
+from app.soc.weaknesses import verified_weaknesses
 
 
 class IncidentConflict(Exception):
@@ -304,7 +305,9 @@ def _events_that_can_matter(
 
 def _register(session: Session, events: Sequence[Event]) -> AssetIndex:
     """The register entries that a score of these events can need."""
-    return index_for(session, {asset_of(e) for e in events if e.suspicious})
+    register = index_for(session, {asset_of(e) for e in events if e.suspicious})
+    register.weaknesses = verified_weaknesses(session, register.by_id)
+    return register
 
 
 def _snapshots(

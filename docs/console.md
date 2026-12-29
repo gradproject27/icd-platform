@@ -73,7 +73,9 @@ A playbook is a list of steps for a kind of incident. Started on an incident, it
 
 ## Threat intelligence, decoys and vulnerabilities
 
-The lists are your own: entered by hand or imported as CSV. ICD asks no outside service, so no address of yours leaves the network. A match is shown on the incident and on the list as a hint. **It does not change the risk score**: the formula and its approved inputs stay as they are.
+The lists are your own: entered by hand or imported as CSV. ICD asks no outside service, so no address of yours leaves the network. A match with an indicator or a decoy is a hint and **does not change the risk**.
+
+A weakness is *reported* until a person verifies it: how it was checked, and which attacks use it. Only a verified one can change a risk ([asset-register.md](asset-register.md)). CVSS says how bad a weakness is, EPSS how likely someone uses it within 30 days. Both are shown with the weakness and never enter the risk.
 
 ## AI Copilot
 

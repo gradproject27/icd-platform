@@ -4,7 +4,7 @@ design, the rules that must hold for every input, and what happens when somethin
 import itertools
 import json
 from dataclasses import replace
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -12,11 +12,13 @@ import pytest
 from app.assets.matching import AssetIndex
 from app.assets.schemas import Asset, Confirmation
 from app.assets.store import parse_csv
+from app.assets.weakness import Weakness
 from app.contracts import Detection, Event, Level, RiskFlag
 from app.correlation import check_level, correlate, load_config, load_risk_config, score_incidents
 from app.correlation.nist import LEVELS, OUTCOMES, Impact, rank
 from app.correlation.risk import score_incident
 from app.detection.rules import active_rules
+from app.soc.weaknesses import attack_options
 from tests.correlation.test_risk_score import EVENTS, FIXTURES, NOW, T0, ev, incident_of
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -248,7 +250,7 @@ def test_the_factors_add_up_and_explain():
     risk = risk_of([hit(1, "web-secret-file-read", "hr-01")])
     assert [f.name for f in risk.factors] == ["likelihood", "impact"]
     assert sum(f.contribution for f in risk.factors) == pytest.approx(risk.score)
-    assert (risk.likelihood, risk.impact, risk.config_version) == (1.0, 0.8, "nist-v1")
+    assert (risk.likelihood, risk.impact, risk.config_version) == (1.0, 0.8, "nist-v2")
     assert risk.nist.assets[0].reasons == [
         "Certainty high: detection confidence 0.80",
         "Harm very high: stage exploitation, success is confirmed by rule web-secret-file-read",
@@ -333,3 +335,82 @@ def test_event_and_time_do_not_matter_beyond_the_evidence():
         event.model_dump() | {"timestamp": datetime(2026, 3, 1, tzinfo=UTC)}
     )
     assert risk_of([event]).nist == risk_of([later]).nist
+
+
+# ---- weaknesses (step 4) -----------------------------------------------------------------------
+
+
+def weak(asset_id="web-01", name="CWE-89", attacks=("web-sql-injection",), fixed_on=None):
+    known = {asset_id: [Weakness(name, frozenset(attacks), fixed_on)]}
+    register = AssetIndex.build(COMPANY.values())
+    register.weaknesses = known
+    return register
+
+
+def wazuh(title, groups="web, attack"):
+    event = ev(1, 0, status="unlabelled", host="web-01", extra={"wazuh_groups": groups})
+    found = Detection(rule_id="wazuh:31166", rule_version="source", source="source_tool",
+                      title=title, severity="high", confidence=0.7)  # fmt: skip
+    return event.model_copy(update={"detections": [found]})
+
+
+def top_of(event, register):
+    return risk_of([event], register).nist.assets[0]
+
+
+def test_a_verified_weakness_that_the_attack_uses_adds_one_level_of_harm():
+    injection = hit(1, "web-sql-injection", "web-01")
+    before, after = risk_of([injection]), risk_of([injection], weak())
+    top = after.nist.assets[0]
+    assert (top.certainty, top.harm, top.likelihood, top.impact, top.risk) == (H, H, H, H, H)
+    assert (before.score, after.score, top.weaknesses) == (50, 80, ["CWE-89"])
+    assert top.reasons[1].endswith("one level more because the verified weakness CWE-89 was open")
+
+
+@pytest.mark.parametrize(
+    ("event", "register"),
+    [
+        (hit(1, "web-sql-injection", "web-01"), weak("hr-01")),  # of another asset
+        (hit(1, "web-path-traversal", "web-01"), weak()),  # another attack
+        (hit(1, "web-sql-injection", "web-01"), weak(fixed_on=T0.date() - timedelta(days=1))),
+        (hit(1, "web-sql-injection", "nobody-knows"), weak("nobody-knows")),  # not registered
+        (wazuh("Something else"), weak(name="CVE-2021-44228")),
+        # Wazuh's scanner says that the weakness exists. Nobody used it.
+        (
+            wazuh("CVE-2021-44228 affects log4j", "vulnerability-detector"),
+            weak(name="CVE-2021-44228"),
+        ),
+    ],
+)
+def test_a_weakness_that_this_attack_did_not_use_changes_nothing(event, register):
+    assert top_of(event, register) == top_of(event, REGISTER)
+
+
+def test_a_blocked_attempt_did_not_use_it():
+    top = top_of(hit(1, "web-sql-injection", "web-01", extra={"action": "blocked"}), weak())
+    assert (top.harm, top.weaknesses) == (L, ["CWE-89"])
+    assert "one level more" not in top.reasons[1]
+
+
+def test_a_repair_does_not_change_what_happened_before_it():
+    attack = hit(1, "web-sql-injection", "web-01")
+    assert top_of(attack, weak(fixed_on=T0.date())).harm == H
+
+
+def test_it_is_found_by_technique_or_by_the_cve_that_a_tool_names():
+    by_type = weak(attacks=["Exploit Public-Facing Application"])
+    assert top_of(hit(1, "web-path-traversal", "web-01"), by_type).harm == H
+    event = wazuh("Log4j RCE attempt (cve-2021-44228)")
+    assert top_of(event, weak(name="CVE-2021-44228", attacks=[])).harm == H
+
+
+def test_a_weakness_never_lowers_a_risk_and_never_passes_very_high():
+    for stage, outcome in itertools.product(CONFIG.harm, OUTCOMES):
+        without = CONFIG.harm_of(stage, outcome)
+        added = rank(CONFIG.harm_of(stage, outcome, weakness=True)) - rank(without)
+        assert added == (0 if outcome == "blocked" or without == VH else 1)
+
+
+def test_every_attack_that_can_use_a_weakness_has_a_harm_row():
+    options = attack_options()
+    assert {"web-sql-injection", "Brute Force"} <= set(options) and "web-scan" not in options

@@ -150,6 +150,7 @@ ROUTES: dict[tuple[str, str], Permission] = {
     ("GET", "/vulnerabilities"): P.READ_ASSETS,
     ("POST", "/vulnerabilities"): P.WRITE_ASSETS,
     ("PUT", "/vulnerabilities/{vulnerability_id}"): P.WRITE_ASSETS,
+    ("PUT", "/vulnerabilities/{vulnerability_id}/verification"): P.WRITE_ASSETS,
     ("POST", "/vulnerabilities/import"): P.WRITE_ASSETS,
     ("GET", "/incidents/{incident_id}/work"): P.READ_INCIDENTS,
     ("POST", "/incidents/{incident_id}/tasks"): P.WORK_CASES,

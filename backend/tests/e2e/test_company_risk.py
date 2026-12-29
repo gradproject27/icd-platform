@@ -143,7 +143,7 @@ def test_after_the_method_changed_the_undecided_incidents_can_be_rated_again(
     monkeypatch.setenv("ICD_RISK_CONFIG", "")
     assert main() == 0
     assert "1 undecided incidents, 1 rated again" in capsys.readouterr().out
-    assert risks(people)[incident_id]["config_version"] == "nist-v1"
+    assert risks(people)[incident_id]["config_version"] == "nist-v2"
     assert main() == 0
     assert "0 rated again" in capsys.readouterr().out
     assert len(updates(people, incident_id)) == 1

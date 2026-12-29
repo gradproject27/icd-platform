@@ -33,6 +33,7 @@ from pathlib import Path
 from typing import Literal
 
 from app.assets.matching import AssetIndex
+from app.assets.weakness import used_weaknesses
 from app.confidence.values import Confidence
 from app.contracts import (
     AssetRisk,
@@ -52,6 +53,7 @@ from app.correlation.nist import Impact, NistConfig, Outcome, Rated, load_nist_c
 
 TOP_CONTRIBUTORS = 3
 MAX_LISTED_ASSETS = 10
+MAX_LISTED_WEAKNESSES = 10
 _CLOCK_TEXT = {
     "incident": "this incident's latest flagged event",
     "upload": "the latest event of the upload",
@@ -486,6 +488,7 @@ class _Judged:
     basis: str
     impact_text: str
     rated: Rated
+    weaknesses: list[str]
 
     @property
     def order(self) -> tuple:
@@ -550,6 +553,9 @@ def _asset_risk(j: _Judged, corroborated: bool, stages: int, config: NistConfig)
         "unknown": "the logs do not show whether it worked",
         "confirmed": f"success is confirmed by rule {j.proof}",
     }[j.outcome]
+    if j.weaknesses and r.harm != config.harm_of(j.stage, j.outcome):
+        names = " and ".join(j.weaknesses[:2])
+        result += f", one level more because the verified weakness {names} was open"
     stage = "stage not known" if j.stage == "unknown" else f"stage {j.stage.replace('_', ' ')}"
     part = "availability only, " if only_available else ""
     assumed = "assumed: " if j.basis == "assumed" else ""
@@ -576,6 +582,7 @@ def _asset_risk(j: _Judged, corroborated: bool, stages: int, config: NistConfig)
             f"Risk {text_of(r.risk)}: likelihood and impact (NIST Table I-2)",
         ],
         missing=missing,
+        weaknesses=j.weaknesses[:MAX_LISTED_WEAKNESSES],
     )
 
 
@@ -606,12 +613,16 @@ def _score_nist(
             impact.availability if event.attack_type in config.availability_only else impact.highest
         )
         stage = stage_of(event)
+        weak = []
+        if register is not None and asset_id is not None:
+            weak = used_weaknesses(event, register.weaknesses.get(asset_id, ()))
         rated = config.rate(
-            config.certainty_of(confidence, corroborated=corroborated), stage, outcome, level
-        )
+            config.certainty_of(confidence, corroborated=corroborated), stage, outcome, level,
+            weakness=bool(weak),
+        )  # fmt: skip
         name = asset_of(event)
         judged = _Judged(
-            event, name, asset_id, stage, outcome, proof, confidence, basis, why, rated
+            event, name, asset_id, stage, outcome, proof, confidence, basis, why, rated, weak
         )
         for table, key in (
             (best, asset_id or f"name:{name}"),

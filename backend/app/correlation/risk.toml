@@ -7,7 +7,7 @@
 # up, so the size of an incident does not raise its risk. [certainty], [harm] and [proof] are ICD's
 # own scales: NIST does not say how a log becomes a likelihood. They need C3's review.
 # The formula before this one is risk-v0.3.toml. Any change to a value here changes config_version.
-config_version = "nist-v1"
+config_version = "nist-v2"  # v2: a verified weakness adds harm (step 4)
 method = "nist-sp-800-30"
 
 [thresholds]
@@ -41,6 +41,12 @@ precinct6 = 0.8
 [corroboration]
 # One level more certainty when the incident shows this many different attack stages.
 stages = 2
+
+[weakness]
+# This many levels more harm when the attack uses a weakness of the asset that a person verified
+# and that was not repaired before (app/assets/weakness.py). Not for a blocked attempt. CVSS and
+# EPSS never count: they rate the weakness, not this incident.
+levels = 1
 
 [harm]
 # How likely it is that the attack caused harm, by its stage (correlation.toml, and [stages]

@@ -154,6 +154,7 @@ SHAPES: dict[str, type[BaseModel]] = {
     "vulnerability-page": vulnerabilities.VulnerabilityPage,
     "vulnerability-input": vulnerabilities.VulnerabilityInput,
     "vulnerability-change": vulnerabilities.VulnerabilityChange,
+    "vulnerability-verification": vulnerabilities.Verification,
     "vulnerability-import": vulnerabilities.VulnerabilityImport,
     "case-work": work.CaseWork,
     "playbook-list": work.PlaybookList,
