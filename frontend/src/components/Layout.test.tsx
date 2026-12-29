@@ -64,7 +64,20 @@ describe("Layout: sidebar", () => {
     const names = within(nav)
       .getAllByRole("link")
       .map((link) => link.textContent);
-    expect(names).toEqual(["Overview", "Incidents", "Review", "Entities", "Upload", "Assets", "Configuration"]);
+    expect(names).toEqual([
+      "Overview",
+      "Alerts",
+      "Incidents",
+      "Cases",
+      "AI analysis",
+      "Risk",
+      "Assets",
+      "Review queue",
+      "Response center",
+      "Upload",
+      "Detection rules",
+      "Configuration",
+    ]);
     expect(within(nav).getByRole("link", { name: "Overview" })).toHaveAttribute("href", "/overview");
     expect(within(nav).getByRole("link", { name: "Upload" })).toHaveAttribute("href", "/upload");
     await screen.findByText("API online");
@@ -73,7 +86,7 @@ describe("Layout: sidebar", () => {
   it("marks the current page link as active", async () => {
     await renderShell("/entities");
     const nav = screen.getByRole("navigation", { name: "Main" });
-    expect(within(nav).getByRole("link", { name: "Entities" })).toHaveAttribute("aria-current", "page");
+    expect(within(nav).getByRole("link", { name: "Risk" })).toHaveAttribute("aria-current", "page");
     expect(within(nav).getByRole("link", { name: "Incidents" })).not.toHaveAttribute("aria-current");
     await screen.findByText("API online");
   });
@@ -87,7 +100,7 @@ describe("Layout: sidebar", () => {
     expect(collapse).toHaveAttribute("aria-pressed", "true");
     expect(container.querySelector(".shell")).toHaveClass("shell--collapsed");
     expect(window.localStorage.getItem(SIDEBAR_STORAGE_KEY)).toBe("1");
-    expect(screen.getByRole("link", { name: "Review" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Review queue" })).toBeInTheDocument();
     await screen.findByText("API online");
     unmount();
 

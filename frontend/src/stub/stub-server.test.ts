@@ -99,7 +99,15 @@ describe("stub server", () => {
     expect(items).toHaveLength(13);
     const times = items.map((item) => Date.parse(item.incident.first_event_at));
     expect(times).toEqual([...times].sort((a, b) => b - a));
-    expect(Object.keys(items[0]!).sort()).toEqual(["entities", "incident", "recommended_scenario_id"]);
+    expect(Object.keys(items[0]!).sort()).toEqual([
+      "alert_count",
+      "assignee",
+      "detected_by",
+      "entities",
+      "incident",
+      "recommended_scenario_id",
+      "verdict",
+    ]);
   });
 
   it("returns one incident, and 404 in C1's error shape for an unknown ID", async () => {

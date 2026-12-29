@@ -1,12 +1,14 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { getAuditPage, verifyAudit } from "../api/audit";
-import type { AuditPage, AuditVerification } from "../api/c1";
+import { checkExport } from "../api/soc";
+import type { AuditPage, AuditVerification, ExportCheck } from "../api/c1";
 import type { AuditEventType } from "../api/contracts";
 import { ApiError } from "../api/errors";
 import { can, useCurrentUser } from "../auth/useCurrentUser";
 import { DataTable, type DataTableColumn } from "../components/DataTable";
 import { PageState } from "../components/PageState";
+import { sha256OfFile } from "../upload/format";
 import { formatLocalDateTime } from "../countdown/clock";
 import { detailPairs } from "../incidents/audit";
 import { AUDIT_EVENT_LABELS, AUDIT_RESULT_LABELS, ROLE_LABELS } from "../labels";
@@ -18,7 +20,9 @@ type Item = AuditPage["items"][number];
 type Load = { kind: "loading" } | { kind: "error"; message: string } | { kind: "ready"; page: AuditPage };
 type Check = { kind: "idle" | "running" } | { kind: "error"; message: string } | { kind: "done"; result: AuditVerification };
 
-const EVENT_TYPES = (Object.keys(AUDIT_EVENT_LABELS) as AuditEventType[]).sort((a, b) =>
+/** In the contract, but nothing writes them: status_changed records what happens to an incident. */
+const NEVER_WRITTEN: AuditEventType[] = ["incident.created", "incident.updated", "response_window.reminder"];
+const EVENT_TYPES = (Object.keys(AUDIT_EVENT_LABELS) as AuditEventType[]).filter((type) => !NEVER_WRITTEN.includes(type)).sort((a, b) =>
   AUDIT_EVENT_LABELS[a].localeCompare(AUDIT_EVENT_LABELS[b]),
 );
 const reasonOf = (cause: unknown) => (cause instanceof ApiError ? cause.message : "Unexpected error.");
@@ -61,7 +65,10 @@ export function AuditLogPage() {
     <section>
       <h1>Audit log</h1>
       <p>Every recorded action, newest first. Records can be added but not changed or deleted by the application.</p>
-      <Verification />
+      <div className="audit-checks">
+        <Verification />
+        <ReportCheck />
+      </div>
 
       <div className="filters">
         <label>
@@ -218,6 +225,57 @@ function Verification() {
           </ul>
         </div>
       )}
+    </section>
+  );
+}
+
+type FileCheck = { kind: "idle" | "running" } | { kind: "error"; message: string } | { kind: "done"; name: string; result: ExportCheck };
+
+/** The file never leaves the browser: only its fingerprint is compared with the audit trail. */
+function ReportCheck() {
+  const [check, setCheck] = useState<FileCheck>({ kind: "idle" });
+  const run = (file: File) => {
+    setCheck({ kind: "running" });
+    sha256OfFile(file)
+      .then(checkExport)
+      .then(
+        (result) => setCheck({ kind: "done", name: file.name, result }),
+        (cause: unknown) => setCheck({ kind: "error", message: `Could not check the file. ${reasonOf(cause)}` }),
+      );
+  };
+  const record = check.kind === "done" ? check.result.record : null;
+  return (
+    <section className="box" aria-labelledby="report-check">
+      <h2 id="report-check">Is this incident report genuine?</h2>
+      <p>Choose a report file that somebody gave you. ICD tells you whether it created exactly this file.</p>
+      <label className="field">
+        Report file (JSON)
+        <input
+          type="file"
+          accept=".json"
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            if (file) run(file);
+          }}
+        />
+      </label>
+      {check.kind === "running" && <p role="status">Checking…</p>}
+      {check.kind === "error" && (
+        <p className="form-error" role="alert">
+          {check.message}
+        </p>
+      )}
+      {check.kind === "done" &&
+        (record ? (
+          <p role="status">
+            <strong>Genuine.</strong> {record.actor} exported {check.name} for incident {record.incident_id} on{" "}
+            {formatLocalDateTime(record.occurred_at)}, and it was not changed since.
+          </p>
+        ) : (
+          <p className="form-error" role="alert">
+            <strong>Not known.</strong> ICD never created this file, or somebody changed it afterwards.
+          </p>
+        ))}
     </section>
   );
 }

@@ -27,6 +27,10 @@ export type RiskLevel = "low" | "medium" | "high";
  */
 export interface EvidencePackage {
   /**
+   * Register entries of the flagged events' assets (contracts 1.6); left out when the register knows none of them.
+   */
+  assets?: EvidenceAsset[];
+  /**
    * When the package was built, UTC.
    */
   created_at: string;
@@ -63,6 +67,31 @@ export interface EvidencePackage {
   truncated: boolean;
 }
 /**
+ * What the asset register says about one asset of the incident (contracts 1.6).
+ *
+ * This interface was referenced by `EvidencePackage`'s JSON-Schema
+ * via the `definition` "EvidenceAsset".
+ */
+export interface EvidenceAsset {
+  /**
+   * 1 = most critical.
+   */
+  criticality_tier?: number | null;
+  environment?: string | null;
+  /**
+   * Host or IP token, as in the events.
+   */
+  name: string;
+  /**
+   * No automatic action may touch it.
+   */
+  protected: boolean;
+  /**
+   * False: the register does not know it for certain.
+   */
+  registered: boolean;
+}
+/**
  * The citable view of one Event. Entity values may be masked tokens (NFR-S-07).
  *
  * This interface was referenced by `EvidencePackage`'s JSON-Schema
@@ -73,6 +102,10 @@ export interface EvidenceEvent {
    * Dataset attack type; null if absent.
    */
   attack_type?: string | null;
+  /**
+   * Rules and source tools that found the event suspicious (contracts 1.6); left out when there are none.
+   */
+  detected_by?: string[];
   /**
    * Destination IP or masked token; null if absent.
    */

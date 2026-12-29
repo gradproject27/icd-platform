@@ -9,6 +9,7 @@ import type {
   ScenarioId,
   UserRole,
 } from "./api/contracts";
+import type { ActionState, IncidentSummary, SafetyReason, Severity, Verdict } from "./api/c1";
 
 // The one place that maps contract enum values to UI labels. Typed with the generated enum types,
 // so a value C3 adds to (or removes from) a schema is a compile error here until it is labelled.
@@ -27,6 +28,54 @@ export const RISK_LEVEL_LABELS: Record<RiskLevel, string> = {
   low: "Low",
   medium: "Medium",
   high: "High",
+};
+
+/** Severity of an alert (contracts 1.6), set by the rule or the source tool. Not the risk level. */
+export const SEVERITY_LABELS: Record<Severity, string> = {
+  critical: "Critical",
+  high: "High",
+  medium: "Medium",
+  low: "Low",
+  info: "Info",
+};
+
+export const VERDICT_LABELS: Record<Verdict, string> = {
+  true_positive: "True positive",
+  benign_true_positive: "Benign true positive",
+  false_positive: "False positive",
+};
+export const VERDICT_HELP: Record<Verdict, string> = {
+  true_positive: "a real attack",
+  benign_true_positive: "it happened, and it was allowed",
+  false_positive: "the detection was wrong",
+};
+
+export const DETECTED_BY_LABELS: Record<IncidentSummary["detected_by"][number], string> = {
+  icd_rule: "ICD rule",
+  source_tool: "Source tool",
+  dataset_label: "Dataset label (test data)",
+};
+
+export const ACTION_STATE_LABELS: Record<ActionState, string> = {
+  proposed: "Proposed",
+  approved: "Approved, running",
+  simulated_succeeded: "Simulated, succeeded",
+  simulated_failed: "Simulated, failed",
+};
+
+export const ACTION_TRIGGER_LABELS: Record<string, string> = {
+  analyst_decision: "A person approved it",
+  window_expiry: "The system, at the deadline",
+};
+
+/** Why a person must decide (backend/app/response/safety.py). */
+export const SAFETY_REASON_LABELS: Record<SafetyReason, string> = {
+  no_target: "no target is known",
+  protected_asset: "the asset is protected",
+  protected_network: "the address is in a protected network",
+  critical_asset: "the asset is critical (tier 1 or 2)",
+  asset_unknown: "the asset is not in the register",
+  asset_uncertain: "the register does not say for certain which asset it is",
 };
 
 export const SEVERITY_UNAVAILABLE_LABEL = "Severity unavailable";
@@ -91,6 +140,10 @@ export const AUDIT_EVENT_LABELS: Record<AuditEventType, string> = {
   "dataset.uploaded": "Dataset uploaded",
   "analysis.requested": "Analysis requested",
   "raw_record.viewed": "Original record viewed",
+  "case.assigned": "Incident owner changed",
+  "case.note_added": "Note added",
+  "case.verdict_recorded": "Verdict recorded",
+  "incident.report_exported": "Incident report exported",
 };
 
 export const AUDIT_RESULT_LABELS: Record<AuditResult, string> = {
@@ -103,6 +156,8 @@ export const AUDIT_RESULT_LABELS: Record<AuditResult, string> = {
 // Why C5 sent a notification (engine reasons; spec T03, T09, T11).
 export const NOTIFICATION_REASON_LABELS: Record<string, string> = {
   freeze_started: "Response window opened, host isolated (SIMULATED)",
+  analysis_failed: "AI analysis failed: a person must decide",
+  safety_escalated: "The safety policy left the decision to a person: escalated",
   no_match: "Window expired and no scenario matched: escalated",
   simulated_action_failed: "Simulated action failed: escalated",
 };
@@ -144,8 +199,13 @@ export const NO_FREEZE_REASON_LABELS: Record<string, string> = {
 export const PAGE_LABELS = {
   overview: "Overview",
   incidents: "Incidents",
-  review: "Review",
-  entities: "Entities",
+  alerts: "Alerts",
+  rules: "Detection rules",
+  aiAnalysis: "AI analysis",
+  responses: "Response center",
+  cases: "Cases",
+  review: "Review queue",
+  entities: "Risk",
   upload: "Upload",
   configuration: "Configuration",
   assets: "Assets",
@@ -158,6 +218,7 @@ export const PAGE_LABELS = {
 // Incident sub-pages, the same names as the links on the incident detail page.
 export const INCIDENT_SUBPAGE_LABELS = {
   report: "AI report",
+  "case-report": "Incident report",
   decision: "Pending decision",
   explanation: "Explanation",
   graph: "Entity graph",

@@ -45,8 +45,11 @@ export async function startStubServer({
 } = {}) {
   // Read once at start. The served shape is the proposed IncidentSummary.
   const data = JSON.parse(await readFile(dataPath, "utf8"));
-  const summaries = data.items
-    .map(({ incident, entities, recommended_scenario_id }) => ({ incident, entities, recommended_scenario_id }));
+  const summaries = data.items.map((item) => {
+    const summary = { ...item };
+    delete summary.fixture_label;
+    return summary;
+  });
   const byId = new Map(summaries.map((summary) => [summary.incident.incident_id, summary]));
   const decisions = new Map(); // incident_id -> DecisionRecord
   const timers = new Set();

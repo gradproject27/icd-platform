@@ -11,6 +11,7 @@ import { PageState } from "../components/PageState";
 import { formatLocalDateTime, formatRemaining } from "../countdown/clock";
 import { useResponseWindow, type ResponseWindowView } from "../hooks/useResponseWindow";
 import { IncidentHeader } from "../incidents/IncidentHeader";
+import { ResponseDryRun } from "../incidents/ResponseDryRun";
 import { ScenarioImpactLine } from "../incidents/ScenarioMeta";
 import { SimulatedBlocks } from "../incidents/SimulatedBlocks";
 import { STUB_BANNER } from "../incidents/format";
@@ -214,6 +215,7 @@ function DecisionPanel({ incidentId }: { incidentId: string }) {
         incidentId={incidentId}
         refreshKey={`${decision?.action?.state ?? ""}|${systemOutcome?.status ?? ""}`}
       />
+      {(!decision || escalated) && <ResponseDryRun incidentId={incidentId} refreshKey={summary.incident.status ?? ""} />}
       {(!decision || escalated) && (
         <DecisionChoice
           incidentId={incidentId}
@@ -239,6 +241,8 @@ interface SystemOutcome {
   selected: AuditRecord | null;
   /** C5's action.simulated record with trigger window_expiry, if written. */
   action: AuditRecord | null;
+  /** The safety policy kept the system from acting, if so. */
+  held: AuditRecord | null;
 }
 
 function systemOutcomeOf(status: IncidentStatus, trail: AuditRecord[]): SystemOutcome {
@@ -247,6 +251,7 @@ function systemOutcomeOf(status: IncidentStatus, trail: AuditRecord[]): SystemOu
     status,
     selected: last((record) => record.event_type === "scenario.selected"),
     action: last((record) => record.event_type === "action.simulated" && record.details?.trigger === "window_expiry"),
+    held: last((record) => record.event_type === "response.safety_escalated"),
   };
 }
 
@@ -266,6 +271,15 @@ function SystemSelection({ outcome }: { outcome: SystemOutcome | null }) {
   }
   const scenarioId = (detail(outcome.selected, "scenario_id") ?? detail(outcome.action, "scenario_id")) as ScenarioId | null;
   const actionId = detail(outcome.action, "action_id");
+  if (outcome.held && !outcome.action) {
+    return (
+      <section className="box box--warn" aria-labelledby="held-heading">
+        <h2 id="held-heading">Nothing was done at the deadline</h2>
+        <p>Nobody decided in time, and the safety policy does not let the system act on this target by itself.</p>
+        <p>Status: {INCIDENT_STATUS_LABELS[outcome.status]}. A person must decide below.</p>
+      </section>
+    );
+  }
   return (
     <section className="box decision-recorded" aria-labelledby="system-selection-heading">
       <h2 id="system-selection-heading">Selected by the system at the deadline</h2>

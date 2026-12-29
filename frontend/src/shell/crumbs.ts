@@ -6,6 +6,11 @@ export type Crumb = { label: string; to?: string; mono?: boolean };
 const TOP_PAGES: Record<string, string> = {
   overview: PAGE_LABELS.overview,
   incidents: PAGE_LABELS.incidents,
+  alerts: PAGE_LABELS.alerts,
+  rules: PAGE_LABELS.rules,
+  "ai-analysis": PAGE_LABELS.aiAnalysis,
+  responses: PAGE_LABELS.responses,
+  cases: PAGE_LABELS.cases,
   review: PAGE_LABELS.review,
   entities: PAGE_LABELS.entities,
   upload: PAGE_LABELS.upload,
@@ -31,6 +36,9 @@ export function breadcrumbsFor(pathname: string): Crumb[] {
   const topLabel = Object.hasOwn(TOP_PAGES, top) ? TOP_PAGES[top] : undefined;
   if (topLabel === undefined) return [{ label: PAGE_LABELS.notFound }];
   if (id === undefined) return [{ label: topLabel }];
+  if (top === "alerts" && sub === undefined) {
+    return [{ label: PAGE_LABELS.alerts, to: "/alerts" }, { label: decode(id), mono: true }];
+  }
   if (top !== "incidents" || rest.length > 0) return [{ label: PAGE_LABELS.notFound }];
 
   const incidentId = decode(id);

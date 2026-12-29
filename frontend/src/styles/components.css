@@ -1021,3 +1021,45 @@
 .data-table time {
   white-space: nowrap;
 }
+
+/* Alert severity: a second scale next to risk, so it has bars instead of the risk shapes. */
+
+.chip--alert-critical { color: var(--surface); background: var(--sev-high); border-color: var(--sev-high); }
+.chip--alert-high { color: var(--sev-high); }
+.chip--alert-medium { color: var(--sev-medium); }
+.chip--alert-low { color: var(--sev-low); }
+.chip--alert-info { color: var(--muted); }
+
+.tone--alert-critical,
+.tone--alert-high { --tone: var(--sev-high); }
+.tone--alert-medium { --tone: var(--sev-medium); }
+.tone--alert-low { --tone: var(--sev-low); }
+.tone--alert-info { --tone: var(--idle); }
+
+.cell-note {
+  display: block;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: 400;
+}
+
+.verdict {
+  font-weight: 600;
+}
+
+/* A description list with the term above its text, for prose. */
+
+.stacked-list {
+  margin: 0;
+}
+
+.stacked-list dt {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.stacked-list dd {
+  margin: 0 0 var(--sp-3);
+  overflow-wrap: anywhere;
+}

@@ -23,6 +23,7 @@ export type ErrorCode =
   | "password_change_required"
   | "conflict"
   | "not_resolved"
+  | "verdict_required"
   | "not_awaiting_decision"
   | "already_decided"
   | "window_expired"
@@ -52,7 +53,7 @@ export type JobKind = "ingest" | "analysis" | "confidence";
  * via the `definition` "JobStage".
  */
 export type JobStage =
-  "validating" | "parsing" | "storing" | "correlating" | "submitting" | "waiting_hpc" | "collecting";
+  "validating" | "parsing" | "storing" | "detecting" | "correlating" | "submitting" | "waiting_hpc" | "collecting";
 /**
  * Where a job is. done and failed are final; a job never stays running forever.
  *
@@ -137,6 +138,10 @@ export interface AnalysisOutcome {
  * via the `definition` "IntakeCounts".
  */
 export interface IntakeCounts {
+  /**
+   * Alerts raised by the detection rules or the source tool; absent before detection ran, and for datasets that no rule reads.
+   */
+  alerts?: number | null;
   events_stored: number;
   flagged: number;
   quarantined: number;

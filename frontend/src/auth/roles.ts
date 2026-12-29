@@ -13,6 +13,8 @@ export const ROLES_WITH = {
   "incidents.read_raw": without("risk_owner", "system_administrator"),
   "incidents.decide": ["soc_analyst"],
   "incidents.close": ["soc_analyst", "soc_manager"],
+  "cases.work": ["soc_analyst", "soc_manager"],
+  "incidents.export": ["soc_analyst", "soc_manager", "auditor"],
   "analysis.run": ["soc_analyst", "soc_manager"],
   "incidents.read_audit": without("risk_owner"),
   "uploads.read": without("risk_owner"),

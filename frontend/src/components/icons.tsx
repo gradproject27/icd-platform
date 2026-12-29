@@ -136,3 +136,37 @@ export const IconAudit = () => (
     <circle cx="12.8" cy="12.8" r="4" />
   </Icon>
 );
+
+/** A bell: something was found. */
+export const IconAlerts = () => (
+  <Icon>
+    <path d="M10 3a4.6 4.6 0 0 0-4.6 4.6c0 4.2-1.6 5.6-1.6 5.6h12.4s-1.6-1.4-1.6-5.6A4.6 4.6 0 0 0 10 3z" />
+    <path d="M8.4 16a1.8 1.8 0 0 0 3.2 0" />
+  </Icon>
+);
+
+/** A folder with a person's mark: work that has an owner. */
+export const IconCases = () => (
+  <Icon>
+    <path d="M3 6a1.4 1.4 0 0 1 1.4-1.4h3.4l1.6 2h6.2A1.4 1.4 0 0 1 17 8v6.6a1.4 1.4 0 0 1-1.4 1.4H4.4A1.4 1.4 0 0 1 3 14.6z" />
+    <path d="M7.4 11.4l1.8 1.8 3.4-3.4" />
+  </Icon>
+);
+
+/** A page of text with a spark: a written explanation by the model. */
+export const IconAi = () => (
+  <Icon>
+    <path d="M11 3H5.4A1.4 1.4 0 0 0 4 4.4v11.2A1.4 1.4 0 0 0 5.4 17h9.2a1.4 1.4 0 0 0 1.4-1.4V10" />
+    <path d="M7 10h4M7 13.4h6" />
+    <path d="M14.8 2.6l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z" />
+  </Icon>
+);
+
+/** A magnifier over lines: what the rules look for. */
+export const IconRules = () => (
+  <Icon>
+    <path d="M3.5 5h9M3.5 9h4.5M3.5 13h4" />
+    <circle cx="12.4" cy="11.6" r="3.2" />
+    <path d="M14.8 14l2.4 2.4" />
+  </Icon>
+);

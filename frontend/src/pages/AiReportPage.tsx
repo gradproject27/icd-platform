@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 import type { AnalysisReport, FindingCategory, GroundingCounts, Incident } from "../api/contracts";
 import { ApiError } from "../api/errors";
 import { getKeyFacts, getShownReport, requestAnalysis } from "../api/incidents";
 import { getJob } from "../api/jobs";
 import { can, useCurrentUser } from "../auth/useCurrentUser";
+import { EventRef } from "../components/EventRef";
 import { PageState } from "../components/PageState";
 import { formatLocalDateTime } from "../countdown/clock";
 import { IncidentWorkspace, WorkspaceContext } from "../incidents/IncidentWorkspace";
@@ -196,7 +197,7 @@ function Evidence({ incidentId, ids }: { incidentId: string; ids: string[] }) {
       {ids.map((id, index) => (
         <span key={index}>
           {index > 0 && " "}
-          <Link to={`/incidents/${encodeURIComponent(incidentId)}#event-${encodeURIComponent(id)}`}>{id}</Link>
+          <EventRef incidentId={incidentId} id={id} />
         </span>
       ))}
     </span>

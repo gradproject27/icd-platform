@@ -387,6 +387,23 @@
   }
 }
 
+/* Tablets: the tools go under the brand instead of off the screen. */
+
+@media (max-width: 1023px) {
+  :root {
+    --sticky-offset: 0px;
+  }
+
+  .shell__top {
+    position: static;
+  }
+
+  .topbar,
+  .topbar__tools {
+    flex-wrap: wrap;
+  }
+}
+
 /* Small screens: the sidebar becomes a drawer; the top bar wraps and stops being sticky. */
 
 @media (max-width: 767px) {

@@ -60,7 +60,7 @@ const flush = () => act(() => vi.advanceTimersByTimeAsync(0));
 const poll = () => act(() => vi.advanceTimersByTimeAsync(JOB_POLL_INTERVAL_MS));
 
 function chooseDataset(datasetId: string) {
-  fireEvent.change(screen.getByLabelText("Dataset source"), { target: { value: datasetId } });
+  fireEvent.change(screen.getByLabelText("Log source"), { target: { value: datasetId } });
 }
 
 function chooseFile(file: File) {
@@ -74,10 +74,10 @@ describe("UploadPage", () => {
     vi.useFakeTimers();
     serveApi();
     renderAt("/upload");
-    expect(screen.getByText("Loading dataset sources…")).toBeInTheDocument();
+    expect(screen.getByText("Loading the log sources…")).toBeInTheDocument();
     await flush();
 
-    const select = screen.getByLabelText("Dataset source");
+    const select = screen.getByLabelText("Log source");
     for (const item of datasetList.items) {
       expect(within(select).getByRole("option", { name: item.name })).toBeInTheDocument();
     }
@@ -135,7 +135,7 @@ describe("UploadPage", () => {
     act(() => xhr.progress(42, 100));
     expect(screen.getByText("Uploading… 42%")).toBeInTheDocument();
     expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "42");
-    expect(screen.getByLabelText("Dataset source")).toBeDisabled();
+    expect(screen.getByLabelText("Log source")).toBeDisabled();
     expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
 
     await act(async () => xhr.respond(202, uploadAccepted));
@@ -153,16 +153,16 @@ describe("UploadPage", () => {
     expect(steps()).toHaveTextContent("Parsing: current");
     const progress = screen.getByLabelText("Intake summary");
     expect(progress).toHaveTextContent("Records read20");
-    expect(progress).toHaveTextContent("flagged 10, unflagged 9");
+    expect(progress).toHaveTextContent("attack 10, normal 9");
 
     await poll();
     expect(steps()).toHaveTextContent("Done: done");
     const summary = screen.getByLabelText("Intake summary");
     expect(summary).toHaveTextContent("Records read12,480");
     expect(summary).toHaveTextContent("Events stored12,455");
-    expect(summary).toHaveTextContent("Labelled12,211");
-    expect(summary).toHaveTextContent("flagged 1,210, unflagged 11,001");
-    expect(summary).toHaveTextContent("Unlabelled244never guessed");
+    expect(summary).toHaveTextContent("Labelled by the dataset12,211");
+    expect(summary).toHaveTextContent("attack 1,210, normal 11,001");
+    expect(summary).toHaveTextContent("Without a label244never guessed");
     expect(summary).toHaveTextContent("Quarantined25");
 
     expect(screen.getByRole("heading", { name: "Done, with rejected records" })).toBeInTheDocument();
@@ -175,7 +175,7 @@ describe("UploadPage", () => {
     expect(screen.getByRole("link", { name: "View incidents" })).toHaveAttribute("href", "/incidents");
     expect(screen.getByText("Each incident's AI report appears on its page once its analysis is done.")).toBeInTheDocument();
     // P3 and P7: the upload's entity risk and its events as ECS.
-    expect(screen.getByRole("link", { name: "Entity risk of this upload" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Risk of its hosts and accounts" })).toHaveAttribute(
       "href",
       expect.stringMatching(/^\/entities\?upload_id=upl-/),
     );
@@ -199,7 +199,7 @@ describe("UploadPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Upload another file" }));
     await flush();
     expect(screen.getByTestId("location")).toHaveTextContent(/^\/upload$/);
-    expect(screen.getByLabelText("Dataset source")).toBeInTheDocument();
+    expect(screen.getByLabelText("Log source")).toBeInTheDocument();
   });
 
   it("shows the rejected box when POST /uploads answers 422 dataset_unknown", async () => {
@@ -255,9 +255,41 @@ describe("UploadPage", () => {
     renderAt("/upload");
     await flush();
 
-    expect(screen.getByRole("alert")).toHaveTextContent("Could not load the dataset sources. Cannot reach the ICD API.");
+    expect(screen.getByRole("alert")).toHaveTextContent("Could not load the log sources. Cannot reach the ICD API.");
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     await flush();
-    expect(screen.getByText("No dataset source is registered.")).toBeInTheDocument();
+    expect(screen.getByText("No log source is registered.")).toBeInTheDocument();
+  });
+
+  it("asks which server wrote a web access log and sends the name with the file", async () => {
+    vi.useFakeTimers();
+    serveApi([jobQueued]);
+    const requests = mockXhr();
+    renderAt("/upload");
+    await flush();
+
+    expect(screen.queryByLabelText(/Server that wrote this log/)).not.toBeInTheDocument();
+    chooseDataset("web-access");
+    chooseFile(new File(["GET /"], "access.log"));
+    const upload = screen.getByRole("button", { name: "Upload" });
+    expect(upload).toBeDisabled();
+    fireEvent.change(screen.getByLabelText(/Server that wrote this log/), { target: { value: " web-01 " } });
+    fireEvent.click(upload);
+    expect((requests[0]!.body as FormData).get("source_host")).toBe("web-01");
+  });
+
+  it("shows detection as its own step and links to the alerts it raised", async () => {
+    vi.useFakeTimers();
+    serveApi([
+      { ...jobRunning, stage: "detecting" },
+      { ...jobDone, counts: { ...jobDone.counts, flagged: 0, unflagged: 0, alerts: 3 } },
+    ]);
+    renderAt(`/upload?job=${jobRunning.job_id}`);
+    await flush();
+    expect(screen.getByRole("list", { name: "Processing steps" })).toHaveTextContent("Detecting: current");
+    await poll();
+    expect(screen.getByLabelText("Intake summary")).toHaveTextContent("Alerts raised3");
+    expect(screen.getByLabelText("Intake summary")).not.toHaveTextContent("Labelled by the dataset");
+    expect(screen.getByRole("link", { name: "View alerts" })).toHaveAttribute("href", "/alerts");
   });
 });

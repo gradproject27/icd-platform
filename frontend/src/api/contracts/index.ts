@@ -14,13 +14,16 @@ export type {
   UserRole,
 } from "./audit-record";
 export type {
+  Detection,
   Event,
   EventLabel,
   LabelStatus,
   Provenance,
+  Severity,
 } from "./event";
 export type {
   EventRole,
+  EvidenceAsset,
   EvidenceEvent,
   EvidencePackage,
   IncidentContext,

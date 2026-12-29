@@ -1,6 +1,13 @@
 /* GENERATED from docs/api/schemas by scripts/gen-contract-types.mjs. Do not edit by hand. */
 
 /**
+ * How serious a detection is by itself, before the asset is known (contracts 1.6).
+ *
+ * This interface was referenced by `EventPage`'s JSON-Schema
+ * via the `definition` "Severity".
+ */
+export type Severity = "critical" | "high" | "medium" | "low" | "info";
+/**
  * Dataset label of an event. A missing label is unlabelled, never inferred (OD-21).
  *
  * This interface was referenced by `EventPage`'s JSON-Schema
@@ -25,6 +32,10 @@ export interface EventPage {
  * via the `definition` "Event".
  */
 export interface Event {
+  /**
+   * Rule and source-tool findings about this event (contracts 1.6); left out of the JSON when there are none.
+   */
+  detections?: Detection[];
   /**
    * Destination IP; null if absent.
    */
@@ -89,6 +100,45 @@ export interface Event {
    * Account name as in the source; null if absent.
    */
   user?: string | null;
+}
+/**
+ * Why an event is suspicious: an ICD rule, or the source tool's own finding (contracts 1.6).
+ *
+ * It is never made from a dataset label, and a dataset label is never made from it.
+ *
+ * This interface was referenced by `EventPage`'s JSON-Schema
+ * via the `definition` "Detection".
+ */
+export interface Detection {
+  /**
+   * MITRE ATT&CK technique name; null when none is certain.
+   */
+  attack_type?: string | null;
+  /**
+   * How far the rule is trusted, from its definition.
+   */
+  confidence: number;
+  /**
+   * The ICD rule, or the source tool's rule number.
+   */
+  rule_id: string;
+  /**
+   * Version of the rule or its rule set.
+   */
+  rule_version: string;
+  severity: Severity;
+  /**
+   * Who decided.
+   */
+  source: "icd_rule" | "source_tool";
+  /**
+   * For example T1110.
+   */
+  technique_id?: string | null;
+  /**
+   * What was detected, in plain words.
+   */
+  title: string;
 }
 /**
  * The dataset label of an event (OD-21, FR-41). The system never generates labels.

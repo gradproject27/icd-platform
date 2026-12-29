@@ -32,13 +32,13 @@ describe("KeyFacts", () => {
     const box = show(FACTS);
     expect(within(box).getByText("web-01", { selector: "dd" })).toBeInTheDocument();
     expect(within(box).getByText("203.0.113.10", { selector: "dd" })).toBeInTheDocument();
-    expect(within(box).getByText(/\(fx-002\)/)).toBeInTheDocument();
-    expect(within(box).getByText(/\(fx-013\)/)).toBeInTheDocument();
+    expect(within(box).getByText("fx-002", { selector: "dd span" })).toBeInTheDocument();
+    expect(within(box).getByText("fx-013", { selector: "dd span" })).toBeInTheDocument();
   });
 
   it("lists each value with its count and links its cited events to the incident timeline", () => {
     const box = show(FACTS);
-    const attackTypes = row(box, "Attack types (dataset labels)");
+    const attackTypes = row(box, "Attack types");
     expect(within(attackTypes).getAllByRole("listitem").map((li) => li.querySelector("strong")!.textContent)).toEqual([
       "Reconnaissance",
       "Exploits",
@@ -62,7 +62,7 @@ describe("KeyFacts", () => {
       "TA0003 Persistence",
       "TA0011 Command and Control",
     ]);
-    expect(within(box).getByText(/reviewed table tactics-v1/)).toBeInTheDocument();
+    expect(within(box).getByText(/reviewed table tactics-v2/)).toBeInTheDocument();
     expect(within(box).getByText(/© The MITRE Corporation/)).toBeInTheDocument();
   });
 

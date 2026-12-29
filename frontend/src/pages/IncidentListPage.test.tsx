@@ -10,7 +10,7 @@ import { answerIncidents } from "../test/incidentApi";
 import { IncidentListPage } from "./IncidentListPage";
 
 // Test data: the committed stub incidents, served as the stub server serves them.
-const items = stubData.items.map(({ incident, entities }) => ({ incident, entities })) as IncidentSummary[];
+const items = stubData.items as unknown as IncidentSummary[];
 
 function LocationProbe() {
   const location = useLocation();
@@ -195,8 +195,8 @@ describe("IncidentListPage", () => {
     mockFetch().mockImplementation(async (url) => answerIncidents(url, [])!);
     renderAt();
 
-    expect(await screen.findByText("No incidents yet. Upload a dataset to start.")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Upload a dataset" })).toHaveAttribute("href", "/upload");
+    expect(await screen.findByText("No incidents yet. Upload a log file to start.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Upload a log file" })).toHaveAttribute("href", "/upload");
   });
 
   it("reads 50 at a time, and a new filter starts at the first page again", async () => {

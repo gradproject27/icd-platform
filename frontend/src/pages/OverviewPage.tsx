@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router";
-import type { IncidentCounts } from "../api/c1";
+import type { IncidentCounts, Severity, Verdict } from "../api/c1";
 import type { AuditRecord } from "../api/contracts";
 import { ApiError } from "../api/errors";
 import { getEntityRisk, getIncidentCounts, getRecentDecisions, listIncidents } from "../api/incidents";
@@ -8,6 +8,7 @@ import { getNotifications } from "../api/notifications";
 import type { EntityRiskList, IncidentList, RecentDecisionList } from "../api/proposed";
 import { Countdown } from "../components/Countdown";
 import { PageState } from "../components/PageState";
+import { SeverityBars } from "../components/AlertChips";
 import { RiskChip, RiskShape } from "../components/RiskChip";
 import { formatLocalDateTime } from "../countdown/clock";
 import { entitiesText, STUB_BANNER } from "../incidents/format";
@@ -16,6 +17,8 @@ import {
   INCIDENT_STATUS_LABELS,
   NOTIFICATION_REASON_LABELS,
   RISK_LEVEL_LABELS,
+  SEVERITY_LABELS,
+  VERDICT_LABELS,
 } from "../labels";
 import { BarTable, StackedBar, TimeColumns, type BarRow } from "../overview/charts";
 import {
@@ -130,6 +133,17 @@ function IncidentSummaryPanels({ counts }: { counts: IncidentCounts }) {
     tone: `status-${status}`,
   }));
 
+  const alertRows: BarRow[] = (Object.keys(SEVERITY_LABELS) as Severity[]).map((severity) => ({
+    key: severity,
+    label: SEVERITY_LABELS[severity],
+    count: counts.alerts_by_severity[severity] ?? 0,
+    to: `/alerts?severity=${severity}`,
+    tone: `alert-${severity}`,
+    shape: <SeverityBars severity={severity} />,
+  }));
+  const alertTotal = alertRows.reduce((sum, row) => sum + row.count, 0);
+  const verdicts = (Object.keys(VERDICT_LABELS) as Verdict[]).filter((verdict) => counts.by_verdict[verdict]);
+
   return (
     <>
       <div className="kpi-row">
@@ -141,10 +155,11 @@ function IncidentSummaryPanels({ counts }: { counts: IncidentCounts }) {
           to="/incidents?state=awaiting_human_decision"
         />
         <Kpi label="High risk" value={levels.high ?? 0} note="Level High from the risk engine" to="/incidents?level=high" />
+        <Kpi label="Without an owner" value={counts.unassigned_open} note="Open incidents nobody works on yet" to="/cases?view=unassigned" />
         <Kpi label="Escalated" value={statuses.escalated ?? 0} note="Incidents in the state Escalated" to="/incidents?state=escalated" />
       </div>
 
-      <div className="overview-grid">
+      <div className="overview-grid overview-grid--pairs">
         <Panel id="ov-by-level" title="Incidents by risk level">
           <BarTable caption="Incidents by risk level" rows={levelRows} />
           <p className="panel__note">Levels and scores come from the risk engine; this page only counts them.</p>
@@ -152,13 +167,25 @@ function IncidentSummaryPanels({ counts }: { counts: IncidentCounts }) {
         <Panel id="ov-by-state" title="Incidents by state">
           <StackedBar label="Incidents by state" rows={statusRows} />
         </Panel>
-        <Panel id="ov-over-time" title="Incidents over time (dataset time)">
+        <Panel id="ov-alerts" title="Alerts by severity" action={<Link to="/alerts">All alerts</Link>}>
+          {alertTotal === 0 ? (
+            <p className="muted">No alerts. Incidents from test datasets come from their labels, not from detection rules.</p>
+          ) : (
+            <BarTable caption="Alerts by severity" what="alerts" rows={alertRows} />
+          )}
+          <p className="panel__note">
+            {verdicts.length === 0
+              ? "No incident has a verdict yet."
+              : `Verdicts so far: ${verdicts.map((v) => `${VERDICT_LABELS[v]} ${counts.by_verdict[v]}`).join(", ")}.`}
+          </p>
+        </Panel>
+        <Panel id="ov-over-time" title="Incidents over time (log time)">
           {series.buckets.length === 0 ? (
             <p className="muted">No incident has a first-event time.</p>
           ) : (
             <TimeColumns series={series} what="Incidents by first event" />
           )}
-          <p className="panel__note">Counted by each incident's first event, in the dataset's own time.</p>
+          <p className="panel__note">Counted by each incident's first event, in the time of the log.</p>
         </Panel>
       </div>
     </>
@@ -324,7 +351,7 @@ export function OverviewPage() {
         loading="Loading incidents…"
         render={({ data }) =>
           data.total === 0 ? (
-            <PageState kind="empty" message="No incidents yet. Upload a dataset to start." />
+            <PageState kind="empty" message="No incidents yet. Upload a log file to start." />
           ) : (
             <IncidentSummaryPanels counts={data} />
           )

@@ -9,12 +9,12 @@ import { jsonResponse, mockFetch } from "../test/fetch";
 import { answerIncidents, pathOf } from "../test/incidentApi";
 import { LIVE_COUNTDOWNS, OverviewPage, RECENT_DECISION_HOURS } from "./OverviewPage";
 
-const items = stubData.items.map(({ incident, entities }) => ({ incident, entities })) as IncidentSummary[];
+const items = stubData.items as unknown as IncidentSummary[];
 
 const ENTITY_RISK = {
   schema_version: "1.0",
   config_version: "entity-risk-v1",
-  tactics_config_version: "tactics-v1",
+  tactics_config_version: "tactics-v2",
   score_threshold: 70,
   tactics_threshold: 3,
   window_start: null,
@@ -153,7 +153,7 @@ describe("OverviewPage", () => {
 
   it("shows incidents over time in dataset time, with a table alternative", async () => {
     await renderOverview();
-    const region = panel("Incidents over time (dataset time)");
+    const region = panel("Incidents over time (log time)");
     expect(within(region).getByRole("img").getAttribute("aria-label")).toMatch(/^Incidents by first event per hour, from /);
     expect(within(region).getByText("Show as table")).toBeInTheDocument();
     const cells = within(region).getAllByRole("row").slice(1);
@@ -242,7 +242,7 @@ describe("OverviewPage", () => {
         <OverviewPage />
       </MemoryRouter>,
     );
-    expect(await screen.findByText("No incidents yet. Upload a dataset to start.")).toBeInTheDocument();
+    expect(await screen.findByText("No incidents yet. Upload a log file to start.")).toBeInTheDocument();
     expect(screen.getByText("No incident is awaiting a human decision.")).toBeInTheDocument();
     await act(async () => {});
   });

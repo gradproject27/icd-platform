@@ -75,7 +75,7 @@ describe("ExplanationPage", () => {
     show();
     await screen.findByRole("heading", { name: "Why these events are grouped" });
     const grouping = section("Why these events are grouped");
-    expect(grouping).toHaveTextContent("3 events: 2 flagged by the dataset label, 1 context.");
+    expect(grouping).toHaveTextContent("3 events: 2 suspicious (a detection rule, another tool or a dataset label flagged them), 1 context.");
     expect(within(grouping).getByRole("link", { name: "fx-002" })).toBeInTheDocument();
     const host = within(grouping).getByRole("rowheader", { name: "Same host" }).closest("tr")!;
     expect(host).toHaveTextContent("2");

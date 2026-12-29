@@ -4,7 +4,7 @@ import { ApiError } from "../api/errors";
 import { getIncidentCounts } from "../api/incidents";
 import type { IncidentCounts } from "../api/c1";
 import { rolesWith } from "../auth/roles";
-import { useCurrentUser } from "../auth/useCurrentUser";
+import { can, useCurrentUser } from "../auth/useCurrentUser";
 import { PageState } from "../components/PageState";
 import { RoleGate } from "../components/RoleGate";
 import { ScenarioMetaTable } from "../incidents/ScenarioMeta";
@@ -46,10 +46,12 @@ export function ConfigurationPage() {
 }
 
 function Configuration() {
+  const allowed = can(useCurrentUser(), "incidents.read");
   const [load, setLoad] = useState<LoadState>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    if (!allowed) return;
     const controller = new AbortController();
     getIncidentCounts(controller.signal).then(
       ({ data, stub }) => setLoad({ kind: "ready", counts: data, stub }),
@@ -60,13 +62,14 @@ function Configuration() {
       },
     );
     return () => controller.abort();
-  }, [attempt]);
+  }, [attempt, allowed]);
 
   return (
     <>
       <section className="box" aria-labelledby="config-versions">
         <h2 id="config-versions">Versions in use</h2>
-        {load.kind === "loading" && <PageState kind="loading" message="Loading the configuration versions…" />}
+        {!allowed && <p className="muted">They are counted from the incidents, which your role cannot see.</p>}
+        {allowed && load.kind === "loading" && <PageState kind="loading" message="Loading the configuration versions…" />}
         {load.kind === "error" && (
           <PageState
             kind="error"
@@ -89,24 +92,23 @@ function Configuration() {
           <>
             <p className="muted">From the {load.counts.total} stored incidents. Every value change creates a new version.</p>
             <VersionTable
-              caption="Risk configuration (C3, risk.toml)"
+              caption="Risk configuration (risk.toml)"
               rows={versionRows(load.counts.risk_config_versions, load.counts.total, "Not scored")}
             />
             <VersionTable
-              caption="Correlation configuration (C3, correlation.toml)"
+              caption="Correlation configuration (correlation.toml)"
               rows={versionRows(load.counts.correlation_config_versions, load.counts.total, "Not recorded")}
             />
           </>
         )}
         <p className="note">
-          Thresholds, weights and the other configured values are not served by the API yet (gap for C3: a read-only
-          configuration endpoint).
+          Thresholds and weights are set in reviewed files that ship with the release, not on this page.
         </p>
       </section>
 
       <section className="box" aria-labelledby="config-window">
         <h2 id="config-window">Response window</h2>
-        <p>60 seconds, fixed by the server. No role can change it in the MVP (OD-17).</p>
+        <p>60 seconds, fixed by the server. No role can change it.</p>
       </section>
 
       <section className="box" aria-labelledby="config-catalogue">

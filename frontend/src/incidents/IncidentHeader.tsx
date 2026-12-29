@@ -1,5 +1,6 @@
 import type { IncidentSummary } from "../api/proposed";
 import { RiskChip } from "../components/RiskChip";
+import { DetectedBy, VerdictText } from "../components/AlertChips";
 import { StatusChip } from "../components/StatusChip";
 import { INCIDENT_STATUS_LABELS } from "../labels";
 import { entitiesText, formatListTime, riskText } from "./format";
@@ -31,6 +32,26 @@ export function IncidentHeader({ summary, chips = false }: { summary: IncidentSu
         <dt>Risk</dt>
         <dd>{chips ? <RiskChip risk={incident.risk} /> : riskText(incident)}</dd>
       </div>
+      {chips && (
+        <>
+          <div>
+            <dt>Owner</dt>
+            <dd>{summary.assignee ?? "Nobody"}</dd>
+          </div>
+          <div>
+            <dt>Verdict</dt>
+            <dd>
+              <VerdictText verdict={summary.verdict} />
+            </dd>
+          </div>
+          <div>
+            <dt>Found by</dt>
+            <dd>
+              <DetectedBy by={summary.detected_by} />
+            </dd>
+          </div>
+        </>
+      )}
       <div>
         <dt>First event</dt>
         <dd>

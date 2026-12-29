@@ -7,6 +7,7 @@ import type { ResponseAction, UserRole } from "../api/contracts";
 import type { DecisionRecord, IncidentSummary } from "../api/proposed";
 import { FakeWebSocket, mockWebSocket } from "../test/fakeWebSocket";
 import { jsonResponse, mockFetch } from "../test/fetch";
+import { answerSoc } from "../test/socApi";
 import { PendingDecisionPage } from "./PendingDecisionPage";
 
 // Test data: the committed stub incidents. inc-stub-01 has a freeze (open window, S2 recommended),
@@ -79,6 +80,8 @@ interface Api {
 function serve(incidentId: string, api: Api = {}) {
   const fetchMock = mockFetch();
   fetchMock.mockImplementation(async (url, init) => {
+    const soc = answerSoc(url);
+    if (soc) return soc;
     const path = String(url);
     if (path === `/api/incidents/${incidentId}`) {
       if (!summaries.has(incidentId)) {

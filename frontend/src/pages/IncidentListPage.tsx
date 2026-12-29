@@ -4,11 +4,12 @@ import type { IncidentStatus, RiskLevel } from "../api/contracts";
 import { ApiError } from "../api/errors";
 import { listIncidents } from "../api/incidents";
 import type { IncidentSummary } from "../api/proposed";
+import { DetectedBy } from "../components/AlertChips";
 import { DataTable, type DataTableColumn } from "../components/DataTable";
 import { PageState } from "../components/PageState";
 import { Pager } from "../components/Pager";
 import { RelativeAbsoluteTime } from "../components/RelativeAbsoluteTime";
-import { RiskChip, SeverityChip } from "../components/RiskChip";
+import { RiskChip } from "../components/RiskChip";
 import { StatusChip } from "../components/StatusChip";
 import { formatLocalDateTime } from "../countdown/clock";
 import { entitiesText, STUB_BANNER } from "../incidents/format";
@@ -137,9 +138,9 @@ export function IncidentListPage() {
       )}
       {load.kind === "ready" && load.total === 0 && !filtered && (
         <>
-          <PageState kind="empty" message="No incidents yet. Upload a dataset to start." />
+          <PageState kind="empty" message="No incidents yet. Upload a log file to start." />
           <p>
-            <Link to="/upload">Upload a dataset</Link>
+            <Link to="/upload">Upload a log file</Link>
           </p>
         </>
       )}
@@ -156,7 +157,7 @@ export function IncidentListPage() {
               }}
             >
               <label>
-                ID or type <input key={q} name="q" type="search" defaultValue={q} />
+                ID, type, host, IP or user <input key={q} name="q" type="search" defaultValue={q} />
               </label>{" "}
               <button type="submit">Find</button>
             </form>
@@ -255,7 +256,8 @@ export function IncidentListPage() {
                   },
                 },
                 { key: "analysis", header: "Analysis", renderCell: ({ incident }) => ANALYSIS_STATUS_LABELS[incident.analysis_status ?? "not_started"] },
-                { key: "severity", header: "Severity", renderCell: ({ incident }) => <SeverityChip risk={incident.risk} /> },
+                { key: "found", header: "Found by", renderCell: ({ detected_by: by }) => <DetectedBy by={by} /> },
+                { key: "owner", header: "Owner", renderCell: ({ assignee }) => assignee ?? <span className="muted">Nobody</span> },
               ] satisfies DataTableColumn<IncidentSummary>[]}
               rows={rows}
               rowKey={({ incident }) => incident.incident_id}

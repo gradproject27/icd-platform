@@ -84,7 +84,7 @@ describe("Countdown", () => {
         server_time: iso(NOW + 60_002),
       }),
     );
-    expect(screen.getByText(/Window expired at/)).toHaveTextContent("The system selects a scenario (SIMULATED).");
+    expect(screen.getByText(/Window expired at/)).toHaveTextContent("The policy decides what happens next.");
     expect(screen.queryByRole("timer")).not.toBeInTheDocument();
   });
 

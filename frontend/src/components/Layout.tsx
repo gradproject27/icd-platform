@@ -9,7 +9,11 @@ import { QuickJump } from "../shell/QuickJump";
 import { useSidebarCollapsed } from "../shell/useSidebarCollapsed";
 import { HealthIndicator } from "./HealthIndicator";
 import {
+  IconAi,
+  IconAlerts,
   IconAssets,
+  IconCases,
+  IconRules,
   IconAudit,
   IconCollapse,
   IconConfiguration,
@@ -35,26 +39,33 @@ const NAV_GROUPS: NavGroup[] = [
     title: "Monitor",
     items: [
       { to: "/overview", label: PAGE_LABELS.overview, icon: <IconOverview />, needs: "incidents.read" },
+      { to: "/alerts", label: PAGE_LABELS.alerts, icon: <IconAlerts />, needs: "incidents.read" },
       { to: "/incidents", label: PAGE_LABELS.incidents, icon: <IconIncidents />, needs: "incidents.read" },
-      { to: "/review", label: PAGE_LABELS.review, icon: <IconReview />, needs: "incidents.read" },
+      { to: "/cases", label: PAGE_LABELS.cases, icon: <IconCases />, needs: "incidents.read" },
     ],
   },
   {
     title: "Investigate",
-    items: [{ to: "/entities", label: PAGE_LABELS.entities, icon: <IconEntities />, needs: "incidents.read" }],
-  },
-  {
-    title: "Data",
     items: [
-      { to: "/upload", label: PAGE_LABELS.upload, icon: <IconUpload />, needs: "uploads.create" },
+      { to: "/ai-analysis", label: PAGE_LABELS.aiAnalysis, icon: <IconAi />, needs: "incidents.read" },
+      { to: "/entities", label: PAGE_LABELS.entities, icon: <IconEntities />, needs: "incidents.read" },
       { to: "/assets", label: PAGE_LABELS.assets, icon: <IconAssets />, needs: "assets.read" },
     ],
   },
   {
-    title: "Admin",
+    title: "Respond",
     items: [
-      { to: "/configuration", label: PAGE_LABELS.configuration, icon: <IconConfiguration />, needs: "configuration.read" },
+      { to: "/review", label: PAGE_LABELS.review, icon: <IconReview />, needs: "incidents.read" },
+      { to: "/responses", label: PAGE_LABELS.responses, icon: <IconSimulated />, needs: "incidents.read" },
+    ],
+  },
+  {
+    title: "Administration",
+    items: [
+      { to: "/upload", label: PAGE_LABELS.upload, icon: <IconUpload />, needs: "uploads.create" },
+      { to: "/rules", label: PAGE_LABELS.rules, icon: <IconRules />, needs: "incidents.read" },
       { to: "/audit-log", label: PAGE_LABELS.auditLog, icon: <IconAudit />, needs: "audit.read" },
+      { to: "/configuration", label: PAGE_LABELS.configuration, icon: <IconConfiguration />, needs: "configuration.read" },
       { to: "/users", label: PAGE_LABELS.users, icon: <IconUser />, needs: "users.manage" },
     ],
   },

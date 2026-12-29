@@ -35,7 +35,7 @@ export function CountdownView({ view }: { view: ResponseWindowView }) {
       status = "Decision recorded.";
       break;
     case "expired":
-      status = <>Window expired at {deadline}. The system selects a scenario (SIMULATED).</>;
+      status = <>Window expired at {deadline}. The policy decides what happens next.</>;
       break;
     case "open":
       status = view.reminder ? "30 seconds left" : null;

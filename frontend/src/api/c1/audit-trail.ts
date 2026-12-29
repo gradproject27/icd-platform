@@ -46,7 +46,11 @@ export type AuditEventType =
   | "user.updated"
   | "dataset.uploaded"
   | "analysis.requested"
-  | "raw_record.viewed";
+  | "raw_record.viewed"
+  | "case.assigned"
+  | "case.note_added"
+  | "case.verdict_recorded"
+  | "incident.report_exported";
 /**
  * Outcome of the audited operation.
  *

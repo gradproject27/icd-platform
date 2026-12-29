@@ -1,4 +1,4 @@
-import { Link } from "react-router";
+import { EventId, EventRef } from "../components/EventRef";
 import type { IncidentKeyFacts, KeyFactItem } from "../api/proposed";
 import { formatLocalDateTime } from "../countdown/clock";
 
@@ -9,7 +9,7 @@ import { formatLocalDateTime } from "../countdown/clock";
 type ListKey = "attack_types" | "tactics" | "hosts" | "internal_ips" | "external_ips" | "destination_ports" | "accounts";
 
 const ROWS: { key: keyof Pick<IncidentKeyFacts, ListKey>; title: string }[] = [
-  { key: "attack_types", title: "Attack types (dataset labels)" },
+  { key: "attack_types", title: "Attack types" },
   { key: "tactics", title: "MITRE ATT&CK tactics (from the table, not the AI)" },
   { key: "hosts", title: "Hosts" },
   { key: "internal_ips", title: "Internal IPs" },
@@ -19,14 +19,13 @@ const ROWS: { key: keyof Pick<IncidentKeyFacts, ListKey>; title: string }[] = [
 ];
 
 function EventLinks({ incidentId, item }: { incidentId: string; item: KeyFactItem }) {
-  const encoded = encodeURIComponent(incidentId);
   return (
     <span className="muted">
       {" ("}
       {item.event_ids.map((id, index) => (
         <span key={id}>
           {index > 0 && ", "}
-          <Link to={`/incidents/${encoded}#event-${encodeURIComponent(id)}`}>{id}</Link>
+          <EventRef incidentId={incidentId} id={id} />
         </span>
       ))}
       {item.event_count > item.event_ids.length && ", …"})
@@ -71,7 +70,7 @@ export function KeyFacts({ incidentId, facts }: { incidentId: string; facts: Inc
         <div>
           <dt>Started</dt>
           <dd>
-            {formatLocalDateTime(facts.started_at)} ({facts.first_flagged_event_id})
+            {formatLocalDateTime(facts.started_at)} (<EventId id={facts.first_flagged_event_id} />)
           </dd>
         </div>
         <div>
@@ -85,7 +84,7 @@ export function KeyFacts({ incidentId, facts }: { incidentId: string; facts: Inc
         <div>
           <dt>Last flagged event</dt>
           <dd>
-            {formatLocalDateTime(facts.last_flagged_at)} ({facts.last_flagged_event_id})
+            {formatLocalDateTime(facts.last_flagged_at)} (<EventId id={facts.last_flagged_event_id} />)
           </dd>
         </div>
       </dl>
@@ -114,7 +113,7 @@ export function KeyFacts({ incidentId, facts }: { incidentId: string; facts: Inc
               {pattern.event_ids.map((id, index) => (
                 <span key={id}>
                   {index > 0 && " → "}
-                  <Link to={`/incidents/${encodeURIComponent(incidentId)}#event-${encodeURIComponent(id)}`}>{id}</Link>
+                  <EventRef incidentId={incidentId} id={id} />
                 </span>
               ))}
             </li>
@@ -123,7 +122,7 @@ export function KeyFacts({ incidentId, facts }: { incidentId: string; facts: Inc
       )}
       <p className="muted">Patterns are markers over the flagged events only: they never flag an event or change a score.</p>
       <p className="muted">
-        Tactics come from the reviewed table {facts.tactics_config_version} through each event's dataset attack type.
+        Tactics come from the reviewed table {facts.tactics_config_version} through each event's attack type.
         MITRE ATT&CK® © The MITRE Corporation, used under its terms of use.
       </p>
     </section>

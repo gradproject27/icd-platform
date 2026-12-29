@@ -6,6 +6,7 @@ import eventList from "../../../docs/api/examples/incident-event-list.json";
 import summary from "../../../docs/api/examples/incident-summary.json";
 import type { IncidentStatus, UserRole } from "../api/contracts";
 import { jsonResponse, mockFetch } from "../test/fetch";
+import { answerSoc } from "../test/socApi";
 import { pathOf } from "../test/incidentApi";
 import { IncidentDetailPage } from "./IncidentDetailPage";
 
@@ -20,6 +21,8 @@ function show({ role = "soc_analyst" as UserRole, status = "resolved" as Inciden
   let now = status;
   const fetchMock = mockFetch();
   fetchMock.mockImplementation(async (url, init) => {
+    const soc = answerSoc(url);
+    if (soc) return soc;
     const { searchParams } = new URL(String(url), "http://icd.test");
     const answer = () => jsonResponse({ ...summary, incident: { ...summary.incident, status: now } });
     switch (pathOf(url)) {
@@ -28,7 +31,7 @@ function show({ role = "soc_analyst" as UserRole, status = "resolved" as Inciden
       case BASE:
         return answer();
       case `${BASE}/close`:
-        expect(JSON.parse(String(init?.body))).toEqual({ comment: "Password reset, no data left." });
+        expect(JSON.parse(String(init?.body))).toEqual({ comment: "Password reset, no data left.", verdict: "true_positive" });
         now = "closed";
         return answer();
       case `${BASE}/evaluation`:
@@ -78,10 +81,13 @@ it("has a cited event on the page even when it is far down the list", async () =
   expect(await screen.findByLabelText("Cited event")).toBeInTheDocument();
 });
 
-it("closes a resolved incident with a comment", async () => {
+it("closes a resolved incident with a comment and a verdict", async () => {
   show();
   fireEvent.change(await screen.findByLabelText("What was found, and what was done"), {
     target: { value: " Password reset, no data left. " },
+  });
+  fireEvent.change(screen.getByLabelText("What it turned out to be", { selector: ".box:not(.case) select" }), {
+    target: { value: "true_positive" },
   });
   fireEvent.click(screen.getByRole("button", { name: "Close incident" }));
   expect(await screen.findByText("Closed")).toBeInTheDocument();

@@ -6,12 +6,16 @@ import type { ConfidenceEvidence } from "../api/c1";
 import { getEvaluation, getIncidentEvents, getKeyFacts, getOriginalRecord, getReport } from "../api/incidents";
 import type { IncidentEventItem, IncidentKeyFacts, OriginalRecord } from "../api/proposed";
 import { can, useCurrentUser } from "../auth/useCurrentUser";
+import { EventId } from "../components/EventRef";
 import { PageState } from "../components/PageState";
 import { formatLocalDateTime } from "../countdown/clock";
 import { Assessment } from "../incidents/Assessment";
+import { AttackStory } from "../incidents/AttackStory";
+import { CasePanel } from "../incidents/CasePanel";
 import { CloseIncident } from "../incidents/CloseIncident";
 import { IncidentWorkspace, WorkspaceContext } from "../incidents/IncidentWorkspace";
 import { KeyFacts } from "../incidents/KeyFacts";
+import { RelatedIncidents } from "../incidents/RelatedIncidents";
 import { RiskAndConfidence } from "../incidents/RiskAndConfidence";
 import { useIncident } from "../incidents/useIncident";
 
@@ -55,7 +59,7 @@ export function IncidentDetailPage() {
 function IncidentDetail({ incidentId }: { incidentId: string }) {
   const { hash } = useLocation();
   const highlighted = hash.startsWith("#event-") ? decodeURIComponent(hash.slice("#event-".length)) : null;
-  const { load, retry } = useIncident(incidentId, (signal) => loadDetail(incidentId, highlighted, signal));
+  const { load, retry, refresh } = useIncident(incidentId, (signal) => loadDetail(incidentId, highlighted, signal));
   const title = `Incident ${incidentId}`;
 
   if (load.kind !== "ready") {
@@ -78,13 +82,16 @@ function IncidentDetail({ incidentId }: { incidentId: string }) {
   return (
     <IncidentWorkspace incidentId={incidentId} title={title} current="detail" status={incident.status}>
       <WorkspaceContext summary={summary} stub={stub} />
-      <CloseIncident incidentId={incidentId} status={incident.status} onClosed={retry} />
+      <CloseIncident incidentId={incidentId} status={incident.status} verdict={summary.verdict} onChanged={retry} />
       <RiskAndConfidence incident={incident} confidence={incident.confidence} />
       <div className="workspace__grid">
         <div className="workspace__aside">
+          <CasePanel incidentId={incidentId} status={incident.status} onChanged={refresh} />
           <KeyFacts incidentId={incidentId} facts={extra.facts} />
+          <RelatedIncidents incidentId={incidentId} />
         </div>
         <div className="workspace__main">
+          <AttackStory incidentId={incidentId} labelled={summary.detected_by.includes("dataset_label")} />
           <RiskBox incident={incident} justification={extra.report?.risk_justification ?? null} />
           <Assessment evidence={extra.evaluation} />
           <EventTimeline incidentId={incidentId} firstEvents={extra.events} total={extra.eventTotal} highlighted={highlighted} onRetry={retry} />
@@ -133,7 +140,7 @@ function RiskBox({ incident, justification }: { incident: Incident; justificatio
               <ul>
                 {risk.top_contributors.map((item) => (
                   <li key={item.event_id}>
-                    {item.technique} ({item.event_id}): {item.reason}
+                    {item.technique} (<EventId id={item.event_id} />): {item.reason}
                   </li>
                 ))}
               </ul>
@@ -233,6 +240,7 @@ function TimelineEvent({
   highlighted: boolean;
 }) {
   const { event, role, link_keys } = item;
+  const detections = event.detections ?? [];
   const current = useCurrentUser();
   const mayReadRaw = current.kind !== "known" || can(current, "incidents.read_raw");
   const [original, setOriginal] = useState<Original>({ kind: "closed" });
@@ -263,7 +271,7 @@ function TimelineEvent({
       </div>
       <div className="timeline__body">
         <p>
-          <strong className="role">{role === "flagged" ? "FLAGGED" : "context"}</strong> {event.event_id} ·{" "}
+          <strong className="role">{role === "flagged" ? "FLAGGED" : "context"}</strong> <EventId id={event.event_id} /> ·{" "}
           {event.event_type} · Linked by {link_keys.length > 0 ? link_keys.join(", ") : "(first)"}
         </p>
         <p>{event.summary}</p>
@@ -284,10 +292,18 @@ function TimelineEvent({
             <dt>User</dt>
             <dd>{dash(event.user)}</dd>
           </div>
-          <div>
-            <dt>Label</dt>
-            <dd>{label}</dd>
-          </div>
+          {detections.length > 0 && (
+            <div>
+              <dt>Detected by</dt>
+              <dd>{detections.map((found) => found.title).join("; ")}</dd>
+            </div>
+          )}
+          {event.label.status !== "unlabelled" && (
+            <div>
+              <dt>Dataset label</dt>
+              <dd>{label}</dd>
+            </div>
+          )}
           <div>
             <dt>Record</dt>
             <dd>{event.provenance.record_ref}</dd>

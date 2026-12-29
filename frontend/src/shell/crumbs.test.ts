@@ -8,8 +8,8 @@ describe("breadcrumbsFor", () => {
 
   it.each([
     ["/incidents", "Incidents"],
-    ["/review", "Review"],
-    ["/entities", "Entities"],
+    ["/review", "Review queue"],
+    ["/entities", "Risk"],
     ["/upload", "Upload"],
     ["/configuration", "Configuration"],
     ["/overview", "Overview"],

@@ -49,7 +49,7 @@ describe("routing", () => {
   it("shows the empty state on /incidents", async () => {
     renderAt("/incidents");
 
-    expect(await screen.findByText("No incidents yet. Upload a dataset to start.")).toBeInTheDocument();
+    expect(await screen.findByText("No incidents yet. Upload a log file to start.")).toBeInTheDocument();
     expect(screen.getByRole("navigation", { name: "Main" })).toBeInTheDocument();
     await screen.findByText("API online");
   });
@@ -144,7 +144,7 @@ describe("routing", () => {
     expect(await screen.findByRole("note")).toHaveTextContent(/can view incidents\. You are signed in as Platform Administrator/);
     const paths = vi.mocked(fetch).mock.calls.map(([url]) => pathOf(url));
     expect(paths.filter((path) => /incident|notification|entity/.test(path))).toEqual([]);
-    expect(screen.queryByRole("link", { name: "Review" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Review queue" })).not.toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Users" })).toBeInTheDocument();
     await screen.findByText("API online");
   });
