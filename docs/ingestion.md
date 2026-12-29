@@ -12,7 +12,7 @@ parse(path: Path, context: IntakeContext) -> Iterator[Event | Quarantined]
 
 - One item per record read, in file order. One bad record never raises; `ParseError` only when the whole file cannot be read.
 - The parser never writes to the database. The worker stores events in `events` and the rest in `quarantined_records` (C1 migration `0002`), and counts both into `IntakeCounts`.
-- Parsers are registered by `dataset_id` in `backend/app/ingest/registry.py`. Week 2: `fixture` (C1) and **`unsw-nb15`** (C2). Risk-v1 step 3a: **`nf-unsw-nb15-v3`** and **`nf-cse-cic-ids2018-v3`** (section 9); step 3b: **`otrf`** (section 10); step 3c: **`precinct6`** (section 11).
+- Parsers are registered by `dataset_id` in `backend/app/ingest/registry.py`. Week 2: `fixture` (C1) and **`unsw-nb15`** (C2). Risk-v1 step 3a: **`nf-unsw-nb15-v3`** and **`nf-cse-cic-ids2018-v3`** (section 9); step 3b: **`otrf`** (section 10); step 3c: **`precinct6`** (section 11). Ordinary logs, since 29 Dec 2026: **`linux-auth`**, **`web-access`**, **`windows-events`** and **`wazuh-alerts`** (section 12).
 
 | Module (`backend/app/ingest/`) | Job |
 |---|---|
@@ -94,6 +94,10 @@ Every quarantined record keeps `record_ref` (file and line), the reason in plain
 | `missing_record_id` | Precinct6 only: `artifact_id` is empty |
 | `unknown_time_zone` | OTRF only: the event has only a local time and the file gives no single offset to UTC (section 10) |
 | `invalid_event` | The built Event fails the contract (should not happen; kept as a safety net) |
+| `unrecognised_line` | Ordinary logs: the line is not in the form of this log |
+| `future_timestamp` | Ordinary logs: the time is later than the upload allows |
+| `not_a_finding` | Wazuh only: the object has no rule |
+| `already_ingested` | Set by the worker: the same line of the same source was stored by an earlier upload. It is not counted twice |
 | `duplicate_event_id` | Set by the worker (C1): the same `event_id` appeared earlier in the file |
 
 ## 6. Original record, evidence and masking
@@ -234,3 +238,18 @@ These are the dataset profile's two slices (section 8): 238,511 leads, and 411,5
 | (dropped) | the 15 CON-20 columns | `label_binary` (read only as the label), `incident_ids`, `matched_rules`, `set_roles`, `mo_name`, `suspicion_score`, `label_confidence`, `lifecycle_stage`, `disposition`, `status_name`, `disposition_category`, `is_false_positive`, `attack_techniques`, `attack_tactics`, `defense_techniques`: never an Event field, never in `extra_fields` |
 
 **Not run on the real files yet.** huggingface.co is blocked from the development container, so the parser is built from the dataset profile (section 4.1) and tested on invented rows. The first `python -m app.ingest.cli precinct6 <slice.jsonl> --profile` on a team machine lists the columns, labels, streams and message types (counts only, no entity or CON-20 value) to confirm it.
+
+## 12. Ordinary logs (29 Dec 2026)
+
+These have no labels. ICD's rules judge them after storage ([detection-rules.md](detection-rules.md)).
+
+| Source | Form | Good to know |
+|---|---|---|
+| `linux-auth` | syslog of `auth.log` or `secure`, with an ISO 8601 time or the older `Dec 29 04:11:02` | The older time has no year and no zone. ICD takes the latest possible year and UTC, and notes this on the event |
+| `web-access` | Common or combined log format of nginx and Apache | The upload must name the server (`source_host`). The address is decoded twice, because attackers encode twice |
+| `windows-events` | One flat JSON object per line, as NXLog writes it | The same reader as OTRF, without the research labels. The nested form of Winlogbeat is not read |
+| `wazuh-alerts` | `alerts.json` of Wazuh 4, one alert per line | From level 7 an alert in ICD. Version 5 is not tested |
+
+- **A time without a zone is refused** (`unknown_time_zone`), except for the older syslog form above.
+- **The ID of an event comes from its text**, and for a web log also from the server. So the same line sent again is recognised, also inside a longer file, and the same line of two servers is two events. Two equal lines inside one file are two events.
+- An attack that spans two uploads is found, because the rules also read the events just before the new ones.

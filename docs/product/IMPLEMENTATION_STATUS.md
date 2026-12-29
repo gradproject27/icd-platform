@@ -1,10 +1,30 @@
 # Implementation status
 
-29 December 2026. Branch `claude/project-thread-jiwyi9`, started from `main` at `693fd12`. **Not merged.**
+29 December 2026. Started from `main` at `693fd12`. Both parts, the trusted core (P0) and the SOC workflow, are in draft pull request #78. **Nothing is merged.**
 
 **VERIFIED** means that the tests were run and passed locally on 29 December. The CI result is on the pull request.
 
-## P0
+## The SOC workflow
+
+| Capability | Status | What exists | What is missing |
+|---|---|---|---|
+| Read ordinary logs | IMPLEMENTED AND VERIFIED | Linux sign-ins, web access, Windows events, Wazuh alerts; repeats left out; bad lines kept | Collection without uploads. Files from a real company were not tested |
+| Detection rules | IMPLEMENTED AND VERIFIED | 17 rules, each with a test that fires and one that stays silent | How often they are wrong in a normal network is not measured |
+| Alerts, correlation, incidents | IMPLEMENTED AND VERIFIED | Alert list and page, reasons for each link, related incidents | Better grouping of very large attacks |
+| Risk and assets | IMPLEMENTED AND VERIFIED | Fixed formula with visible parts, asset tiers | Expert ratings; known weaknesses of software |
+| AI investigation: path, citations, failure | IMPLEMENTED AND VERIFIED | Checked citations, observed and assumed kept apart, retries, escalation | |
+| AI investigation: quality of a real model | IMPLEMENTED BUT NOT FULLY VERIFIED | Prompt v3 with alerts and assets | Prompt v3 was only run with the stand-in model |
+| Response with approval | IMPLEMENTED AND VERIFIED (simulation) | Dry run, approval, refusal, simulated action, response center | |
+| Real response on a system | NOT IMPLEMENTED | On purpose | An isolated lab and written approval |
+| Cases | IMPLEMENTED AND VERIFIED | Owner, notes, verdict, close, open again, work lists | Tasks, attachments |
+| Audit and report | IMPLEMENTED AND VERIFIED | Chain, report file that an auditor can check | |
+| Dashboard | IMPLEMENTED AND VERIFIED | All areas on the real API, five roles, light and dark, from 390 pixels | Screen reader, other browsers than Chromium |
+| Protection of `main` | BLOCKED BY EXTERNAL DECISION | | The owner of the repository must switch it on |
+| Own detection rules in the approved scope | BLOCKED BY EXTERNAL DECISION | Built; can be left out by removing rules from the file | The supervisor's agreement |
+
+Evidence: [acceptance run](../demo-runs/2026-12-29-soc-acceptance.md) and [tests](TESTING_AND_EVALUATION.md).
+
+## P0: the trusted core
 
 | Task | Status | What exists | What is missing |
 |---|---|---|---|
@@ -32,20 +52,21 @@
 | Retention and deletion of old data | NOT STARTED |
 | Dependency and image scanning | NOT STARTED |
 
-## P1 and later
+## Later
 
 | Item | Status |
 |---|---|
-| Input from a customer's own tool (Wazuh alerts first) | NOT STARTED |
-| Grouping of large attacks | PARTIAL: investigated and tested outside the product; the method awaits a decision |
-| Case assignment, notes, feedback | NOT STARTED. Closing with a comment exists |
-| Real-model evaluation inside the product | PARTIAL: recorded answers only |
-| Incident report and evidence export | PARTIAL: ECS export of events only |
-| Own detection rules | DEFERRED until the supervisor decides |
-| Real response actions | DEFERRED |
+| Grouping of large attacks | PARTIALLY IMPLEMENTED: investigated outside the product; the method awaits a decision |
+| Real-model evaluation inside the product | PARTIALLY IMPLEMENTED: recorded answers with older prompts only |
+| Live collection, threat intelligence, free search in events | NOT IMPLEMENTED |
 
 ## Known limits
 
-- With `risk-v0.1`, an incident on tier 3 or 4 assets alone cannot reach High. So an automatic (simulated) action happens only when a more important asset is part of the same incident. In practice nearly every expired window escalates.
+- An incident on tier 3 or 4 assets alone cannot reach High. So nearly every expired window goes to a person.
 - Registering an asset does not rescore old incidents.
 - With the `stub` model, reports are placeholders.
+- The numbers for trust in a rule are judgements.
+- Web rules see the address of a request, not its body.
+- An attack that spans two uploads: the alert belongs to the incident of the newer upload; the older one is shown as related.
+- The development stub server for the dashboard does not answer for the new pages. Use the real API for them.
+- `alembic check` reports two indexes that exist only in the migrations. This is older than this work and changes nothing in use.

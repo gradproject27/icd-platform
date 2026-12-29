@@ -43,5 +43,5 @@ pc-044,Sales,Laptop,4,production,false,,,pc-044,,10.0.5.44
 ## Limits
 
 - Registering an asset changes incidents scored **after** it. Stored incidents keep their score and the register version they used. Import the register before the first upload.
-- An incident takes the impact of its most important asset. So an incident on tier 3 or 4 assets alone cannot reach High (70) with `risk-v0.1`.
+- An incident takes the impact of its most important asset. So an incident on tier 3 or 4 assets alone cannot reach High (70) with `risk-v0.2`.
 - There is no automatic discovery and no import from a CMDB.

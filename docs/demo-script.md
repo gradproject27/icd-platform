@@ -9,6 +9,34 @@
 
 The demo shows the one thing that makes ICD different: a High, confidently analysed incident **freezes** and a **60-second response window** opens. Then either an analyst decides in time (path A) or nobody does and ICD escalates instead of acting on an asset it does not know (path B). Every action is **simulated**; nothing reaches a real system.
 
+## Main demonstration: from a log file to a closed case (29 Dec 2026)
+
+About 8 minutes, with the synthetic logs in [fixtures/logs](../fixtures/logs/README.md) and the default stand-in model. All results below were seen on the running system on 29 December 2026.
+
+**Before:** start the stack; create one account for a Risk Owner, a Security Analyst, a Security Manager and an Auditor; sign in once with each and choose a password. Use a separate browser profile for each role.
+
+| # | Who and where | Do | What is seen | Say |
+|---|---|---|---|---|
+| 1 | Risk Owner, **Assets** | Add `web-01`, tier 1, production, host name `web-01` | The asset, version 1 | Risk needs to know what matters |
+| 2 | Analyst, **Upload** | `web-access`, server `web-01`, file `web-access.log` | 63 lines read, 63 stored, 4 alerts | These are ordinary web server lines, without labels |
+| 3 | Analyst, **Alerts** | Open "Configuration or secret file downloaded" | The rule, the advice, the log line | A fixed rule found it, not the AI |
+| 4 | Analyst, **Upload** | `linux-auth`, file `linux-auth.log` | 37 read, 36 stored, 1 set aside with its reason, 6 alerts | Nothing disappears silently |
+| 5 | Analyst, **Incidents** | Open the High incident (96) | Attack timeline: failed sign-ins, a successful one, password file read, new account with administrator rights | Six alerts, one story. The web attack from the same address is under related incidents |
+| 6 | same, **AI report** | Click an event number in a statement | The event it rests on | The AI must cite. With the stand-in the text starts with `[STUB]`: say so |
+| 7 | same, **Pending decision** | Show the dry run | S2 recommended; a person must decide, because the asset is tier 1 | **A 60-second countdown started when the analysis ended.** After it, ICD does nothing on this server and escalates. Both ways can be shown |
+| 8 | same | Assign the case to yourself, add a note, approve S2 with a reason | "Simulated, succeeded" | No system was changed |
+| 9 | Manager, the same incident | Close as true positive, with a sentence | Closed | Without a verdict it is refused |
+| 10 | Manager, **Incident report** | Create and download the JSON file | The report | Its fingerprint is now in the audit trail |
+| 11 | Auditor, **Audit log** | Check the file, then the chain | "Genuine.", "Intact." | Change one letter in the file and check again: it is refused |
+
+**More, if there is time:** `windows-events.jsonl` gives 4 alerts and a High incident (99) with S3 recommended; `wazuh-alerts.json` gives 2 alerts found by the source tool and a Medium incident (64). To show a model failure, stop the model or run the acceptance script, which does it in step 11.
+
+**Questions to expect.** Is the action real? No. Did a real model write this? Only if one is connected; prompt v3 has not been evaluated with one. How often are the rules wrong? Not measured. Why no automatic action here? Because the server is critical.
+
+**To repeat it,** `python tools/c1/demo_reset.py --no-upload` (section 0) empties incidents, assets and the audit trail and keeps the accounts. The same demonstration without a browser: `python tools/acceptance/run_acceptance.py`.
+
+The sections below are the November demonstration of the countdown with the fixture dataset. They still work.
+
 ## 0. Before the audience arrives
 
 1. `cp .env.example .env` and create a Security Analyst ([how-to-run-prototype.md](how-to-run-prototype.md), section 2) and sign in.

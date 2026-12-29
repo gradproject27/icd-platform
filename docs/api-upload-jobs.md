@@ -40,6 +40,7 @@ Every endpoint needs a session (sign in with `POST /auth/login`; scripts use `to
 |---|---|---|
 | `file` | yes | The file. Its extension must be one of `.csv .json .jsonl .log .txt` |
 | `dataset_id` | yes | One of the `dataset_id` values from `GET /datasets` |
+| `source_host` | only for `web-access` | The server that wrote the log, because an access log does not name it. `GET /datasets` says which source needs it (29 Dec 2026) |
 
 In the browser:
 
@@ -75,7 +76,7 @@ Every error body has the same shape ([error-response.schema.json](api/schemas/er
 | 422 | `validation_error` | A field is missing or malformed | yes |
 | 422 | `invalid_evidence` | `POST /analysis-jobs` body is not a valid `EvidencePackage` | yes |
 | 404 | `not_found` | Unknown `upload_id` or `job_id` | n/a |
-| 409 | `duplicate_upload` | The same file (same SHA-256) was already uploaded for the same `dataset_id`, and that upload's ingest job has not failed. The `Location` header is `/uploads/{earlier upload_id}` and the message names it. A failed earlier upload does not count, so a retry works. Two identical uploads at once: exactly one is accepted ([error-duplicate-upload.json](api/examples/error-duplicate-upload.json)) | yes |
+| 409 | `duplicate_upload` | The same file (same SHA-256) was already uploaded for the same `dataset_id` and the same `source_host`, and that upload's ingest job has not failed. The `Location` header is `/uploads/{earlier upload_id}` and the message names it. A failed earlier upload does not count, so a retry works. Two identical uploads at once: exactly one is accepted ([error-duplicate-upload.json](api/examples/error-duplicate-upload.json)) | yes |
 | 409 | `report_not_available` | `GET /jobs/{id}/report` on a job that is not done or has no valid report | n/a |
 
 A rejected upload stores nothing and creates no job, which matches the wireframe state "Upload rejected" (`docs/wireframes.md` 4.2).

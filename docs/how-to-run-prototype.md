@@ -8,6 +8,8 @@
 
 Every response action is **simulated** and labelled `SIMULATED`. Nothing touches a real host.
 
+> **Since 29 Dec 2026** the main demonstration uses ordinary logs and goes to a closed case: [demo-script.md](demo-script.md), first section. The paths A and B below still work.
+
 ## 1. What you need
 
 - Docker Desktop (Windows, WSL 2 backend) or Docker Engine with the Compose plugin (Linux).

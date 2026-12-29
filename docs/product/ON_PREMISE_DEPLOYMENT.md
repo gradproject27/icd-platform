@@ -44,7 +44,7 @@ The last command prints a first password once. Then, in this order:
 1. Sign in, choose your own password, and create the other accounts and a second administrator.
 2. **Import the asset register before the first upload** ([format](../asset-register.md)). The risk owner confirms the tiers.
 3. Set `protected_networks` in `backend/app/response/response.toml` if whole networks must never be touched, change `config_version` in the same file, and build again.
-4. Upload a small file and follow it to a closed incident.
+4. Upload a small file and follow it to a closed incident ([user guide](../user-guide.md)). On a **test** installation, `python3 tools/acceptance/run_acceptance.py` does the whole way by itself; it adds accounts, an asset and incidents, so do not run it on a real one.
 
 The plain `docker-compose.yml` alone listens only on the server itself (`127.0.0.1:8080`).
 
@@ -76,7 +76,7 @@ git fetch && git checkout <version>
 docker compose up --build --detach --wait
 ```
 
-The `migrate` service updates the database. To go back, check out the version in the backup's `version.txt` and restore that backup. Do not use downgrade migrations on real data.
+The `migrate` service updates the database. Version `0015` adds alerts and cases; existing incidents keep their data, start without an owner, and get no alerts afterwards. To go back, check out the version in the backup's `version.txt` and restore that backup. Do not use downgrade migrations on real data.
 
 ## Look after it
 

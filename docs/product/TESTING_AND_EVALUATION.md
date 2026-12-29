@@ -6,11 +6,12 @@
 
 | Check | Result |
 |---|---|
-| Backend tests with PostgreSQL | 1,560 passed, 0 failed (about 1 minute in four parallel parts) |
-| Backend tests without a database | 1,299 passed, 261 skipped |
-| Dashboard tests | 361 passed, 0 failed |
+| Backend tests with PostgreSQL | 1,733 passed, 0 failed (about 90 seconds in four parallel parts) |
+| Backend tests without a database | 1,452 passed, 281 skipped |
+| Dashboard tests | 379 passed, 0 failed |
 | Ruff, ESLint, TypeScript, contract drift, production build | clean |
-| CI for this work | see the pull request |
+| Acceptance run on a new installation | 17 of 17 steps ([record](../demo-runs/2026-12-29-soc-acceptance.md)) |
+| CI | see pull request #78. For the commit before the SOC workflow, lint, dashboard and secret scan passed, and **the test job did not finish within an hour** (see below) |
 
 Before this work, `main` had 1,150 backend and 246 dashboard tests in its README.
 
@@ -19,6 +20,11 @@ Before this work, `main` had 1,150 backend and 246 dashboard tests in its README
 | Claim | Test |
 |---|---|
 | One upload can go through the API to a closed incident, with the right audit records | `backend/tests/e2e/test_upload_to_closure.py` |
+| An attack goes from the log file to a checked report | `backend/tests/e2e/test_logs_to_report.py` |
+| Every rule fires on its attack and stays silent on normal use | `backend/tests/detection/test_rules.py` |
+| A dataset label never raises an alert | the same two files |
+| Two people cannot take the same case; a note cannot be changed | `backend/tests/cases/test_cases.py` |
+| The model gets what the rules found, under masked names | `backend/tests/e2e/test_detected_evidence.py` |
 | Every role is allowed or refused on every route | `backend/tests/auth/test_permissions.py` |
 | Login, lockout, expiry, Origin and session rules | `backend/tests/auth/test_login.py` |
 | Critical, protected, unknown and uncertain targets are never acted on automatically | `backend/tests/response/test_safety_gate.py` |
@@ -29,6 +35,22 @@ Before this work, `main` had 1,150 backend and 246 dashboard tests in its README
 ## Checked on the running system
 
 All roles in a real browser: first password, menus per role, users, asset import and history, an incident from the list to a decision and closure, the audit check, a refused page, sign-out. Also: HTTPS with TLS 1.2 and 1.3 only; a foreign origin refused; the upload worker cannot reach the internet; a killed worker recovered; backup, damage and restore with an intact audit trail; a change made by the database owner was found.
+
+## Faults that the acceptance and browser runs found
+
+All are fixed, and the first three have a test or an acceptance step.
+
+| Fault | Effect |
+|---|---|
+| Reloading `/assets` in the browser went to a wrong port | The page could not be reloaded |
+| The same log line from two servers counted as a repeat | An attack on the second server was lost |
+| The report listed alerts of another upload | 11 instead of 6 |
+| The configuration page was refused for administrators | Empty page |
+| The first row of a table in the report was hidden | A finding could be overlooked |
+
+## The test job that did not finish
+
+The job log is not available while it runs, so its cause is not proven. The same commit passes here in 102 seconds, 1,560 tests in one process. A likely cause was found: the threads of scikit-learn, used only by tests of a research tool, block each other on a busy machine. Three copies at once did not end within 50 seconds; with one thread each they ended in 6. The tests now use one thread, a test that hangs for 2 minutes prints where, and each CI job ends after 20 minutes. With these changes and two busy processors all 1,733 tests pass in one process in 150 seconds.
 
 ## Speed
 
@@ -52,6 +74,7 @@ The audit trail takes 332 records a second one after the other, and is verified 
 |---|---|---|
 | Are related events grouped? | UNSW-NB15 file 1, November, not changed since: pairwise precision 0.479, recall 0.041. The size limit cuts large attacks into parts ([evaluation.md](../evaluation.md)) | Any customer's data |
 | Are AI statements supported? | 81 recorded real answers. With the 27B model and prompt v1, 138 of 138 factual claims were supported ([runs](../ai1-runs/)) | "Supported" means that the cited events contain the names, not that the conclusion is right. The model was not run again for this work |
+| Are the detection rules right? | They fire on synthetic attacks and stay silent on synthetic normal lines | How often they are wrong or miss something in a real network. No rate is claimed |
 | Is the risk level right? | The formula does what it says | Whether experts agree. No expert ratings exist |
 | Is 0.75 the right limit? | It is a chosen value | Not calibrated |
 
@@ -70,4 +93,7 @@ cd backend && pip install -r requirements-dev.txt
 export DATABASE_URL=postgresql+psycopg://...    # an empty test database
 alembic upgrade head && pytest -q
 cd ../frontend && npm ci && npm test && npm run lint && npm run build
+
+# the whole product, on a test installation that is running
+python tools/acceptance/run_acceptance.py --out acceptance.md
 ```

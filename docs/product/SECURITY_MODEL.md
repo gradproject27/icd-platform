@@ -24,7 +24,9 @@
 | Read incidents, reports, notifications | yes | yes | yes | yes | |
 | Read original log lines (each view is audited) | yes | yes | | yes | |
 | Decide on a response | yes | | | | |
-| Close a resolved incident, run the analysis again | yes | yes | | | |
+| Close a resolved incident with a verdict, open it again, run the analysis again | yes | yes | | | |
+| Own a case, write notes, record a verdict | yes | yes | | | |
+| Create an incident report (real names; each one is audited) | yes | yes | | yes | |
 | Read an incident's audit trail | yes | yes | | yes | yes |
 | Read uploads and jobs | yes | yes | | yes | yes |
 | Upload files | yes | | | | yes |
@@ -40,6 +42,7 @@ The table is `backend/app/auth/permissions.py`. A route without an entry cannot 
 - Every action is a simulation. A test makes sure that the executor imports nothing that can reach a network or a shell.
 - An automatic step needs a target that is certain, not protected and of tier 3 or 4. Everything else goes to a person ([rule](../response-workflow-spec.md), section 7a).
 - Acting on a protected, tier 1 or tier 2 asset needs a written reason.
+- The dry run only reads. It starts nothing and writes nothing.
 
 ## The AI
 
@@ -48,13 +51,15 @@ The table is `backend/app/auth/permissions.py`. A route without an entry cannot 
 | Invent evidence unnoticed | Each factual claim must cite events of the package that contain the names it uses. Otherwise the report is refused |
 | Change a score | The score is computed before it and compared after it |
 | Approve, act or gain a permission | It returns text. No module gives it a tool, an account or a path to the response engine |
-| See names and addresses | Host, user and address **fields** become tokens. Free text from a log may still contain them |
+| See names and addresses | Host, user and address **fields** become tokens. The full text of a `sudo` command is left out. Free text from a log may still contain names |
 
 Text in a log can try to instruct the model. ICD removes markup, plants a marker and refuses a report that repeats it. This lowers the risk. It does not remove it, which is why the model has no power to act.
 
 ## Audit
 
 - Each record contains the hash of the one before (SHA-256). A change, removal, insertion or new order is found.
+- Taking a case, a note, a verdict, opening again and each report are recorded too.
+- A report's SHA-256 is in the chain, so an auditor can see whether a file is exactly what ICD created. The report itself is not encrypted or signed.
 - The application's database account can only add records. The database refuses `UPDATE`, `DELETE` and `TRUNCATE`.
 - The **owner** of the database could rewrite everything. A **checkpoint** shows that: a position and its hash, signed with `ICD_AUDIT_KEY`. Keep the key and the checkpoints on another machine. Without them, removal of the newest records cannot be seen.
 
@@ -73,5 +78,7 @@ docker compose exec -e ICD_AUDIT_KEY api python -m app.audit checkpoint --out /t
 | Uploads are stored unencrypted and are not scanned for malware. ICD never runs them | Encrypt the disk |
 | Backups hold unmasked data and password hashes | Protect them like the server |
 | Risk, response and evidence settings are files; a change is not approved by a second person | Restrict access to the server; review changes in Git |
+| Every analyst and manager sees every incident; there are no groups | Give accounts only to people who may see all |
+| The rules' trust values are judgements, not measured rates | Tune them on your own logs before relying on them |
 | Records are never deleted automatically | Decide a retention period before real use |
 | No outside security test, no automatic check of dependencies for known faults | Both are on the roadmap before a paid pilot |

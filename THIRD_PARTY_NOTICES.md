@@ -5,7 +5,7 @@ ICD's own code and documentation are under the MIT License ([LICENSE](LICENSE)).
 Rules (competitor feature study, `docs/research/competitor-feature-study.md`, section 1):
 
 - Code is copied only from MIT, Apache-2.0 or BSD sources, and each copy is listed here with its notice.
-- Nothing is copied from GPL, AGPL, SSPL or Elastic License 2.0 sources (Wazuh, Kibana, Elastic detection rules, Security Onion). Ideas from them are re-implemented clean-room.
+- Nothing is copied from GPL, AGPL, SSPL or Elastic License 2.0 sources (Wazuh, Kibana, Elastic detection rules, Security Onion, AiSOC). Ideas from them are re-implemented clean-room.
 - Datasets are not covered by ICD's licence. Each keeps its own licence or terms, recorded in [docs/dataset-licence-register.md](docs/dataset-licence-register.md). No dataset row is committed to this repository.
 
 Dependencies installed by `pip` and `npm` (`backend/requirements*.txt`, `frontend/package-lock.json`) are not vendored here; each ships its own licence.
@@ -14,9 +14,9 @@ Dependencies installed by `pip` and `npm` (`backend/requirements*.txt`, `fronten
 
 Each change that adds third-party material adds its entry below, in the same pull request.
 
-### MITRE ATT&CK (tactic IDs and names)
+### MITRE ATT&CK (tactic and technique IDs and names)
 
-- **What:** the 15 Enterprise ATT&CK tactic IDs and names in `backend/app/correlation/tactics.toml`, shown in an incident's key facts. No techniques, descriptions or other ATT&CK text are reproduced.
+- **What:** the 15 Enterprise ATT&CK tactic IDs and names in `backend/app/correlation/tactics.toml`, shown in an incident's key facts; and the IDs and names of 11 techniques in `backend/app/detection/rules.toml` (`[techniques]`), checked against ATT&CK 20.2. No descriptions or other ATT&CK text are reproduced.
 - **Source:** MITRE's STIX data `enterprise-attack.json` (matrix modified 2026-07-31), read from `wazuh/wazuh@6cc7b2e` `ruleset/mitre/`. Licence text from `mitre-attack/attack-stix-data` `LICENSE.txt` (read 25 Nov 2026), the same terms as https://attack.mitre.org/resources/legal-and-branding/terms-of-use/.
 - **Licence (reproduced as the terms require):**
 

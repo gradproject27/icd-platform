@@ -4,10 +4,11 @@ ICD (Intelligent Cyber Defense) ingests security logs, normalizes them into even
 
 ## Project status
 
-**The whole path runs in one `docker compose` stack:** upload, parsing, correlation, risk score, AI analysis, response window, analyst decision, simulated action, closure and a tamper-evident audit trail, behind a login with five roles. What is verified, partial or missing is listed in [docs/product/IMPLEMENTATION_STATUS.md](docs/product/IMPLEMENTATION_STATUS.md).
+**The whole path runs in one `docker compose` stack:** upload of ordinary logs, parsing, 17 detection rules, alerts, correlation, risk score, AI analysis, response window, analyst decision, simulated action, case work, closure, an incident report and a tamper-evident audit trail, behind a login with five roles. What is verified, partial or missing is listed in [docs/product/IMPLEMENTATION_STATUS.md](docs/product/IMPLEMENTATION_STATUS.md).
 
 - To install it for a team: [docs/product/ON_PREMISE_DEPLOYMENT.md](docs/product/ON_PREMISE_DEPLOYMENT.md).
-- To show it: [docs/how-to-run-prototype.md](docs/how-to-run-prototype.md).
+- To use it: [docs/user-guide.md](docs/user-guide.md).
+- To show it: [docs/demo-script.md](docs/demo-script.md); to start it: [docs/how-to-run-prototype.md](docs/how-to-run-prototype.md).
 - What it is for, and what it is not: [docs/product/PRODUCT_STRATEGY.md](docs/product/PRODUCT_STRATEGY.md).
 
 ICD never acts on a real system, and it never acts, even simulated, on a critical, protected or unregistered asset without a person.
@@ -22,12 +23,13 @@ ICD never acts on a real system, and it never acts, even simulated, on a critica
 | AI1 | Analysis layer for real LLM output: LLM output v0, prompts v0 and v1, grounding check, confidence, mapping onto AnalysisReport 1.0 (`backend/app/analysis/`); answers to the T1-09 review questions; HPC probe and model benchmark (`tools/ai1/`); design note (`docs/ai1-analysis-design.md`). Five local model runs on the fallback path (Ollama on a 4 GB laptop GPU), failures included (`docs/ai1-runs/`): `llama3.2:3b` reached 3 of 3 valid analyses with every flagged event covered but stays shallow; Qwen3-4B-Instruct gives the most complete analysis but 1 of 3 valid (it quoted the injection canary); none meets the 30 s target, which needs the HPC GPU. Week 2: the HPC handoff files and runner for C1 (`icd-hpc-output-v1`, `tools/ai1/icd_analyze.py`), the Incident fields for C5's freeze rule, five test incidents with hand-written expectations and reference answers (`fixtures/ai1/`), and evaluation metrics E1 to E11 (`docs/ai1-report-schema.md`). Local run of the five incidents (14 Nov 2026, `docs/ai1-runs/` runs 6 and 7): Qwen3-4B-Instruct 15 of 15 valid with nothing invented, llama3.2 3B 12 of 15, no wrong freeze decision from either; 27 real reports. Faculty cluster (19 Nov 2026, `docs/ai1-runs/` runs 8 to 10): HPC checks done on the CSIT Compute Pool; its 27B model service gave 36 of 36 valid analyses with every metric met (46 s median, so 30 s is met only for one-event incidents); prompt v1 (context events and attack names). The model's source and licence are asked of the cluster admin. Week 3 ([docs/ai1-week3-analysis.md](docs/ai1-week3-analysis.md)): prompt v2 (the five report parts, prompt-injection hardening) is the default; the analysis service with one schema retry, `stub` and `openai_http` backends and `analyze_incident` for C1's job; a failed analysis never freezes; grounding counts in every report (contracts 1.3, R2); a 20-incident grounding-validation set with 7 injection cases and its tool; the SHA-256 report cache and stored reports (`analysis_reports`, migration 0006); the runbook for C2 ([docs/ai1-runbook.md](docs/ai1-runbook.md)). Re-checking the 81 recorded real answers: the 27B model with prompt v1 had 138 of 138 factual claims supported |
 | Enhancements | From the competitor feature study ([docs/research/competitor-feature-study.md](docs/research/competitor-feature-study.md); supervisor note [docs/enhancement-note.md](docs/enhancement-note.md)): incident key facts computed by code with ATT&CK tactics from a reviewed table and count/order markers; simulated IP blocks that end on their own (migration 0007); entity risk roll-up across incidents (Entities page); scenario impact metadata and the decisions of the last 72 hours; ECS 9.5.0 export of an upload's events. None changes the risk score, the freeze gate, the 60-second window or what the model receives. MIT licence ([LICENSE](LICENSE), [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)) |
 | Trusted core (29 Dec 2026) | Login, five roles and a tested permission matrix (`backend/app/auth/`); asset register ([docs/asset-register.md](docs/asset-register.md)); response safety gate (`response-v2`); hash-chained audit trail with signed checkpoints (`backend/app/audit/`); separate workers for uploads and AI with growing retry waits; confidence judged on what the source can record; server-side paging and filters; backup and restore (`tools/ops/`) |
+| SOC workflow (29 Dec 2026) | Parsers for Linux sign-in, web access, Windows and Wazuh logs; detection rules ([docs/detection-rules.md](docs/detection-rules.md), `backend/app/detection/`); alerts; cases with owner, notes and verdict; response center with dry run; incident report that an auditor can check (`backend/app/cases/`); dashboard in four areas; [acceptance run](docs/demo-runs/2026-12-29-soc-acceptance.md) of 17 steps (`tools/acceptance/`) |
 
 Not built yet (later weeks of the roadmap):
 
 - real-model reports inside the app: the analysis job runs with the deterministic `stub` model until compute is available (`openai_http` and `hpc_batch` are built; `hpc_batch` is tested on a fake cluster only);
-- live log collection and connectors to a SIEM or an EDR: ICD reads uploaded files;
-- detection rules of its own: only events already flagged by their source open incidents;
+- live log collection: ICD reads uploaded files, also the alert file of Wazuh;
+- real response actions;
 - the 30-second reminder (OD-19).
 
 ## Prerequisites
@@ -76,7 +78,7 @@ cd backend
 pytest -q
 ```
 
-Expected result without a database: **1299 passed, 261 skipped**. The skipped tests need PostgreSQL (`/health` against a real database, the upload API and the worker); they need `DATABASE_URL` with the migrations applied (`alembic upgrade head`) and run in CI, where the result is **1560 passed** (29 Dec 2026). The frontend suite (`npm test`) has **361** tests.
+Expected result without a database: **1452 passed, 281 skipped**. The skipped tests need PostgreSQL (`/health` against a real database, the upload API and the worker); they need `DATABASE_URL` with the migrations applied (`alembic upgrade head`) and run in CI, where the result is **1733 passed** (29 Dec 2026). The frontend suite (`npm test`) has **379** tests.
 
 The tests cover:
 
@@ -89,7 +91,8 @@ The tests cover:
 - the API shapes in `docs/api/` (schema drift, one valid example per state, consistency rules);
 - the upload API (202 at once, refused files store nothing, file names never used as paths) and the worker (end-to-end ingest, quarantine and counts, every failure reason, a crashed worker's job retried from scratch, `worker_lost` after 3 attempts);
 - the response engine (C5): every transition of the lifecycle table, each freeze precondition, targets and catalogue lookup, the simulated executor (no import that can reach a network), and with PostgreSQL and a fake clock: early decision, expiry, decision at the deadline, failed report, low confidence, reject, no match, simulated failure, double and concurrent expiry, worker restart, authorization and the append-only audit trail;
-- login, sessions, lockout, Origin check and the whole permission matrix, every route against every role; the asset register; the safety gate; the audit chain, with tampering; and one upload followed to closure through the API (`tests/e2e`).
+- login, sessions, lockout, Origin check and the whole permission matrix, every route against every role; the asset register; the safety gate; the audit chain, with tampering; and one upload followed to closure through the API (`tests/e2e`);
+- the detection rules (each fires on its attack and stays silent on normal lines), cases, and an attack followed from the log file to a checked report.
 
 CI (`.github/workflows/ci.yml`) runs five jobs on every pull request and every push to `main`:
 
@@ -148,7 +151,13 @@ The TypeScript types of the six contracts in `frontend/src/api/contracts/` are g
 | Explanation | `/incidents/:id/explanation` | the incident, its events, its audit trail (C5's freeze-gate record) and the report: why this score, why these events, why a window or none | everyone |
 | Configuration | `/configuration` | `GET /incidents`: risk and correlation configuration versions in use; the fixed 60 s window and catalogue v0. No thresholds: the API does not serve them | every role |
 | Assets | `/assets` | `GET /assets` and its history; edit and CSV import | every role; Risk Owner and Platform Administrator edit |
-| Audit log | `/audit` | `GET /audit/records`, `GET /audit/verification` | Auditor and Platform Administrator |
+| Alerts | `/alerts`, `/alerts/:id` | `GET /alerts` | everyone who may read incidents |
+| Cases | `/cases` | `GET /incidents` by owner, verdict and state | the same |
+| AI analysis | `/ai-analysis` | `GET /incidents` by analysis state | the same |
+| Response center | `/responses` | `GET /response-actions`, `GET /containments` | the same |
+| Incident report | `/incidents/:id/case-report` | `POST /incidents/{id}/report-export` | Security Analyst, Security Manager, Auditor |
+| Detection rules | `/rules` | `GET /detection/rules` | every role |
+| Audit log | `/audit-log` | `GET /audit/records`, `GET /audit/verification` | Auditor and Platform Administrator |
 | Users | `/users` | `GET /users` | Platform Administrator |
 | Entity graph | `/incidents/:id/graph` | `GET /incidents/{id}/events`: events against the hosts, users and IPs they name, in plain SVG, with a table of every line | everyone |
 
@@ -193,7 +202,7 @@ The parsers are registered in `backend/app/ingest/registry.py` and described in 
 
 ## Shared contracts
 
-ICD's components exchange six contracts: **Event**, **Incident**, **EvidencePackage**, **AnalysisReport**, **ResponseAction** and **AuditRecord**. C3 owns them. They were **frozen at M1 (25 Nov 2026)** and are now at version 1.5 (`SCHEMA_VERSION` `"1.0"` in `backend/app/contracts/common.py`; 1.1 to 1.5 only added optional fields and values). Changes follow the change rule in [contracts/README.md](contracts/README.md).
+ICD's components exchange six contracts: **Event**, **Incident**, **EvidencePackage**, **AnalysisReport**, **ResponseAction** and **AuditRecord**. C3 owns them. They were **frozen at M1 (25 Nov 2026)** and are now at version 1.6 (`SCHEMA_VERSION` `"1.0"` in `backend/app/contracts/common.py`; 1.1 to 1.6 only added optional fields and values). Changes follow the change rule in [contracts/README.md](contracts/README.md).
 
 | What | Where | Edited by hand |
 |---|---|---|
@@ -245,7 +254,7 @@ The response engine (C5, `backend/app/response/`) decides when an incident freez
 
 The schema is managed by [Alembic](https://alembic.sqlalchemy.org/) in `backend/migrations`. The URL always comes from `DATABASE_URL`; it is never written in `alembic.ini`. The `migrate` service runs `alembic upgrade head` before the `api` starts, so `docker compose up` always brings the schema up to date.
 
-Revision `0001` is the empty baseline, `0002` adds uploads, jobs, stored events and quarantined records (C1), and `0003` adds the response engine's tables: lifecycle state, status history, response windows, simulated actions and the append-only audit trail (C5), `0004` adds C2's masking maps, `0005` adds stored incidents and their event links (C1, [docs/incident-storage.md](docs/incident-storage.md)), and `0006` adds the stored AI reports, which are also the report cache (AI1, [docs/ai1-week3-analysis.md](docs/ai1-week3-analysis.md) section 8). `0011` adds retry waits and the parts of the confidence, `0012` the asset register, `0013` the audit chain and `0014` accounts and sessions.
+Revision `0001` is the empty baseline, `0002` adds uploads, jobs, stored events and quarantined records (C1), and `0003` adds the response engine's tables: lifecycle state, status history, response windows, simulated actions and the append-only audit trail (C5), `0004` adds C2's masking maps, `0005` adds stored incidents and their event links (C1, [docs/incident-storage.md](docs/incident-storage.md)), and `0006` adds the stored AI reports, which are also the report cache (AI1, [docs/ai1-week3-analysis.md](docs/ai1-week3-analysis.md) section 8). `0011` adds retry waits and the parts of the confidence, `0012` the asset register, `0013` the audit chain, `0014` accounts and sessions, and `0015` alerts, cases and notes.
 
 Add ORM models as subclasses of `app.db.Base`, then create a revision:
 
@@ -261,7 +270,10 @@ Files written inside the container are not on your disk, so you can also run Ale
 
 | File | Owner | Task | What it is |
 |---|---|---|---|
-| [docs/product/](docs/product/PRODUCT_STRATEGY.md) | All | Dec 2026 | Strategy, competitors, positioning, market validation, architecture, roadmap, status, security model, installation, tests |
+| [docs/product/](docs/product/PRODUCT_STRATEGY.md) | All | Dec 2026 | Strategy, competitors, positioning, market validation, architecture, roadmap, status, security model, installation, tests, team contributions; the AiSOC study, capability map and plan |
+| [docs/user-guide.md](docs/user-guide.md) | All | Dec 2026 | How to work with ICD in the browser, for every role |
+| [docs/detection-rules.md](docs/detection-rules.md) | All | Dec 2026 | The 17 rules: what they find, when they are wrong, how to change them |
+| [docs/demo-runs/2026-12-29-soc-acceptance.md](docs/demo-runs/2026-12-29-soc-acceptance.md) | All | Dec 2026 | The 17-step acceptance run with its results |
 | [docs/asset-register.md](docs/asset-register.md) | All | Dec 2026 | The asset register: fields, CSV import, how an event finds its asset |
 | [docs/how-to-run-prototype.md](docs/how-to-run-prototype.md) | C1 | Week 4 | How to run the prototype: start the stack, reset, demo paths A and B, the UNSW demo slice, troubleshooting |
 | [docs/demo-runs/2026-11-24-paths-a-b.md](docs/demo-runs/2026-11-24-paths-a-b.md) | All | Week 4 (task 25) | Rehearsal record of demo paths A and B through the browser, with the audit rows |
@@ -323,7 +335,7 @@ Each document also marks its own proposals "(proposed, needs team agreement)", f
 
 ## Branches and pull requests
 
-`main` is protected: every change goes through a PR with one approval and green CI. Branch names follow `feature/c2-parser`. See [CONTRIBUTING.md](CONTRIBUTING.md) for the full rules and [docs/github-setup.md](docs/github-setup.md) for how the repo was configured.
+The rule for `main` (branch protection is not switched on at the moment, see [status](docs/product/IMPLEMENTATION_STATUS.md)): every change goes through a PR with one approval and green CI. Branch names follow `feature/c2-parser`. See [CONTRIBUTING.md](CONTRIBUTING.md) for the full rules and [docs/github-setup.md](docs/github-setup.md) for how the repo was configured.
 
 ## Project structure
 
@@ -340,6 +352,8 @@ icd-platform/
 │   │   ├── ingest/       parser interface and registry, fixture parser (C1); UNSW-NB15 parser, normalizer, labels, event types, intake CLI (C2)
 │   │   ├── jobs/         Postgres job queue and the ingest job
 │   │   ├── worker/       the worker process: python -m app.worker
+│   │   ├── detection/    the detection rules (rules.toml), the engine and the alerts
+│   │   ├── cases/        owner, notes, verdict and the incident report
 │   │   ├── contracts/    the six shared Pydantic contracts v1 (owned by C3) and export.py
 │   │   ├── analysis/     AI1: LLM output v0, prompts v0 to v2, grounding check, confidence, mapper, service, backends, cache, stored reports
 │   │   ├── response/     C5: lifecycle table, freeze check, catalogue (response.toml), simulated executor, engine, expiry loop
@@ -358,6 +372,7 @@ icd-platform/
 │   ├── label-mapping.json  dataset labels to EventLabel (owned by C2)
 │   └── event-types.json    event_type vocabulary (owned by C2)
 ├── tools/ai1/            AI1 HPC probe, analysis runner, model benchmark, evaluation and synthetic samples
+├── tools/acceptance/     the 17-step acceptance run
 ├── tools/c1/             week2_demo.py: the C1 Week 2 demo, also run by CI
 ├── docs/                 design documents and notes (see Documentation above); api/ holds the API schemas and examples
 ├── .github/              CI workflow and PR template

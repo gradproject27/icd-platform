@@ -446,6 +446,8 @@ Frozen at version 1.4 on 26 Nov 2026 (M1 gate; agreed at 1.3 on 25 Nov 2026, the
 
 **Contracts 1.5 (29 Dec 2026, additive, proposed).** Only `AuditRecord` changes: new `event_type` values (`response.safety_escalated`, `asset.created`, `asset.updated`, `asset.imported`, `user.created`, `user.updated`, `dataset.uploaded`, `analysis.requested`, `raw_record.viewed`) and two new `UserRole` values (`risk_owner`, `auditor`). `security_engineer` stays readable for old records and can no longer be given to an account. Every earlier record stays valid. By the change rule it needs C3's review with C5.
 
+**Contracts 1.6 (29 Dec 2026, additive, proposed).** For ICD's own detection rules and case work. New: `Severity`, `Detection` (rule, version, source, title, severity, confidence, technique) and `Event.detections`; `EvidenceEvent.detected_by`; `EvidenceAsset` and `EvidencePackage.assets` (masked name, tier, environment); four `AuditRecord.event_type` values (`case.assigned`, `case.note_added`, `case.verdict_recorded`, `incident.report_exported`). All are optional, so every earlier record stays valid. A dataset's `label` is unchanged and is never set by a rule. By the change rule it needs the review of C3 with C2, C5 and AI1.
+
 ## 8. Review questions for AI1 (T1-09)
 
 1. **Model input.** Which EvidencePackage fields should the model receive? The proposal is everything except `package_id` and `masked`, with the masked entity values.

@@ -19,7 +19,7 @@ Paths as the API sees them; the dashboard calls them under `/api` (same origin, 
 | `GET /incidents/{id}/events/{event_id}/original` | `OriginalRecord`: `{event_id, record_ref, source_file, line}`; 404 `original_not_available` when the uploaded file is gone or the event's `record_ref` is not a line (the `fixture` dataset) | the uploaded file, `read_original` (C2) |
 | `GET /incidents/{id}/report` | `AnalysisReport` (contracts) that the incident's `latest_report_id` names, **un-masked for display**: host, user and IP tokens in the text fields are replaced with the real values from the package's masking map (C2-D7). The stored copy stays masked; the un-masked copy is never stored. Header `X-ICD-Report-Masked: 1` when a token is still in the text (map missing, or a token the model invented) (C4-D1). 404 `report_not_available` until the analysis job has stored a valid report | `analysis_reports` (AI1, migration 0006) via `latest_report`; `masking_maps` via `load_masking_map` + `unmask_report` (C2) |
 | `GET /incidents/{id}/evaluation` | `ConfidenceEvidence`: the parts of the analysis confidence, and the register entries behind the latest risk score | `analysis_reports`, `risk_assessments` |
-| `POST /incidents/{id}/close` | body `{comment}` (optional) → `IncidentSummary`, now `closed`; 409 `not_resolved` unless it was `resolved` (T13) | C5 `close` |
+| `POST /incidents/{id}/close` | body `{comment, verdict}` (both optional in the body, but an incident without a verdict cannot be closed) → `IncidentSummary`, now `closed`; 409 `not_resolved` unless it was `resolved` (T13) | C5 `close` |
 | `GET /incidents/{id}/audit` | `AuditTrail`: `{items: AuditRecord[]}` in written order | C5 `audit_records` |
 | `GET /incidents/{id}/containments` | `ContainmentList`: `{items: SimulatedContainment[]}`, the simulated IP blocks the incident started or last extended, oldest first, each with `ends_at`, `status` (`active`, `reverted`), `offence` and `simulated: true` (P2, [response-engine.md](response-engine.md) section 7a). Empty for an incident without a succeeded S2; 404 `not_found` for an unknown incident | C5 `simulated_containments` (migration 0007) via `containments_of` |
 | `GET /response-windows/{id}` | `ResponseWindow`, times with milliseconds (spec section 7); 404 `not_found` when the incident never had a window | C5 `window_of` |
@@ -31,6 +31,27 @@ Paths as the API sees them; the dashboard calls them under `/api` (same origin, 
 | `GET /me` | `CurrentUser`: `{user, role, permissions, must_change_password}`; 401 `not_authenticated` without a session | `users`, `user_sessions` |
 | `GET /notifications?after=&limit=` | `NotificationList`: `{items: AuditRecord[]}`, C5's `notification.sent` records of every incident, newest first, `limit` 1 to 100 (default 50); with `after` (a `record_id`), only records written after it; an unknown `after` is ignored (S8-D8) | C5 `audit_records`, read only |
 | `POST /incidents/{id}/analysis` | body `{force}` (optional; `force: true` skips the report cache) → **202** `JobAccepted`, header `Location`; an analysis already queued or running for the incident is returned instead of a second one; 404 `not_found`. The ingest job already queues one analysis per incident, so this is for a re-run (C1 decision F8) | `jobs` (kind `analysis`), [prototype-architecture.md](prototype-architecture.md) |
+
+**Added on 29 Dec 2026** (code: `app/api/alerts.py`, `cases.py`, `responses.py`; who may call what: [SECURITY_MODEL.md](product/SECURITY_MODEL.md)):
+
+| Method and path | Answer |
+|---|---|
+| `GET /alerts` | `AlertList`, newest first. Filters: `severity`, `rule_id`, `upload_id`, `incident_id`, `q`; `limit`, `offset` |
+| `GET /alerts/{alert_id}` | `AlertDetail`: the alert, its events, and the rule's description, advice and known false alarms |
+| `GET /detection/rules` | `RuleCatalogue`: the rules in use, their version and fingerprint |
+| `GET /case-owners` | Accounts that can own an incident |
+| `GET /incidents/{id}/case` | `CaseFile`: owner, verdict, notes |
+| `PUT /incidents/{id}/case/assignee` | body `{assignee, expected}`; 409 when somebody else changed the owner in the meantime |
+| `POST /incidents/{id}/case/notes` | body `{body}` → 201. A note is never changed or deleted |
+| `PUT /incidents/{id}/case/verdict` | body `{verdict, reason}`; `true_positive`, `benign_true_positive` or `false_positive` |
+| `POST /incidents/{id}/reopen` | body `{reason}`; back to `awaiting_human_decision` (T18) |
+| `GET /incidents/{id}/related` | Other incidents with the same host, account or source address |
+| `GET /incidents/{id}/response-preview` | `ResponsePreview`: what each scenario would act on, how it is undone, whether a person must decide. Changes nothing |
+| `POST /incidents/{id}/report-export` | `ReportExport`: the report file and its SHA-256; recorded as `incident.report_exported` |
+| `GET /response-actions`, `GET /containments` | Simulated actions and blocks of all incidents |
+| `GET /audit/exports/{sha256}` | Whether ICD created a report with this fingerprint; 404 when not |
+
+`GET /incidents` also takes `owner` (`mine`, `nobody`), `assignee`, `verdict`, `open_only` and `analysis_status`. `q` also finds an exact host, address or account.
 
 **Entities** are the distinct `host`, `user`, `src_ip` and `dst_ip` values of all the incident's events, flagged and context (as C4's stub did; C3 may restrict them to flagged events).
 
@@ -62,5 +83,5 @@ Every refusal is also in the audit trail as `decision.refused`.
 - **No configuration read** (`GET /config/risk`: thresholds, weights and other values of `risk.toml` and `correlation.toml`). The configuration view shows only the versions the incidents carry.
 - **No 30-second reminder** (`response_window.reminder`, OD-19, proposed).
 - **The notification "read" marker is per browser** (`localStorage`), not per user.
-- **An incident has no assignee**, so "own incidents only" cannot be offered. Every analyst sees every incident.
+- **Every analyst sees every incident.** The owner of a case is a work list, not a permission.
 - **Registering an asset does not rescore stored incidents.** They keep the score, and the register entry, they were scored with.

@@ -72,6 +72,9 @@ Design choices, all **(proposed, needs C1/C3/C4 agreement)**:
 | T15 | any | A transition not listed in this table is requested | None | unchanged | `transition_refused` (requested from and to states, actor, cause) (FR-31) | Not applicable; the refusal itself is the outcome |
 | T16 **(proposed, needs C1/C3/C4 agreement)** | `Awaiting Human Decision` (no open window) or `Escalated` | SOC Analyst marks the incident "no response needed" with a mandatory comment | Role SOC Analyst (FR-39); no open window; comment not empty | `Resolved` | `decision.recorded` (type `no_action`, comment); `status_changed` | Refused, state unchanged, `decision.refused` written |
 | T17 **(added 29 Dec 2026)** | `Awaiting Human Decision` (window open) | The window expires, or expired while the worker was down, and the target is not safe for an automatic action | The asset register at that moment: the target is protected, of tier 1 or 2, unknown, ambiguous, or only matched by a changing address (section 7a) | `Escalated` | `response_window.expired`; `response.safety_escalated` (asset, tier, reasons, policy version); `isolation.released` if there was one; `notification.sent` | As T08. Nothing is executed |
+| T18 **(added 29 Dec 2026)** | `Resolved` or `Closed` | A person finds that the incident is not finished | Role Security Analyst or Security Manager; a reason | `Awaiting Human Decision`, without a timer | `status_changed` (actor, reason) | The state stays; the error is recorded (rule TX) |
+
+Since 29 Dec 2026, T13 also needs a recorded verdict.
 
 ## 4. Lifecycle diagram
 
@@ -101,6 +104,8 @@ stateDiagram-v2
     ESC --> RES : T16 no response needed (proposed)
     RES --> CLO : T13 resolution confirmed
     RES --> UA : T14 new related events
+    RES --> AHD : T18 opened again by a person
+    CLO --> AHD : T18 opened again by a person
     CLO --> [*]
 ```
 
