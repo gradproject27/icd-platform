@@ -1,0 +1,12 @@
+# Test run only: a small real model beside the platform, on the runner's CPU.
+services:
+  ollama:
+    image: ollama/ollama
+    environment:
+      OLLAMA_CONTEXT_LENGTH: "16384"
+      OLLAMA_NUM_PARALLEL: "1"
+      OLLAMA_KEEP_ALIVE: "-1"
+    networks: [edge]
+  worker-ai:
+    environment:
+      ICD_LLM_TIMEOUT_SECONDS: "2400"

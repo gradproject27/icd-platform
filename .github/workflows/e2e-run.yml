@@ -1,0 +1,69 @@
+# One-off end-to-end run on a branch. Synthetic logs only; not meant for main.
+name: End-to-end run
+
+on:
+  push:
+    branches: [claude/e2e-run]
+
+permissions:
+  contents: read
+
+jobs:
+  flow:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: main-as-it-is, backend: stub }
+          - { name: repaired-test-script, backend: stub, patch: true }
+          - { name: real-small-model, backend: openai_http, patch: true }
+          - { name: recorded-27b-answers, backend: replay }
+    env:
+      COMPOSE_FILE: docker-compose.yml${{ matrix.backend == 'openai_http' && ':.github/e2e/ollama.yml' || '' }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: Show the version, and that ICD itself equals main
+        run: |
+          git log -1 --format='%H %s' origin/main
+          git diff --stat origin/main HEAD
+          git diff --quiet origin/main HEAD -- backend frontend contracts fixtures tools docker-compose.yml && echo "ICD code: identical to main"
+      - name: New settings with random passwords
+        run: |
+          cp .env.example .env
+          sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 24)/; s/^ICD_APP_DB_PASSWORD=.*/ICD_APP_DB_PASSWORD=$(openssl rand -hex 24)/; s/^ICD_ANALYSIS_BACKEND=.*/ICD_ANALYSIS_BACKEND=${{ matrix.backend }}/" .env
+      - name: Settings for the recorded answers
+        if: matrix.backend == 'replay'
+        run: sed -i 's/^ICD_RISK_CONFIG=.*/ICD_RISK_CONFIG=risk-v0.toml/' .env
+      - name: Settings and download of the small model
+        if: matrix.backend == 'openai_http'
+        run: |
+          sed -i 's#^ICD_LLM_ENDPOINT=.*#ICD_LLM_ENDPOINT=http://ollama:11434/v1/chat/completions#; s/^ICD_LLM_MODEL=.*/ICD_LLM_MODEL=qwen3:4b-instruct/; s/^ICD_LLM_JSON_SCHEMA=.*/ICD_LLM_JSON_SCHEMA=1/' .env
+          docker compose up -d ollama
+          sleep 5
+          docker compose exec -T ollama ollama pull qwen3:4b-instruct > /dev/null 2>&1
+          docker compose exec -T ollama ollama list
+      - name: Start ICD with a new, empty database
+        run: |
+          docker volume ls
+          docker compose up --build --detach --wait --wait-timeout 300 2>&1 | tail -25
+          docker compose ps --format 'table {{.Service}}\t{{.Status}}'
+          docker compose exec -T db psql -U icd -d icd -tAc "SELECT 'events: ' || (SELECT count(*) FROM events) || ', incidents: ' || (SELECT count(*) FROM incidents)"
+      - name: Repair the outdated test script (step 11)
+        if: matrix.patch
+        run: git apply .github/e2e/acceptance-script-fix.patch
+      - name: Run the end-to-end flow
+        if: matrix.backend != 'replay'
+        run: python3 tools/acceptance/run_acceptance.py --ai-seconds ${{ matrix.backend == 'openai_http' && 5400 || 300 }}
+      - name: Read the results back from the running system
+        if: always()
+        run: python3 .github/e2e/readback.py ${{ matrix.backend == 'replay' && '--fixture' || '' }}
+      - name: Worker logs and container state
+        if: always()
+        run: |
+          docker compose ps
+          docker compose logs --no-color worker worker-ai | tail -80
