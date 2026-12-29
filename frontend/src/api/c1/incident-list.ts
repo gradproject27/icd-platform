@@ -420,6 +420,10 @@ export interface AssetRisk {
    */
   stride: string[];
   /**
+   * An event on this asset confirms that an attack worked, also when another event decides its risk (contracts 1.11).
+   */
+  success_seen?: boolean;
+  /**
    * CVE or CWE IDs of the verified weaknesses that the deciding attack uses (contracts 1.10).
    *
    * @maxItems 10

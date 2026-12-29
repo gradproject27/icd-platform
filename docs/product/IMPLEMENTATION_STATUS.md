@@ -21,7 +21,7 @@ On the branch `claude/aisoc-parity`, on top of pull request #79. Not merged; CI 
 | Read ordinary logs | IMPLEMENTED AND VERIFIED | Linux sign-ins, web access, Windows events, Wazuh alerts; repeats left out; bad lines kept | Collection without uploads. Files from a real company were not tested |
 | Detection rules | IMPLEMENTED AND VERIFIED | 17 rules, each with a test that fires and one that stays silent | How often they are wrong in a normal network is not measured |
 | Alerts, correlation, incidents | IMPLEMENTED AND VERIFIED | Alert list and page, reasons for each link, related incidents. An attack above 500 events becomes the fewest equal parts, which name their group | One view over all parts of a very large attack |
-| Risk and assets | IMPLEMENTED AND VERIFIED | Fixed formula with visible parts, asset tiers | Expert ratings; known weaknesses of software |
+| Risk and assets | IMPLEMENTED AND VERIFIED | Rating by NIST SP 800-30 with visible parts, business profile, verified weaknesses, projected risk after a response, risk register with signed acceptance | Ratings by several people to check the scales |
 | AI investigation: path, citations, failure | IMPLEMENTED AND VERIFIED | Checked citations, observed and assumed kept apart, retries, escalation | |
 | AI investigation: quality of a real model | IMPLEMENTED BUT NOT FULLY VERIFIED | Prompt v3 with alerts and assets | Prompt v3 was only run with the stand-in model |
 | Response with approval | IMPLEMENTED AND VERIFIED (simulation) | Dry run, approval, refusal, simulated action, response center | |

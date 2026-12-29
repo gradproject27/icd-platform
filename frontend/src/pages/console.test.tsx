@@ -3,6 +3,7 @@ import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 import connectorCreated from "../../../docs/api/examples/connector-created.json";
 import indicators from "../../../docs/api/examples/indicator-page.json";
+import riskRegister from "../../../docs/api/examples/risk-register.json";
 import playbooks from "../../../docs/api/examples/playbook-list.json";
 import catalogue from "../../../docs/api/examples/rule-catalogue.json";
 import summary from "../../../docs/api/examples/incident-summary.json";
@@ -61,7 +62,7 @@ const sent = async (fetchMock: ReturnType<typeof mockFetch>, method: string) => 
 const NEW_PAGES = [
   "/insights", "/operations", "/campaigns", "/tuning", "/shifts", "/threat-intel", "/decoys", "/graph", "/copilot",
   "/expected-activity", "/sla", "/digest", "/hunt", "/file-integrity", "/evaluate", "/compliance", "/access-review",
-  "/team", "/rules", "/coverage", "/advisor", "/playbooks", "/get-started", "/connectors", "/roles", "/vulnerabilities",
+  "/team", "/rules", "/coverage", "/advisor", "/playbooks", "/get-started", "/connectors", "/roles", "/vulnerabilities", "/risk-register",
 ];
 
 describe("every page of the navigation", () => {
@@ -143,6 +144,43 @@ describe("actions reach the API", () => {
       path: "/api/vulnerabilities/2/verification",
       body: { verified: true, evidence: "Tried a short password", attacks: ["Brute Force"] },
     });
+    await settle();
+  });
+
+  it("lets a second Risk Owner sign or refuse, and never the one who proposed it", async () => {
+    const pending = structuredClone(riskRegister);
+    const [incident, weakness] = pending.items;
+    Object.assign(incident!, { state: "pending", treatments: [{ ...incident!.treatments[0], treatment_id: 9, choice: "accept", state: "pending", proposed_by: "mona" }] });
+    Object.assign(weakness!, { state: "pending", treatments: [{ ...incident!.treatments[0], treatment_id: 10, proposed_by: "dana" }] });
+    const fetchMock = open("/risk-register", "risk_owner", (at, init) => (init?.method === "POST" ? jsonResponse({}) : at.startsWith("/api/risk-register") ? jsonResponse(pending) : null));
+    const table = await screen.findByRole("table", { name: "Risk register" });
+    expect(table).toHaveTextContent("Moderate 50, projected");
+    expect(within(table).queryByRole("button", { name: "Sign or refuse R-2" })).not.toBeInTheDocument();
+    expect(table).toHaveTextContent("You proposed it, so another Risk Owner must sign.");
+    fireEvent.click(within(table).getByRole("button", { name: "Sign or refuse R-1" }));
+    const dialog = await screen.findByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText("Your reason"), { target: { value: "The sale ends first" } });
+    fireEvent.change(within(dialog).getByLabelText("Last day of the acceptance"), { target: { value: "2027-01-15" } });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Sign" }));
+    expect(await sent(fetchMock, "POST")).toEqual({
+      path: "/api/risk-register/1/acceptance",
+      body: { treatment_id: 9, level: "high", accept: true, reason: "The sale ends first", until: "2027-01-15" },
+    });
+    await settle();
+  });
+
+  it("asks for a party only to transfer a risk", async () => {
+    const fetchMock = open("/risk-register", "soc_analyst", (_, init) => (init?.method === "POST" ? jsonResponse({}, 201) : null));
+    fireEvent.click(await screen.findByRole("button", { name: "Treat R-1" }));
+    expect(screen.queryByRole("button", { name: "Close R-1" })).not.toBeInTheDocument();
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).queryByLabelText("Who takes it?")).not.toBeInTheDocument();
+    fireEvent.change(within(dialog).getByLabelText("Treatment"), { target: { value: "transfer" } });
+    fireEvent.change(within(dialog).getByLabelText("Who takes it?"), { target: { value: "Cyber insurer" } });
+    fireEvent.change(within(dialog).getByLabelText("What will be done?"), { target: { value: "Policy of 2027" } });
+    fireEvent.change(within(dialog).getByLabelText("Done by"), { target: { value: "2027-02-01" } });
+    fireEvent.submit(within(dialog).getByLabelText("Done by").closest("form")!);
+    expect((await sent(fetchMock, "POST")).body).toEqual({ choice: "transfer", plan: "Policy of 2027", until: "2027-02-01", party: "Cyber insurer" });
     await settle();
   });
 

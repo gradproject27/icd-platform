@@ -535,7 +535,9 @@ def _impact(
     return None, assumed, "assumed", f"{name} is not in the asset register"
 
 
-def _asset_risk(j: _Judged, corroborated: bool, stages: int, config: NistConfig) -> AssetRisk:
+def _asset_risk(
+    j: _Judged, corroborated: bool, stages: int, success_seen: bool, config: NistConfig
+) -> AssetRisk:
     r, event = j.rated, j.event
     only_available = event.attack_type in config.availability_only
     missing = []
@@ -583,6 +585,7 @@ def _asset_risk(j: _Judged, corroborated: bool, stages: int, config: NistConfig)
         ],
         missing=missing,
         weaknesses=j.weaknesses[:MAX_LISTED_WEAKNESSES],
+        success_seen=success_seen,
     )
 
 
@@ -604,6 +607,7 @@ def _score_nist(
     corroborated = stages >= config.corroboration_stages
     best: dict[str, _Judged] = {}  # the deciding event of each asset; ties keep the earliest
     groups: dict[tuple[str, str], _Judged] = {}
+    broken: set[str] = set()  # assets with a confirmed success
     for event in flagged:
         model = models.get(event.event_id)
         confidence = model.c if model is not None else _source_confidence(event, config)
@@ -624,16 +628,19 @@ def _score_nist(
         judged = _Judged(
             event, name, asset_id, stage, outcome, proof, confidence, basis, why, rated, weak
         )
+        home = asset_id or f"name:{name}"
+        if outcome == "confirmed":
+            broken.add(home)
         for table, key in (
-            (best, asset_id or f"name:{name}"),
+            (best, home),
             (groups, (event.attack_type or "unknown", entity_of(event))),
         ):
             if key not in table or judged.order > table[key].order:
                 table[key] = judged
 
-    ordered = [best[k] for k in sorted(best)]
-    ordered.sort(key=lambda j: j.order, reverse=True)  # stable: equal ones stay in name order
-    assets = [_asset_risk(j, corroborated, stages, config) for j in ordered]
+    ordered = sorted(best)
+    ordered.sort(key=lambda k: best[k].order, reverse=True)  # stable: equal ones in name order
+    assets = [_asset_risk(best[k], corroborated, stages, k in broken, config) for k in ordered]
     top = assets[0]
     score = config.scores[top.risk]
     likelihood, impact = config.value(top.likelihood), config.value(top.impact)

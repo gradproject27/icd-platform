@@ -153,6 +153,11 @@ class AssetRisk(_Contract):
         description="CVE or CWE IDs of the verified weaknesses that the deciding attack uses "
         "(contracts 1.10).",
     )
+    success_seen: bool = Field(
+        default=False,
+        description="An event on this asset confirms that an attack worked, also when another "
+        "event decides its risk (contracts 1.11).",
+    )
 
 
 class NistAssessment(_Contract):

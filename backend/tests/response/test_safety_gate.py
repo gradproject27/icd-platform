@@ -170,7 +170,10 @@ def test_a_critical_or_protected_asset_is_never_touched_by_the_system(
 def test_an_unregistered_target_escalates(response, freeze, clock):
     with get_engine().begin() as connection:
         connection.execute(
-            text("TRUNCATE vulnerabilities, asset_identifiers, asset_revisions, assets")
+            text(
+                "TRUNCATE risk_treatments, risks, vulnerabilities, "
+                "asset_identifiers, asset_revisions, assets"
+            )
         )
     incident_id = freeze()
     assert response.isolated(incident_id) is False

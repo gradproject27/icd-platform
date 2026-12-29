@@ -145,6 +145,12 @@
           "title": "Stride",
           "type": "array"
         },
+        "success_seen": {
+          "default": false,
+          "description": "An event on this asset confirms that an attack worked, also when another event decides its risk (contracts 1.11).",
+          "title": "Success Seen",
+          "type": "boolean"
+        },
         "weaknesses": {
           "description": "CVE or CWE IDs of the verified weaknesses that the deciding attack uses (contracts 1.10).",
           "items": {

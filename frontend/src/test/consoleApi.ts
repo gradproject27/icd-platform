@@ -26,6 +26,7 @@ import vulnerabilities from "../../../docs/api/examples/vulnerability-page.json"
 import work from "../../../docs/api/examples/case-work.json";
 import copilot from "../../../docs/api/examples/copilot-thread.json";
 import knowledge from "../../../docs/api/examples/incident-knowledge.json";
+import risks from "../../../docs/api/examples/risk-register.json";
 import search from "../../../docs/api/examples/search-results.json";
 import { jsonResponse } from "./fetch";
 import { pathOf } from "./incidentApi";
@@ -57,6 +58,7 @@ const ANSWERS: Record<string, unknown> = {
   "/sla": sla,
   "/sla/targets": targets,
   "/vulnerabilities": vulnerabilities,
+  "/risk-register": risks,
   "/search": search,
   "/saved-views": { items: [] },
 };

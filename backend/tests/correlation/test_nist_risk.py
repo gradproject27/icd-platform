@@ -15,9 +15,10 @@ from app.assets.store import parse_csv
 from app.assets.weakness import Weakness
 from app.contracts import Detection, Event, Level, RiskFlag
 from app.correlation import check_level, correlate, load_config, load_risk_config, score_incidents
-from app.correlation.nist import LEVELS, OUTCOMES, Impact, rank
+from app.correlation.nist import LEVELS, OUTCOMES, Impact, Rated, rank
 from app.correlation.risk import score_incident
 from app.detection.rules import active_rules
+from app.incidents.projection import project
 from app.soc.weaknesses import attack_options
 from tests.correlation.test_risk_score import EVENTS, FIXTURES, NOW, T0, ev, incident_of
 
@@ -75,6 +76,70 @@ def risk_of(events, register=REGISTER, config=CONFIG):
     risk = score_incident(incident, by_id, T0, NOW, config, CORRELATION, None, register)
     check_level(risk)
     return risk
+
+
+# ---- the risk after the response (step 5) --------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("events", "before", "after"),
+    [
+        ([hit(1, "windows-lsass-dump", "pay-proc-01")], 100, 80),
+        (
+            [hit(1, "auth-brute-force", "login-01", extra={"action": "failed"}),
+             hit(2, "auth-success-after-failures", "login-01", extra={"action": "success"})],
+            80, 50,
+        ),
+        ([hit(1, "web-secret-file-read", "hr-01")], 80, 50),
+        ([hit(1, "windows-log-cleared", "bkp-01")], 80, 50),
+        ([hit(1, "web-sql-injection", "web-01")], 50, 50),
+        ([hit(1, "web-sql-injection", "nobody-knows")], 50, 50),
+        ([ev(1, attack="DoS", host="ship-01")], 50, 50),
+        ([ev(1, attack="DoS", host="hr-01")], 20, 20),
+        ([hit(1, "windows-suspicious-service", "dev-01")], 20, 20),
+        ([hit(1, "web-scan", "web-01", extra={"action": "blocked"})], 20, 20),
+    ],
+)  # fmt: skip
+def test_the_projected_risk_of_the_worked_incidents(events, before, after):
+    risk = risk_of(events)
+    found = project(risk, events[0].host)
+    assert (found.before_score, found.after_score) == (before, after), found.reason
+    assert project(risk, "somewhere-else").after_score == before
+
+
+def test_only_the_isolated_asset_is_safer():
+    events = [hit(1, "windows-lsass-dump", "pay-proc-01"), hit(2, "windows-log-cleared", "bkp-01")]
+    risk = risk_of(events)
+    assert risk.score == 100
+    found = project(risk, "pay-proc-01")
+    assert found.after_score == 80
+    found = project(risk, "bkp-01")
+    assert found.after_score == 100 and "pay-proc-01 was attacked too" in found.reason
+
+
+def test_a_success_counts_also_when_another_event_decides():
+    """The harm that was done stays, whichever event has the highest risk."""
+    events = [hit(1, "web-secret-file-read", "web-01"), hit(2, "web-sql-injection", "web-01")]
+    [asset] = risk_of(events).nist.assets
+    assert asset.success_seen
+    [asset] = risk_of([hit(1, "web-sql-injection", "web-01")]).nist.assets
+    assert not asset.success_seen
+
+
+def test_isolation_never_raises_a_risk_and_never_hides_a_success():
+    for c, h, i in itertools.product(LEVELS, repeat=3):
+        likelihood = CONFIG.likelihood[c][rank(h)]
+        now = Rated(c, h, likelihood, i, CONFIG.risk[likelihood][rank(i)])
+        free = CONFIG.contained(now, success_seen=False)
+        done = CONFIG.contained(now, success_seen=True)
+        assert rank(free.risk) <= rank(done.risk) <= rank(now.risk) <= rank(done.risk) + 1
+        assert rank(free.harm) <= rank(L)
+
+
+def test_the_old_formula_projects_nothing(monkeypatch):
+    risk = risk_of([hit(1, "web-sql-injection", "web-01")])
+    monkeypatch.setenv("ICD_RISK_CONFIG", "risk-v0.3.toml")
+    assert project(risk, "web-01") is None
 
 
 # ---- the worked incidents of the design --------------------------------------------------------

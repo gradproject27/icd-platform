@@ -9,6 +9,7 @@ import type {
   ReportExport,
   ResponseActionList,
   ResponsePreview,
+  RiskAfterResponse,
   RuleCatalogue,
   Severity,
   Verdict,
@@ -93,3 +94,6 @@ export const listActions = (
 };
 export const listBlocks = (status: "active" | "reverted", signal?: AbortSignal) =>
   request<ContainmentList>(`/containments?status=${status}`, { signal });
+
+export const getRiskAfterResponse = (incidentId: string, signal?: AbortSignal) =>
+  request<RiskAfterResponse>(incident(incidentId, "risk-after-response"), { signal });

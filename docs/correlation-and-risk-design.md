@@ -525,7 +525,26 @@ As in 9A.3, and also when a Risk Owner confirms an impact or a verified weakness
 - With a High certainty, a blocked exploit and one with an unknown result both reach likelihood Moderate, so both are Medium on an asset of High impact. The list only sorts them apart.
 - Only a comparison with ratings by several people can show whether the scales are right. That has not been done yet.
 - The link between a weakness and an attack is as good as the person who enters it.
-- The risk that remains after a response, and accepting an incident's risk are later steps.
+- The projected risk is a rule, not a measurement: ICD isolates nothing for real.
+
+### 9B.6 The risk after a response
+
+A response that isolates the host (S1, S2, S3) has a projected risk, shown as before, after and the reason (`backend/app/incidents/projection.py`).
+
+- Harm on the isolated asset is Low at most. Certainty and impact stay.
+- When a rule confirmed that an attack worked there, the risk falls by one level at most, because that harm stays (`AssetRisk.success_seen`).
+- Another attacked asset that is not isolated keeps its risk, and the highest one decides.
+- After S4, or when the simulated action failed, there is no projected risk.
+
+| Incident of the design | Now | Projected |
+|---|---|---|
+| Passwords read from memory, payment processing | 100 | 80 |
+| Sign-in that worked after many failures, login service | 80 | 50 |
+| Secret file read, HR system | 80 | 50 |
+| SQL injection with unknown result, website | 50 | 50 |
+| Denial of service, HR system | 20 | 20 |
+
+It is worked out at every read from the stored rating and the state of the host, so it is never out of date. The risk of the incident itself never changes by a response. A score of an older formula has no projection.
 
 ## 10. Decision record
 

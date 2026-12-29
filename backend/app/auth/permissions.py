@@ -39,6 +39,9 @@ class Permission(StrEnum):
     MANAGE_CONNECTORS = "connectors.manage"
     MANAGE_SOC = "soc.manage"  # playbooks, targets, workload of the team
     READ_COMPLIANCE = "compliance.read"
+    READ_RISKS = "risks.read"
+    WRITE_RISKS = "risks.write"  # put a risk on the register and choose its treatment
+    SIGN_RISKS = "risks.sign"  # accept a risk, or close it: never the person who proposed it
     CONNECTOR_TOKEN = "connector_token"  # no session: the route checks the connector's own token
 
 
@@ -65,6 +68,9 @@ MATRIX: dict[Permission, frozenset[UserRole]] = {
     P.MANAGE_CONNECTORS: frozenset({ADMIN}),
     P.MANAGE_SOC: frozenset({MANAGER}),
     P.READ_COMPLIANCE: frozenset({MANAGER, OWNER, AUDITOR, ADMIN}),
+    P.READ_RISKS: frozenset({ANALYST, MANAGER, OWNER, AUDITOR}),
+    P.WRITE_RISKS: frozenset({ANALYST, MANAGER, OWNER}),
+    P.SIGN_RISKS: frozenset({OWNER}),
 }
 
 ROUTES: dict[tuple[str, str], Permission] = {
@@ -107,6 +113,7 @@ ROUTES: dict[tuple[str, str], Permission] = {
     ("GET", "/incidents/{incident_id}/related"): P.READ_INCIDENTS,
     ("POST", "/incidents/{incident_id}/report-export"): P.EXPORT_REPORT,
     ("GET", "/incidents/{incident_id}/response-preview"): P.READ_INCIDENTS,
+    ("GET", "/incidents/{incident_id}/risk-after-response"): P.READ_INCIDENTS,
     ("GET", "/response-actions"): P.READ_INCIDENTS,
     ("GET", "/containments"): P.READ_INCIDENTS,
     ("GET", "/alerts"): P.READ_INCIDENTS,
@@ -152,6 +159,11 @@ ROUTES: dict[tuple[str, str], Permission] = {
     ("PUT", "/vulnerabilities/{vulnerability_id}"): P.WRITE_ASSETS,
     ("PUT", "/vulnerabilities/{vulnerability_id}/verification"): P.WRITE_ASSETS,
     ("POST", "/vulnerabilities/import"): P.WRITE_ASSETS,
+    ("GET", "/risk-register"): P.READ_RISKS,
+    ("POST", "/risk-register"): P.WRITE_RISKS,
+    ("POST", "/risk-register/{risk_id}/treatments"): P.WRITE_RISKS,
+    ("POST", "/risk-register/{risk_id}/acceptance"): P.SIGN_RISKS,
+    ("POST", "/risk-register/{risk_id}/closure"): P.SIGN_RISKS,
     ("GET", "/incidents/{incident_id}/work"): P.READ_INCIDENTS,
     ("POST", "/incidents/{incident_id}/tasks"): P.WORK_CASES,
     ("PUT", "/incidents/{incident_id}/tasks/{task_id}"): P.WORK_CASES,

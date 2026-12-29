@@ -72,6 +72,12 @@ class AuditEventType(StrEnum):
     # contracts 1.8, additive (the business profile)
     ASSET_RATING_CONFIRMED = "asset.rating_confirmed"
     COMPANY_CHANGED = "company.changed"
+    # contracts 1.11, additive (the risk register)
+    RISK_REGISTERED = "risk.registered"
+    RISK_TREATMENT_CHOSEN = "risk.treatment_chosen"
+    RISK_ACCEPTANCE_DECIDED = "risk.acceptance_decided"
+    RISK_ACCEPTANCE_ENDED = "risk.acceptance_ended"
+    RISK_CLOSED = "risk.closed"
 
 
 SIMULATED_EVENT_TYPES = frozenset(

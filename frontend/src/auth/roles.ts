@@ -30,6 +30,9 @@ export const ROLES_WITH = {
   "connectors.manage": ["system_administrator"],
   "soc.manage": ["soc_manager"],
   "compliance.read": without("soc_analyst"),
+  "risks.read": without("system_administrator"),
+  "risks.write": ["soc_analyst", "soc_manager", "risk_owner"],
+  "risks.sign": ["risk_owner"],
 } as const satisfies Record<string, readonly UserRole[]>;
 
 export type Permission = keyof typeof ROLES_WITH;

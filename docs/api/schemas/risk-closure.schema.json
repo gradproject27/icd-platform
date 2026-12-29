@@ -1,0 +1,23 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "reason": {
+      "description": "How it was checked that the risk is gone or handled.",
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Reason",
+      "type": "string"
+    },
+    "treatment_id": {
+      "description": "The finished treatment.",
+      "title": "Treatment Id",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "treatment_id",
+    "reason"
+  ],
+  "title": "RiskClosure",
+  "type": "object"
+}

@@ -23,6 +23,7 @@
 | AI Copilot | `/copilot` and a tab of the incident | `/incidents/{id}/copilot` | who may read incidents | Analyst, Manager ask |
 | Coverage Advisor | `/advisor` | `GET /advice` | everyone; host names only with the right to read incidents | |
 | Vulnerabilities | `/vulnerabilities` | `/vulnerabilities` | who may read assets | Risk Owner, Administrator |
+| Risk Register (30 Dec) | `/risk-register`, and a box on the incident | `/risk-register`, `GET /incidents/{id}/risk-after-response` | who may read incidents | Analyst, Manager, Risk Owner propose; a second Risk Owner signs or closes ([rules](risk-register.md)) |
 | Playbooks | `/playbooks` | `/playbooks`, `/incidents/{id}/playbooks`, `/incidents/{id}/tasks` | everyone | Manager writes them; Analyst and Manager start them |
 | File Integrity | `/file-integrity` | `GET /file-changes` | who may read log lines | |
 | Get Started | `/get-started` | `GET /setup` | everyone | ICD checks each step itself |

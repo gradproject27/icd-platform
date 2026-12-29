@@ -90,7 +90,7 @@ The page Vulnerabilities holds what a scanner or a person reported: a CVE, or a 
 |---|---|
 | Reported, not verified | None, however serious it is |
 | Verified, and the attack uses it | One level more harm, unless the attempt was blocked |
-| Verified, accepted | The same: accepting a weakness does not repair it |
+| Verified, accepted | The same: accepting a weakness does not repair it. It is accepted on the [risk register](risk-register.md) only |
 | Repaired | None for attacks after the day of the repair. Earlier attacks keep it |
 
 - **To verify** needs the way it was checked, and names the attacks that use it: ICD's detection rules or ATT&CK techniques. An alert of another tool that names the CVE is found by itself.

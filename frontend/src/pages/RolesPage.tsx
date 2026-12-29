@@ -26,6 +26,9 @@ const PERMISSION_TEXT: Record<Permission, string> = {
   "connectors.manage": "Add and switch connectors",
   "soc.manage": "Write playbooks, set targets, see the workload",
   "compliance.read": "See compliance and the access review",
+  "risks.read": "See the risk register",
+  "risks.write": "Put risks on the register, choose a treatment",
+  "risks.sign": "Sign the acceptance of a risk, or close it (never one's own proposal)",
 };
 
 export function RolesPage() {

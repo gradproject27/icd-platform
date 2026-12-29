@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Severity, Vulnerability, VulnerabilityPage } from "../api/c1";
-import { addVulnerability, changeVulnerability, importVulnerabilities, listVulnerabilities, verifyVulnerability } from "../api/console";
+import type { Level } from "../api/contracts";
+import { addRisk, addVulnerability, changeVulnerability, importVulnerabilities, listVulnerabilities, verifyVulnerability } from "../api/console";
 import { can, useCurrentUser } from "../auth/useCurrentUser";
 import { AlertSeverity } from "../components/AlertChips";
 import { DataTable, type DataTableColumn } from "../components/DataTable";
@@ -16,6 +17,7 @@ import { ratings } from "../incidents/weakness";
 import { oneOf, useUrlFilters } from "../hooks/useUrlFilters";
 import { PAGE_LABELS, SEVERITY_LABELS } from "../labels";
 import { Dialog } from "../shell/Dialog";
+import { LEVEL_LABELS } from "./impact";
 
 const PAGE_SIZE = 50;
 const SEVERITIES = Object.keys(SEVERITY_LABELS) as Severity[];
@@ -26,14 +28,16 @@ const today = () => new Date().toLocaleDateString("en-CA"); // YYYY-MM-DD
 
 /** Weaknesses that a scanner or a person reported. ICD scans nothing itself. */
 export function VulnerabilitiesPage() {
-  const mayWrite = can(useCurrentUser(), "assets.write");
+  const user = useCurrentUser();
+  const mayWrite = can(user, "assets.write");
+  const mayRegister = can(user, "risks.write");
   const filters = useUrlFilters();
   const severity = oneOf(filters.get("severity"), SEVERITIES);
   const status = filters.get("status") === "all" ? null : (oneOf(filters.get("status"), STATE_KEYS) ?? "open");
   const query = { severity, status, verified: oneOf(filters.get("verified"), ["true", "false"] as const), q: filters.get("q"), limit: PAGE_SIZE, offset: filters.offset };
   const { load, reload } = useLoad((signal) => listVulnerabilities(query, signal), "the vulnerabilities", JSON.stringify(query));
   const { busy, notice, run } = useAction();
-  const [dialog, setDialog] = useState<"add" | "import" | { change: Vulnerability } | { verify: Vulnerability; options: VulnerabilityPage["attack_options"] } | null>(null);
+  const [dialog, setDialog] = useState<"add" | "import" | { change: Vulnerability } | { register: Vulnerability } | { verify: Vulnerability; options: VulnerabilityPage["attack_options"] } | null>(null);
   const verified = oneOf(filters.get("verified"), ["true", "false"] as const);
   const done = () => {
     setDialog(null);
@@ -87,7 +91,7 @@ export function VulnerabilitiesPage() {
                     { key: "found", header: "Found", renderCell: (item) => <>{item.found_on}<span className="cell-note">{item.source}</span></> },
                     { key: "check", header: "Check", renderCell: (item) => (item.verified_by ? <><Badge tone="ok">Verified</Badge><span className="cell-note">{item.evidence} ({item.verified_by})</span><span className="cell-note">Used by: {item.attacks.map((attack) => page.attack_options.find((one) => one.id === attack)?.title ?? attack).join(", ") || (item.cve.startsWith("CVE") ? "an alert that names this CVE" : "no attack chosen, so it changes no risk")}</span></> : <Badge tone="warn">Not verified</Badge>) },
                     { key: "state", header: "State", renderCell: (item) => <><Badge tone={STATES[item.status][1]}>{STATES[item.status][0]}</Badge>{item.fixed_on && <span className="cell-note">Repaired {item.fixed_on}</span>}{item.note && <span className="cell-note">{item.note} ({item.updated_by}, {formatLocalDateTime(item.updated_at).slice(0, 10)})</span>}</> },
-                    ...(mayWrite ? [{ key: "change", header: "Action", renderCell: (item: Vulnerability) => <><button type="button" aria-label={`Check ${item.cve} on ${item.asset_id}`} onClick={() => setDialog({ verify: item, options: page.attack_options })}>{item.verified_by ? "Edit check" : "Verify"}</button> <button type="button" aria-label={`Change ${item.cve} on ${item.asset_id}`} onClick={() => setDialog({ change: item })}>Change state</button></> }] : []),
+                    ...(mayWrite || mayRegister ? [{ key: "change", header: "Action", renderCell: (item: Vulnerability) => <>{mayWrite && <><button type="button" aria-label={`Check ${item.cve} on ${item.asset_id}`} onClick={() => setDialog({ verify: item, options: page.attack_options })}>{item.verified_by ? "Edit check" : "Verify"}</button> <button type="button" aria-label={`Change ${item.cve} on ${item.asset_id}`} onClick={() => setDialog({ change: item })}>Change state</button></>} {mayRegister && item.status === "open" && <button type="button" aria-label={`Put ${item.cve} on ${item.asset_id} on the risk register`} onClick={() => setDialog({ register: item })}>Risk register</button>}</> }] : []),
                   ] satisfies DataTableColumn<Vulnerability>[]
                 }
               />
@@ -163,9 +167,28 @@ export function VulnerabilitiesPage() {
             }}
           >
             <NoticeLine notice={notice} />
-            <label className="field">State<select name="status" defaultValue={dialog.change.status}>{STATE_KEYS.map((key) => <option key={key} value={key}>{STATES[key][0]}</option>)}</select></label>
-            <label className="field">Note (needed to accept the risk)<textarea name="note" rows={2} maxLength={2000} defaultValue={dialog.change.note ?? ""} /></label>
+            <label className="field">State<select name="status" defaultValue={dialog.change.status}>{STATE_KEYS.filter((key) => key !== "accepted" || dialog.change.status === "accepted").map((key) => <option key={key} value={key}>{STATES[key][0]}</option>)}</select></label>
+            <p className="muted">To accept a weakness, put it on the risk register. A second person signs it there.</p>
+            <label className="field">Note<textarea name="note" rows={2} maxLength={2000} defaultValue={dialog.change.note ?? ""} /></label>
             <label className="field">Day of the repair (only if fixed)<input name="fixed_on" type="date" max={today()} defaultValue={dialog.change.fixed_on ?? ""} /></label>
+            <button type="submit" className="button--primary" disabled={busy}>Save</button>
+          </form>
+        </Dialog>
+      )}
+      {dialog !== null && typeof dialog === "object" && "register" in dialog && (
+        <Dialog title={`Risk of ${dialog.register.cve} on ${dialog.register.asset_id}`} onClose={() => setDialog(null)}>
+          <form
+            className="stack"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const text = formText(event.currentTarget);
+              void run(addRisk({ vulnerability_id: dialog.register.vulnerability_id, likelihood: text("likelihood") as Level, description: text("description") }), (risk) => `It is R-${risk.risk_id} on the risk register: ${LEVEL_LABELS[risk.level]} risk.`, done);
+            }}
+          >
+            <NoticeLine notice={notice} />
+            <label className="field">How likely is it that an attack uses it and does harm?<select name="likelihood" required defaultValue="">{[<option key="" value="" disabled>Choose</option>, ...(Object.keys(LEVEL_LABELS) as Level[]).map((key) => <option key={key} value={key}>{LEVEL_LABELS[key]}</option>)]}</select></label>
+            <label className="field">What could happen, and why so likely?<textarea name="description" rows={3} maxLength={2000} required /></label>
+            <p className="muted">{ratings(dialog.register) && `For your judgement: ${ratings(dialog.register)}. `}The impact comes from the asset register, and NIST Table I-2 gives the risk.</p>
             <button type="submit" className="button--primary" disabled={busy}>Save</button>
           </form>
         </Dialog>

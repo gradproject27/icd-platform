@@ -4,6 +4,7 @@ import { DataTable, type DataTableColumn } from "../components/DataTable";
 import { PageState } from "../components/PageState";
 import { useLoad } from "../hooks/useLoad";
 import { SAFETY_REASON_LABELS } from "../labels";
+import { Projected } from "./RiskAfterResponse";
 
 /** What each scenario would do to this incident, and what the policy asks for. Records nothing. */
 export function ResponseDryRun({ incidentId, refreshKey }: { incidentId: string; refreshKey: string }) {
@@ -59,6 +60,7 @@ export function ResponseDryRun({ incidentId, refreshKey }: { incidentId: string;
                         <span className="mono">{[target?.host, target?.ip, target?.account].filter(Boolean).join(", ") || "-"}</span>
                       ),
                   },
+                  { key: "after", header: "Risk after it", renderCell: (s) => (s.risk_after ? <><Projected risk={s.risk_after} /><div className="cell-note">{s.risk_after.reason}</div></> : <span className="muted">{s.missing ? "-" : "As it is now"}</span>) },
                   { key: "impact", header: "Impact", renderCell: (s) => s.impact },
                   { key: "revert", header: "How it is undone", renderCell: (s) => s.revert },
                 ] satisfies DataTableColumn<ScenarioPreview>[]

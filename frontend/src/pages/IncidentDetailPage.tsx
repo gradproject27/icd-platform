@@ -18,6 +18,7 @@ import { KeyFacts } from "../incidents/KeyFacts";
 import { KnownContext } from "../incidents/KnownContext";
 import { RelatedIncidents } from "../incidents/RelatedIncidents";
 import { RiskAndConfidence } from "../incidents/RiskAndConfidence";
+import { RiskAfterResponse } from "../incidents/RiskAfterResponse";
 import { RiskRating } from "../incidents/RiskRating";
 import { useIncident } from "../incidents/useIncident";
 import { RISK_FLAG_LABELS } from "../labels";
@@ -97,6 +98,7 @@ function IncidentDetail({ incidentId }: { incidentId: string }) {
         <div className="workspace__main">
           <AttackStory incidentId={incidentId} labelled={summary.detected_by.includes("dataset_label")} />
           <RiskBox incident={incident} justification={extra.report?.risk_justification ?? null} />
+          <RiskAfterResponse incidentId={incidentId} status={incident.status ?? ""} />
           <Assessment evidence={extra.evaluation} />
           <EventTimeline incidentId={incidentId} firstEvents={extra.events} total={extra.eventTotal} highlighted={highlighted} onRetry={retry} />
         </div>

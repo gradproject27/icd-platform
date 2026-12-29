@@ -12,7 +12,7 @@ Open the address of your installation (on your own computer: http://localhost:80
 |---|---|
 | Security Analyst | Upload logs, investigate, decide on a response, work on cases |
 | Security Manager | Hand out cases, record verdicts, close, create reports |
-| Risk Owner | Say which assets are important, and confirm their business impact |
+| Risk Owner | Say which assets are important, confirm their business impact, and sign or refuse the acceptance of a risk that somebody else proposed |
 | Auditor | Read everything, check the audit trail and reports |
 | Platform Administrator | Accounts, assets, uploads. Does not see incidents |
 

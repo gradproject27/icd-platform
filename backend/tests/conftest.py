@@ -69,7 +69,10 @@ def register_asset():
     def empty():
         with get_engine().begin() as connection:
             connection.execute(
-                text("TRUNCATE vulnerabilities, asset_identifiers, asset_revisions, assets")
+                text(
+                    "TRUNCATE risk_treatments, risks, vulnerabilities, "
+                    "asset_identifiers, asset_revisions, assets"
+                )
             )
 
     def register(

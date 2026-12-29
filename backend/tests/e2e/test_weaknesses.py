@@ -71,9 +71,6 @@ def test_a_repair_counts_from_its_own_day(people, send, company, confirm):
     [item] = listed(people, verified=True)
     path = f"/vulnerabilities/{item['vulnerability_id']}"
     owner = people["risk_owner"]
-    accepted = owner.put(path, json={"status": "accepted", "note": "Until the new release"})
-    assert accepted.status_code == 200
-    assert risks(people)[incident_id]["score"] == 80, "an accepted weakness is still there"
     assert owner.put(path, json={"status": "open", "fixed_on": "2026-01-01"}).status_code == 422
     assert owner.put(path, json={"status": "fixed", "fixed_on": "2999-01-01"}).status_code == 422
     today = owner.put(path, json={"status": "fixed"}).json()

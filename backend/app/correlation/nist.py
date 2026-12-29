@@ -165,6 +165,16 @@ class NistConfig:
         likelihood = self.likelihood[certainty][rank(harm)]
         return Rated(certainty, harm, likelihood, impact, self.risk[likelihood][rank(impact)])
 
+    def contained(self, now: Rated, *, success_seen: bool) -> Rated:
+        """The rating once the asset is isolated: harm is Low at most. The harm that a confirmed
+        success did stays, so then the risk falls by one level at most (NR-13)."""
+        harm = min(now.harm, Level.LOW, key=rank)
+        likelihood = self.likelihood[now.certainty][rank(harm)]
+        risk = self.risk[likelihood][rank(now.impact)]
+        if success_seen:
+            risk = LEVELS[max(rank(risk), rank(now.risk) - 1)]
+        return Rated(now.certainty, harm, likelihood, now.impact, risk)
+
     def value(self, level: Level) -> float:
         """A level as NIST's semi-quantitative value, 0 to 1."""
         return self.scores[level] / 100

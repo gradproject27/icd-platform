@@ -1,4 +1,5 @@
 import type {
+  AcceptanceDecision,
   AccessReview,
   AccessReviewInput,
   AdviceList,
@@ -28,6 +29,10 @@ import type {
   Playbook,
   PlaybookInput,
   PlaybookList,
+  Risk,
+  RiskClosure,
+  RiskInput,
+  RiskRegister,
   RuleQualityList,
   RuleStates,
   RuleTrial,
@@ -38,6 +43,7 @@ import type {
   SlaReport,
   SlaTarget,
   TeamFigures,
+  TreatmentInput,
   TrialResult,
   VulnerabilityChange,
   VulnerabilityImport,
@@ -126,6 +132,14 @@ export const verifyVulnerability = (vulnerabilityId: number, body: Verification)
   send<unknown>("PUT", `/vulnerabilities/${vulnerabilityId}/verification`, body);
 export const importVulnerabilities = (file: File, source: string, dryRun: boolean) =>
   upload<VulnerabilityImport>(path("/vulnerabilities/import", { source, dry_run: dryRun }), file);
+
+// The risk register
+export const listRisks = (query: { state?: string | null; incident_id?: string; limit?: number; offset?: number }, signal?: Signal) =>
+  read<RiskRegister>("/risk-register", query, signal);
+export const addRisk = (body: RiskInput) => send<Risk>("POST", "/risk-register", body);
+export const chooseTreatment = (riskId: number, body: TreatmentInput) => send<Risk>("POST", `/risk-register/${riskId}/treatments`, body);
+export const decideAcceptance = (riskId: number, body: AcceptanceDecision) => send<Risk>("POST", `/risk-register/${riskId}/acceptance`, body);
+export const closeRisk = (riskId: number, body: RiskClosure) => send<Risk>("POST", `/risk-register/${riskId}/closure`, body);
 
 // Work on an incident
 const work = (incidentId: string, rest: string) => `/incidents/${id(incidentId)}/${rest}`;

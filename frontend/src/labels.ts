@@ -197,6 +197,11 @@ export const AUDIT_EVENT_LABELS: Record<AuditEventType, string> = {
   "copilot.asked": "Copilot asked",
   "asset.rating_confirmed": "Asset impact confirmed",
   "company.changed": "Company details changed",
+  "risk.registered": "Risk put on the register",
+  "risk.treatment_chosen": "Risk treatment chosen",
+  "risk.acceptance_decided": "Risk acceptance signed or refused",
+  "risk.acceptance_ended": "Risk acceptance ended",
+  "risk.closed": "Risk closed",
 };
 
 export const AUDIT_RESULT_LABELS: Record<AuditResult, string> = {
@@ -273,6 +278,7 @@ export const PAGE_LABELS = {
   advisor: "Coverage Advisor",
   entities: "Entity Risk",
   vulnerabilities: "Vulnerabilities",
+  riskRegister: "Risk Register",
   playbooks: "Playbooks",
   responses: "Response Center",
   decoys: "Honeytokens",

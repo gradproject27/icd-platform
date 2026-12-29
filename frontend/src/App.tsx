@@ -53,6 +53,7 @@ import { DecoysPage, ThreatIntelPage } from "./pages/ThreatIntelPage";
 import { TuningPage } from "./pages/TuningPage";
 import { UploadPage } from "./pages/UploadPage";
 import { UsersPage } from "./pages/UsersPage";
+import { RiskRegisterPage } from "./pages/RiskRegisterPage";
 import { VulnerabilitiesPage } from "./pages/VulnerabilitiesPage";
 
 // Every page except /login needs a session, and each group of pages the permission its data needs.
@@ -124,6 +125,7 @@ export function App() {
             <Route path="connectors" element={<ConnectorsPage />} />
             <Route path="roles" element={<RolesPage />} />
             <Route path="vulnerabilities" element={<VulnerabilitiesPage />} />
+            <Route path="risk-register" element={<RiskRegisterPage />} />
             <Route path="assets" element={<AssetsPage />} />
             <Route path="configuration" element={<ConfigurationPage />} />
             <Route element={<RequirePermission permission="audit.read" what="the audit log" />}>

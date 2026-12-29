@@ -9,10 +9,17 @@ from sqlalchemy.orm import Session
 
 from app.api.incidents import EngineDep, _incident_row
 from app.api.schemas import ContainmentList, SimulatedContainment
-from app.contracts import ActionState, ActionTarget, ResponseAction, ScenarioId
+from app.contracts import ActionState, ActionTarget, Incident, ResponseAction, ScenarioId
 from app.contracts.common import Id, JsonScalar, NonEmptyStr, _Contract
 from app.db import get_engine
-from app.response.models import ResponseActionRow, SimulatedContainmentRow
+from app.incidents.projection import (
+    ProjectedRisk,
+    RiskAfterResponse,
+    project,
+    risk_after_response,
+    target_asset_id,
+)
+from app.response.models import IncidentLifecycleRow, ResponseActionRow, SimulatedContainmentRow
 from app.response.safety import SafetyReason
 from app.response.scenario_meta import load_scenario_meta
 
@@ -41,6 +48,10 @@ class ScenarioPreview(_Contract):
     impact: NonEmptyStr
     revert: NonEmptyStr
     comment_required: bool = Field(description="The approval must say why.")
+    risk_after: ProjectedRisk | None = Field(
+        description="Projected, never achieved: null for a scenario that does not isolate, that "
+        "is not possible, or for a score without NIST SP 800-30."
+    )
 
 
 class ResponsePreview(_Contract):
@@ -99,7 +110,9 @@ def containments(
 @router.get("/incidents/{incident_id}/response-preview", response_model=ResponsePreview)
 def response_preview(incident_id: str, response: EngineDep) -> ResponsePreview:
     with Session(get_engine()) as session:
-        _incident_row(session, incident_id)
+        risk = Incident.model_validate(_incident_row(session, incident_id).data).risk
+        lifecycle = session.get(IncidentLifecycleRow, incident_id)
+        asset_id = target_asset_id(lifecycle)
     if response.status_of(incident_id) is None:
         return ResponsePreview(
             incident_id=incident_id,
@@ -131,9 +144,19 @@ def response_preview(incident_id: str, response: EngineDep) -> ResponsePreview:
                 impact=meta[p.scenario_id].impact,
                 revert=meta[p.scenario_id].revert,
                 comment_required=p.comment_required,
+                risk_after=project(risk, p.target.host, asset_id)
+                if p.target and p.scenario_id != ScenarioId.S4
+                else None,
             )
             for p in previews
         ]
         if known
         else [],
     )
+
+
+@router.get("/incidents/{incident_id}/risk-after-response", response_model=RiskAfterResponse)
+def get_risk_after_response(incident_id: str) -> RiskAfterResponse:
+    with Session(get_engine()) as session:
+        incident = Incident.model_validate(_incident_row(session, incident_id).data)
+        return risk_after_response(session, [incident])[incident_id]

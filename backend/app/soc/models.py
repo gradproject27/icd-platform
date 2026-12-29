@@ -233,6 +233,101 @@ class VulnerabilityRow(Base):
     updated_at: Mapped[datetime] = mapped_column(Timestamp)
 
 
+class RiskRow(Base):
+    """One entry of the risk register (migration 0020). Its level is read from the incident, or
+    rated from the asset, at every read; only what people decided is stored."""
+
+    __tablename__ = "risks"
+    __table_args__ = (
+        CheckConstraint(
+            "(incident_id IS NULL) <> (vulnerability_id IS NULL) "
+            "AND (vulnerability_id IS NULL) = (likelihood IS NULL)",
+            name="risks_source",
+        ),
+        CheckConstraint(
+            "(closed_at IS NULL) = (closed_by IS NULL) "
+            "AND (closed_at IS NULL) = (close_reason IS NULL)",
+            name="risks_closed",
+        ),
+        # At most one open entry for the same incident or weakness.
+        Index("risks_one_per_incident", "incident_id", unique=True,
+              postgresql_where=text("closed_at IS NULL")),
+        Index("risks_one_per_weakness", "vulnerability_id", unique=True,
+              postgresql_where=text("closed_at IS NULL")),
+    )  # fmt: skip
+
+    risk_id: Mapped[int] = _key()
+    incident_id: Mapped[str | None] = mapped_column(String(128))
+    vulnerability_id: Mapped[int | None] = mapped_column(
+        ForeignKey("vulnerabilities.vulnerability_id")
+    )
+    likelihood: Mapped[str | None] = mapped_column(String(16))  # a person's, for a weakness only
+    description: Mapped[str] = mapped_column(Text)
+    owner: Mapped[str | None] = mapped_column(String(200))
+    created_by: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(Timestamp)
+    closed_by: Mapped[str | None] = mapped_column(String(64))
+    closed_at: Mapped[datetime | None] = mapped_column(Timestamp)
+    close_reason: Mapped[str | None] = mapped_column(Text)
+
+
+class RiskTreatmentRow(Base):
+    """What was decided about a risk. A new decision ends the old one; nothing is deleted."""
+
+    __tablename__ = "risk_treatments"
+    __table_args__ = (
+        CheckConstraint(
+            "choice IN ('mitigate', 'transfer', 'avoid', 'accept')", name="risk_treatments_choice"
+        ),
+        CheckConstraint(
+            "state IN ('pending', 'active', 'refused', 'ended')", name="risk_treatments_state"
+        ),
+        CheckConstraint(
+            "(choice = 'transfer') = (party IS NOT NULL)", name="risk_treatments_party"
+        ),
+        # An acceptance counts only with a second person, a written reason and an end date.
+        CheckConstraint(
+            "choice <> 'accept' OR state <> 'active' OR "
+            "(signed_by IS NOT NULL AND sign_reason IS NOT NULL AND accepted_level IS NOT NULL)",
+            name="risk_treatments_signed",
+        ),
+        CheckConstraint(
+            "signed_by IS NULL OR signed_by <> proposed_by", name="risk_treatments_second_person"
+        ),
+        CheckConstraint(
+            "(signed_by IS NULL) = (signed_at IS NULL) "
+            "AND (signed_by IS NULL) = (sign_reason IS NULL)",
+            name="risk_treatments_signature",
+        ),
+        CheckConstraint(
+            "(state = 'ended') = (ended_at IS NOT NULL) "
+            "AND (ended_at IS NULL) = (end_reason IS NULL)",
+            name="risk_treatments_ended",
+        ),
+        Index("risk_treatments_one_active", "risk_id", unique=True,
+              postgresql_where=text("state = 'active'")),
+        Index("risk_treatments_one_pending", "risk_id", unique=True,
+              postgresql_where=text("state = 'pending'")),
+    )  # fmt: skip
+
+    treatment_id: Mapped[int] = _key()
+    risk_id: Mapped[int] = mapped_column(ForeignKey("risks.risk_id"), index=True)
+    choice: Mapped[str] = mapped_column(String(8))
+    plan: Mapped[str] = mapped_column(Text)
+    party: Mapped[str | None] = mapped_column(String(200))  # who takes a transferred risk
+    # Mitigate, transfer, avoid: done by this day. Accept: the last day it holds.
+    until: Mapped[date] = mapped_column(Date)
+    state: Mapped[str] = mapped_column(String(8))
+    proposed_by: Mapped[str] = mapped_column(String(64))
+    proposed_at: Mapped[datetime] = mapped_column(Timestamp)
+    signed_by: Mapped[str | None] = mapped_column(String(64))  # also who refused it
+    signed_at: Mapped[datetime | None] = mapped_column(Timestamp)
+    sign_reason: Mapped[str | None] = mapped_column(Text)
+    accepted_level: Mapped[str | None] = mapped_column(String(16))
+    ended_at: Mapped[datetime | None] = mapped_column(Timestamp)
+    end_reason: Mapped[str | None] = mapped_column(Text)
+
+
 class ConnectorRow(Base):
     """A way in for logs (push) or out for messages (webhook)."""
 

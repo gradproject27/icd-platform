@@ -1,0 +1,7 @@
+{
+  "treatment_id": 2,
+  "level": "high",
+  "accept": true,
+  "reason": "The sale ends first, and the filter is on",
+  "until": "2027-01-31"
+}

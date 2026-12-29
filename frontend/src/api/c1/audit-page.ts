@@ -70,7 +70,12 @@ export type AuditEventType =
   | "access.reviewed"
   | "copilot.asked"
   | "asset.rating_confirmed"
-  | "company.changed";
+  | "company.changed"
+  | "risk.registered"
+  | "risk.treatment_chosen"
+  | "risk.acceptance_decided"
+  | "risk.acceptance_ended"
+  | "risk.closed";
 /**
  * Outcome of the audited operation.
  *

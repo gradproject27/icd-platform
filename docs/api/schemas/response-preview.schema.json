@@ -50,6 +50,77 @@
       "title": "ActionTarget",
       "type": "object"
     },
+    "Level": {
+      "description": "The five levels of NIST SP 800-30, lowest first (contracts 1.9).",
+      "enum": [
+        "very_low",
+        "low",
+        "moderate",
+        "high",
+        "very_high"
+      ],
+      "title": "Level",
+      "type": "string"
+    },
+    "ProjectedRisk": {
+      "additionalProperties": false,
+      "description": "What isolating one host would do to the risk. A projection: no real system is touched.",
+      "properties": {
+        "after": {
+          "$ref": "#/$defs/Level"
+        },
+        "after_level": {
+          "$ref": "#/$defs/RiskLevel"
+        },
+        "after_score": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "After Score",
+          "type": "integer"
+        },
+        "before": {
+          "$ref": "#/$defs/Level"
+        },
+        "before_score": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Before Score",
+          "type": "integer"
+        },
+        "host": {
+          "description": "The host that is isolated.",
+          "minLength": 1,
+          "title": "Host",
+          "type": "string"
+        },
+        "reason": {
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "host",
+        "before",
+        "before_score",
+        "after",
+        "after_score",
+        "after_level",
+        "reason"
+      ],
+      "title": "ProjectedRisk",
+      "type": "object"
+    },
+    "RiskLevel": {
+      "description": "Risk level derived from the score by C3's configurable thresholds (FR-20).",
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "title": "RiskLevel",
+      "type": "string"
+    },
     "SafetyReason": {
       "enum": [
         "no_target",
@@ -136,6 +207,17 @@
           "title": "Revert",
           "type": "string"
         },
+        "risk_after": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProjectedRisk"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Projected, never achieved: null for a scenario that does not isolate, that is not possible, or for a score without NIST SP 800-30."
+        },
         "scenario_id": {
           "$ref": "#/$defs/ScenarioId"
         },
@@ -165,7 +247,8 @@
         "parameters",
         "impact",
         "revert",
-        "comment_required"
+        "comment_required",
+        "risk_after"
       ],
       "title": "ScenarioPreview",
       "type": "object"

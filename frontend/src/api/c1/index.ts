@@ -306,6 +306,7 @@ export type {
   ResponseActionList,
 } from "./response-action-list";
 export type {
+  ProjectedRisk,
   ResponsePreview,
   SafetyReason,
   ScenarioPreview,
@@ -314,6 +315,24 @@ export type {
   ResponseWindow,
   ResponseWindowStatus,
 } from "./response-window";
+export type {
+  AcceptanceDecision,
+} from "./risk-acceptance-decision";
+export type {
+  RiskClosure,
+} from "./risk-closure";
+export type {
+  RiskInput,
+} from "./risk-input";
+export type {
+  Risk,
+  RiskAfterResponse,
+  RiskRegister,
+  Treatment,
+} from "./risk-register";
+export type {
+  TreatmentInput,
+} from "./risk-treatment-input";
 export type {
   DetectionRule,
   RuleCatalogue,

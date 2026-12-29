@@ -32,6 +32,7 @@ from app.response.engine import ResponseEngine
 from app.settings import get_settings
 from app.soc.common import Count, Line, Short, Written, change, conflict, invalid, missing
 from app.soc.models import VulnerabilityRow
+from app.soc.risks import weakness_changed
 from app.soc.weaknesses import attack_options
 
 router = APIRouter()
@@ -274,8 +275,11 @@ def change_vulnerability(
         if row is None:
             raise missing("vulnerability", vulnerability_id)
         note = body.note or None
-        if body.status == "accepted" and note is None:
-            raise invalid("Say why the risk is accepted.")
+        if body.status == "accepted" and row.status != "accepted":
+            raise conflict(
+                "Accept a weakness on the risk register: a second person who is a Risk Owner signs "
+                "it, with a reason and an end date."
+            )
         fixed_on = None
         if body.status == "fixed":
             fixed_on = body.fixed_on or row.fixed_on or now.date()
@@ -289,8 +293,10 @@ def change_vulnerability(
         repaired = row.fixed_on != fixed_on
         row.status, row.note, row.fixed_on = body.status, note, fixed_on
         row.updated_by, row.updated_at = who.user, now
+        session.flush()
+        if previous != body.status:
+            weakness_changed(session, row, now, who)
         if repaired and row.verified_at is not None:
-            session.flush()
             _rate_again(session, [row.asset_id], now, response, f"repair of {row.cve} changed")
         return None, {
             "vulnerability_id": vulnerability_id,
