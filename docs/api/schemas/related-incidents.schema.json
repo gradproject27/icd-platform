@@ -11,6 +11,162 @@
       "title": "AnalysisStatus",
       "type": "string"
     },
+    "AssetRisk": {
+      "additionalProperties": false,
+      "description": "The NIST SP 800-30 risk of one attacked asset, with what it rests on (contracts 1.9).",
+      "properties": {
+        "asset": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Host name or address in the events; null when they name none.",
+          "title": "Asset"
+        },
+        "asset_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Its register entry; null when not certain.",
+          "title": "Asset Id"
+        },
+        "attack_type": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "null = not known.",
+          "title": "Attack Type"
+        },
+        "certainty": {
+          "$ref": "#/$defs/Level",
+          "description": "How sure ICD is that this is a real attack."
+        },
+        "event_id": {
+          "description": "The flagged event that decides the risk of this asset.",
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Event Id",
+          "type": "string"
+        },
+        "harm": {
+          "$ref": "#/$defs/Level",
+          "description": "How likely the attack is to have caused harm."
+        },
+        "impact": {
+          "$ref": "#/$defs/Level",
+          "description": "Business impact used."
+        },
+        "impact_basis": {
+          "description": "confirmed by the Risk Owner; last_confirmed: a newer rating waits; assumed: not registered, not certain or never confirmed; configured: a run without a register.",
+          "enum": [
+            "confirmed",
+            "last_confirmed",
+            "assumed",
+            "configured"
+          ],
+          "title": "Impact Basis",
+          "type": "string"
+        },
+        "impact_part": {
+          "description": "availability: the attack can only stop the asset, so only that rating counts.",
+          "enum": [
+            "highest",
+            "availability"
+          ],
+          "title": "Impact Part",
+          "type": "string"
+        },
+        "likelihood": {
+          "$ref": "#/$defs/Level",
+          "description": "Certainty and harm by Table G-5."
+        },
+        "missing": {
+          "description": "What was not known for this asset.",
+          "items": {
+            "$ref": "#/$defs/RiskFlag"
+          },
+          "title": "Missing",
+          "type": "array"
+        },
+        "outcome": {
+          "description": "What the logs prove about the result of the attack.",
+          "enum": [
+            "blocked",
+            "unknown",
+            "confirmed"
+          ],
+          "title": "Outcome",
+          "type": "string"
+        },
+        "reasons": {
+          "description": "Plain sentences: certainty, harm, likelihood, impact, risk.",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Reasons",
+          "type": "array"
+        },
+        "risk": {
+          "$ref": "#/$defs/Level",
+          "description": "Likelihood and impact by Table I-2."
+        },
+        "stage": {
+          "description": "Attack stage behind the harm; unknown when not known.",
+          "minLength": 1,
+          "title": "Stage",
+          "type": "string"
+        },
+        "stride": {
+          "description": "STRIDE classes of the attack type.",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Stride",
+          "type": "array"
+        }
+      },
+      "required": [
+        "asset",
+        "asset_id",
+        "event_id",
+        "attack_type",
+        "stage",
+        "stride",
+        "outcome",
+        "certainty",
+        "harm",
+        "likelihood",
+        "impact",
+        "impact_part",
+        "impact_basis",
+        "risk",
+        "reasons",
+        "missing"
+      ],
+      "title": "AssetRisk",
+      "type": "object"
+    },
     "ContinuedIncident": {
       "additionalProperties": false,
       "description": "The incident that the events of this one belong with, had it still been open.",
@@ -469,6 +625,18 @@
       "title": "IncidentSummary",
       "type": "object"
     },
+    "Level": {
+      "description": "The five levels of NIST SP 800-30, lowest first (contracts 1.9).",
+      "enum": [
+        "very_low",
+        "low",
+        "moderate",
+        "high",
+        "very_high"
+      ],
+      "title": "Level",
+      "type": "string"
+    },
     "LinkKey": {
       "description": "The entity key that linked an event to the incident (NFR-SF-05).",
       "enum": [
@@ -478,6 +646,34 @@
       ],
       "title": "LinkKey",
       "type": "string"
+    },
+    "NistAssessment": {
+      "additionalProperties": false,
+      "description": "The rating behind a score made with NIST SP 800-30 (contracts 1.9).",
+      "properties": {
+        "assets": {
+          "description": "The attacked assets, highest risk first.",
+          "items": {
+            "$ref": "#/$defs/AssetRisk"
+          },
+          "maxItems": 10,
+          "minItems": 1,
+          "title": "Assets",
+          "type": "array"
+        },
+        "assets_rated": {
+          "description": "How many were rated; at most 10 are listed.",
+          "minimum": 1,
+          "title": "Assets Rated",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "assets",
+        "assets_rated"
+      ],
+      "title": "NistAssessment",
+      "type": "object"
     },
     "RelatedIncident": {
       "additionalProperties": false,
@@ -576,6 +772,18 @@
           "default": null,
           "description": "Combined evidence strength L, 0 to 1 (contracts 1.1).",
           "title": "Likelihood"
+        },
+        "nist": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/NistAssessment"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The five-level rating of each attacked asset (contracts 1.9); null for a score of an earlier method."
         },
         "phase": {
           "anyOf": [
@@ -730,7 +938,9 @@
         "confidence_fixed",
         "needs_review",
         "llm_pending",
-        "llm_unavailable"
+        "llm_unavailable",
+        "impact_unconfirmed",
+        "attack_type_unknown"
       ],
       "title": "RiskFlag",
       "type": "string"

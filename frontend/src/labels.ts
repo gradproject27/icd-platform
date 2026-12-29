@@ -110,6 +110,7 @@ export const SAFETY_REASON_LABELS: Record<SafetyReason, string> = {
   critical_asset: "the asset is critical (tier 1 or 2)",
   asset_unknown: "the asset is not in the register",
   asset_uncertain: "the register does not say for certain which asset it is",
+  impact_unconfirmed: "the Risk Owner has not confirmed the impact of the asset",
 };
 
 export const SEVERITY_UNAVAILABLE_LABEL = "Severity unavailable";
@@ -229,6 +230,8 @@ export const RISK_FLAG_LABELS: Record<RiskFlag, string> = {
   needs_review: "Confidence uncertain at 95%: review the evidence",
   llm_pending: "Initial score: the LLM opinion has not run yet",
   llm_unavailable: "LLM opinion unavailable: initial score kept",
+  impact_unconfirmed: "Impact waiting for the Risk Owner: the last confirmed one is used, or High if there is none",
+  attack_type_unknown: "Attack type not known",
 };
 
 export const LINK_KEY_LABELS: Record<LinkKey, string> = {

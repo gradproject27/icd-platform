@@ -203,6 +203,7 @@ Silence is not consent. Before ICD does anything without a person, `app/response
 | tier 1 or 2 | none | T17: `Escalated` | allowed, with a written reason |
 | protected (asset, or a network in `protected_networks`) | none | T17: `Escalated` | allowed, with a written reason |
 | unknown, ambiguous, or matched only by an address that may change | none | T17: `Escalated` | allowed |
+| without an impact confirmed by the Risk Owner (added 30 Dec 2026) | none | T17: `Escalated` | allowed |
 
 The tiers that may be automatic are `[safety] automatic_tiers` in `response.toml` (`response-v2`). The window still opens in every case, so the analyst is called at once. The gate only ever removes automatic actions; it never adds one.
 

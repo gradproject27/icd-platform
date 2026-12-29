@@ -57,7 +57,8 @@
         "protected_network",
         "critical_asset",
         "asset_unknown",
-        "asset_uncertain"
+        "asset_uncertain",
+        "impact_unconfirmed"
       ],
       "title": "SafetyReason",
       "type": "string"

@@ -29,10 +29,34 @@ def pytest_collection_modifyitems(items):
             )
 
 
+def profile_of(tier):
+    """Facts that give this tier: only the damage of wrong data decides."""
+    return {
+        "service": "Test service",
+        "data_class": "synthetic",
+        "integrity": {1: "very_high", 2: "high", 3: "moderate", 4: "low"}[tier],
+        "catch_up_minutes": 0,
+        "max_downtime_minutes": 10_080,
+        "copy_interval_minutes": 60,
+    }
+
+
+def confirm(asset):
+    from app.assets.store import confirm_rating
+    from app.contracts import UserRole
+    from app.db import get_engine
+
+    return confirm_rating(
+        get_engine(), asset.asset_id, asset.version, "Agreed",
+        datetime(2026, 1, 1, tzinfo=UTC), "usr-owner-1", UserRole.RISK_OWNER,
+    )  # fmt: skip
+
+
 @pytest.fixture
 def register_asset():
     """register_asset(name, tier=3, protected=False, ...) puts a host name or address in the asset
-    register; the register is emptied before and after the test."""
+    register, with a business profile of that tier which the Risk Owner has confirmed; the register
+    is emptied before and after the test. confirmed=False leaves the confirmation out."""
     if not os.environ.get("DATABASE_URL"):
         pytest.skip("DATABASE_URL is not set")
     from sqlalchemy import text
@@ -48,8 +72,10 @@ def register_asset():
                 text("TRUNCATE vulnerabilities, asset_identifiers, asset_revisions, assets")
             )
 
-    def register(name, tier=3, protected=False, *, kind="hostname", fixed=True, **times):
-        return create_asset(
+    def register(
+        name, tier=3, protected=False, *, kind="hostname", fixed=True, confirmed=True, **times
+    ):
+        asset = create_asset(
             get_engine(),
             AssetCreate(
                 asset_id=f"asset-{name}".replace(":", "-"),
@@ -58,12 +84,16 @@ def register_asset():
                 criticality_tier=tier,
                 environment="production",
                 protected=protected,
+                recovery_time_minutes=60,
+                recovery_point_minutes=60,
+                profile=profile_of(tier),
                 identifiers=[{"kind": kind, "value": name, "fixed": fixed, **times}],
             ),
             datetime(2026, 1, 1, tzinfo=UTC),
             "usr-admin-1",
             UserRole.SYSTEM_ADMINISTRATOR,
         )
+        return confirm(asset) if confirmed else asset
 
     empty()
     yield register

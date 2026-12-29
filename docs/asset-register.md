@@ -77,11 +77,11 @@ pc-044,Sales,Laptop,4,production,false,,,pc-044,,10.0.5.44
 
 ## What it changes
 
-- **Risk.** Tier 1 and 2 count as high business impact, tier 3 moderate, tier 4 low (`[impact.tiers]` in `risk.toml`). This mapping is a proposal that the organisation's risk owner must confirm. An unknown asset counts as the worst case.
-- **Response.** The safety gate ([response-workflow-spec.md](response-workflow-spec.md), section 7a).
+- **Risk.** The impact that the Risk Owner confirmed is the business impact in the incident's risk ([method](correlation-and-risk-design.md), section 9B). A changed rating that waits for confirmation does not count yet: the last confirmed one does. An asset that is not registered, not certain or never confirmed counts as High, and the incident says that this was assumed.
+- **Open incidents.** Confirming an impact rates every undecided incident of that asset again, in the same transaction. A decided incident keeps the risk that the decision was based on.
+- **Response.** The safety gate ([response-workflow-spec.md](response-workflow-spec.md), section 7a). An asset without a confirmed impact is never acted on automatically.
 
 ## Limits
 
-- Registering an asset changes incidents scored **after** it. Stored incidents keep their score and the register version they used. Import the register before the first upload.
-- An incident takes the impact of its most important asset. So an incident on tier 3 or 4 assets alone cannot reach High (70) with `risk-v0.2`.
+- Registering an asset does not change the stored incidents. Confirming its impact does.
 - There is no automatic discovery and no import from a CMDB.

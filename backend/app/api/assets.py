@@ -7,6 +7,7 @@ from fastapi.concurrency import run_in_threadpool
 from pydantic import ValidationError
 
 from app.api.errors import ApiException
+from app.api.incidents import EngineDep
 from app.api.schemas import ErrorCode
 from app.assets.schemas import (
     Asset,
@@ -43,7 +44,9 @@ from app.assets.store import (
 )
 from app.auth.access import CurrentIdentity
 from app.db import get_engine
+from app.incidents.rerate import rerate_asset
 from app.jobs.queue import utcnow
+from app.settings import get_settings
 
 router = APIRouter(prefix="/assets")
 business = APIRouter(prefix="/business-profile")
@@ -126,12 +129,19 @@ def get_history(asset_id: str) -> AssetHistory:
 
 
 @router.post("/{asset_id}/confirmation", response_model=Asset)
-def post_confirmation(asset_id: str, body: ConfirmRequest, who: CurrentIdentity) -> Asset:
-    """The Risk Owner agrees with the impact that the business profile gives."""
+def post_confirmation(
+    asset_id: str, body: ConfirmRequest, who: CurrentIdentity, response: EngineDep
+) -> Asset:
+    """The Risk Owner agrees with the impact that the business profile gives. The undecided
+    incidents on the asset are rated again with it."""
+    now = utcnow()
     try:
         return confirm_rating(
-            get_engine(), asset_id, body.version, body.note, utcnow(), who.user, who.role
-        )
+            get_engine(), asset_id, body.version, body.note, now, who.user, who.role,
+            then=lambda session, asset: rerate_asset(
+                session, asset, now, response, get_settings().job_max_attempts
+            ),
+        )  # fmt: skip
     except AssetNotFound:
         raise _missing(asset_id) from None
     except (StaleVersion, NothingToConfirm) as exc:

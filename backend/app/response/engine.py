@@ -456,7 +456,12 @@ class ResponseEngine:
             )
         )
 
-    def look_again(self, session: Session, incident_id: str) -> bool:
+    def look_again(
+        self,
+        session: Session,
+        incident_id: str,
+        why: str = "related events raised the risk level",
+    ) -> bool:
         """T19: the risk level of an undecided incident rose, so it is analysed and judged once
         more. Only from Awaiting Human Decision without a running window: a person who has a
         countdown, or an escalated incident, keeps it. The caller holds the audit lock and queues
@@ -474,7 +479,7 @@ class ResponseEngine:
             row,
             Trigger.NEW_RELATED_EVENTS,
             self.clock.now(),
-            "related events raised the risk level",
+            why,
         )
         return True
 

@@ -73,7 +73,8 @@ Evidence: [acceptance run](../demo-runs/2026-12-29-soc-acceptance.md) and [tests
 ## Known limits
 
 - An incident on tier 3 or 4 assets alone cannot reach High. So nearly every expired window goes to a person.
-- Registering an asset does not rescore old incidents.
+- Registering an asset does not rescore old incidents; confirming its impact rescores the undecided ones.
+- The certainty and harm scales of the risk method are the team's own judgement. They have not been compared with expert ratings yet.
 - With the `stub` model, reports are placeholders.
 - The numbers for trust in a rule are judgements.
 - Web rules see the address of a request, not its body.

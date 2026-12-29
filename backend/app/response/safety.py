@@ -2,8 +2,8 @@
 
 It decides only about AUTOMATIC steps, all of them simulated: the isolation when a window opens
 and the scenario when a window expires. The answer is no unless everything says yes: a matched
-asset, not protected, in a tier the policy names. No answer, no asset or doubt means a person
-decides. The AI has no part in it.
+asset, not protected, in a tier the policy names, with an impact that the Risk Owner has confirmed.
+No answer, no asset or doubt means a person decides. The AI has no part in it.
 """
 
 import ipaddress
@@ -22,6 +22,7 @@ class SafetyReason(StrEnum):
     CRITICAL_ASSET = "critical_asset"
     ASSET_UNKNOWN = "asset_unknown"
     ASSET_UNCERTAIN = "asset_uncertain"
+    IMPACT_UNCONFIRMED = "impact_unconfirmed"
 
 
 @dataclass(frozen=True)
@@ -83,4 +84,7 @@ def assess(targets: Targets, asset: AssetMatch, config: ResponseConfig) -> Safet
         reasons.append(SafetyReason.ASSET_UNCERTAIN)
     if asset.criticality_tier is not None and asset.criticality_tier not in config.automatic_tiers:
         reasons.append(SafetyReason.CRITICAL_ASSET)
+    if asset.status == "matched" and asset.impact_confirmed is False:
+        # Its risk may be High only because the impact is assumed.
+        reasons.append(SafetyReason.IMPACT_UNCONFIRMED)
     return SafetyVerdict(asset, tuple(reasons), config.config_version)

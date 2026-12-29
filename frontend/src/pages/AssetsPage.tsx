@@ -107,8 +107,8 @@ export function AssetsPage() {
   return (
     <section>
       <PageHeader title={PAGE_LABELS.assets}>
-        What ICD protects, and how much it matters to the business. The criticality tier sets the business impact in the risk
-        score, and a protected asset is never isolated automatically.
+        What ICD protects, and how much it matters to the business. The impact that the Risk Owner confirms
+        sets the risk of an incident, and a protected asset is never isolated automatically.
       </PageHeader>
       {saved && (
         <p className="note" role="status">

@@ -22,6 +22,7 @@ from app.contracts.common import Id, NonEmptyStr, UtcDatetime, _Contract
 from app.db import get_engine
 from app.detection.models import AlertRow
 from app.incidents.models import IncidentRow
+from app.incidents.store import RISK_ORDER
 from app.jobs.queue import utcnow
 from app.models import EventRow, JobRow, QuarantineRow, UploadRow
 from app.response.models import AuditRow, IncidentLifecycleRow, StatusHistoryRow
@@ -627,7 +628,7 @@ def digest(days: Annotated[int, Query(ge=1, le=92)] = 7) -> Digest:
         notable = session.scalars(
             select(IncidentRow)
             .where(IncidentRow.created_at >= start, IncidentRow.risk_score.is_not(None))
-            .order_by(IncidentRow.risk_score.desc(), IncidentRow.incident_id)
+            .order_by(*RISK_ORDER, IncidentRow.incident_id)
             .limit(5)
         ).all()
         return Digest(

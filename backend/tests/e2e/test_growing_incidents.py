@@ -244,12 +244,12 @@ def steps(people, incident_id):
 
 
 def test_new_evidence_is_analysed_and_judged_again(people, log, incidents):
-    """Failed sign-ins, and in the next file the one that worked: low risk becomes high, so the
+    """Failed sign-ins, and in the next file the one that worked: medium risk becomes high, so the
     incident is judged once more and gets its response window."""
     log(attack(0, 10))
     (one,) = incidents()
     incident_id, before = one["incident"]["incident_id"], one["incident"]
-    assert before["risk"]["level"] == "low"
+    assert before["risk"]["level"] == "medium"
     assert steps(people, incident_id) == ["T01", "T02", "T04"]
     log(accepted(60))
     (one,) = incidents()
@@ -261,7 +261,7 @@ def test_new_evidence_is_analysed_and_judged_again(people, log, incidents):
     assert (line["previous_risk_score"], line["risk_score"]) == (
         before["risk"]["score"], now["risk"]["score"],
     )  # fmt: skip
-    assert (line["previous_risk_level"], line["risk_level"]) == ("low", "high")
+    assert (line["previous_risk_level"], line["risk_level"]) == ("medium", "high")
 
 
 def test_more_of_the_same_does_not_take_the_incident_away(people, log, incidents):

@@ -22,6 +22,7 @@ from app.response.engine import (
     ResponseEngine,
 )
 from app.response.safety import SafetyReason, assess
+from tests.conftest import confirm, profile_of
 
 E, S, R = AuditEventType, IncidentStatus, SafetyReason
 T0 = datetime(2026, 11, 2, 9, 15, tzinfo=UTC)
@@ -29,9 +30,9 @@ ANALYST = dict(actor="usr-analyst-1", role=UserRole.SOC_ANALYST)
 HOST = Targets("web-01", "203.0.113.9", None)
 
 
-def match(status="matched", tier=3, protected=False):
+def match(status="matched", tier=3, protected=False, confirmed=None):
     return AssetMatch(status=status, explanation="x", asset_id="a", criticality_tier=tier,
-                      protected=protected)  # fmt: skip
+                      protected=protected, impact_confirmed=confirmed)  # fmt: skip
 
 
 @pytest.mark.parametrize(
@@ -39,6 +40,9 @@ def match(status="matched", tier=3, protected=False):
     [
         (match(tier=4), HOST, ()),
         (match(tier=3), HOST, ()),
+        (match(tier=3, confirmed=True), HOST, ()),
+        (match(tier=3, confirmed=False), HOST, (R.IMPACT_UNCONFIRMED,)),
+        (match("uncertain", tier=4, confirmed=False), HOST, (R.ASSET_UNCERTAIN,)),
         (match(tier=2), HOST, (R.CRITICAL_ASSET,)),
         (match(tier=1), HOST, (R.CRITICAL_ASSET,)),
         (match(tier=4, protected=True), HOST, (R.PROTECTED_ASSET,)),
@@ -102,9 +106,12 @@ def change(host="web-01", **values):
     data = current.model_dump(exclude={"asset_id", "version", "rating", "rating_status",
                                        "confirmation", "created_at", "updated_at",
                                        "updated_by"})  # fmt: skip
+    if tier := values.get("criticality_tier"):
+        values["profile"] = profile_of(tier)
     wanted = type(current).__mro__[1].model_validate(data | values)
-    return update_asset(get_engine(), current.asset_id, wanted, current.version, T0, "usr-admin-1",
-                        UserRole.SYSTEM_ADMINISTRATOR)  # fmt: skip
+    asset = update_asset(get_engine(), current.asset_id, wanted, current.version, T0, "usr-admin-1",
+                         UserRole.SYSTEM_ADMINISTRATOR)  # fmt: skip
+    return confirm(asset) if tier else asset
 
 
 def target(response, incident_id):
@@ -152,7 +159,7 @@ def test_a_critical_or_protected_asset_is_never_touched_by_the_system(
     assert escalated.event_type == E.RESPONSE_SAFETY_ESCALATED
     assert escalated.details["safety_reasons"] == reason
     assert escalated.details["policy_version"] == "response-v2"
-    assert escalated.details["asset_version"] == 2
+    assert escalated.details["asset_version"] == (4 if "criticality_tier" in values else 3)
     assert notified.details == {
         "recipients": "soc_analyst,soc_manager",
         "reason": "safety_escalated",

@@ -62,7 +62,7 @@ An alert says what the rule looks for, what to do, and when it is harmless. Clic
 |---|---|
 | Details | What was detected, in which order, on which asset, and why these events belong together |
 | AI report | A summary in words. Each statement names the events it rests on; click one to check it. What was observed, what is likely and what is only a hypothesis stand in separate lists |
-| Explanation | Why this risk, and why there is or is no countdown |
+| Explanation | Why this risk: how certain the attack is, whether it did harm, what the asset is worth to the business, and what was assumed. Also why there is or is no countdown |
 | Tasks and playbooks | What still has to be done, by a playbook or by your own list, and deadlines for reports |
 | Copilot | Answers to your questions about this incident, each statement with the events it rests on. Needs a language model |
 | Entity graph | Which address touched which host and account |
@@ -89,7 +89,7 @@ Only a Security Analyst decides. Open **Pending decision**. The dry run shows wh
 
 ![Dry run and decision](images/user-guide/decision.png)
 
-Approve, choose another response, reject, or say that no response is needed. An important or protected asset needs a written reason. If you see a countdown, it ends after 60 seconds. ICD then acts by itself, in the simulation, only when the target is known, not protected and of tier 3 or 4. In every other case it does nothing and asks a person.
+Approve, choose another response, reject, or say that no response is needed. An important or protected asset needs a written reason. If you see a countdown, it ends after 60 seconds. ICD then acts by itself, in the simulation, only when the target is known, not protected, of tier 3 or 4 and has a confirmed impact. In every other case it does nothing and asks a person.
 
 **Response Center** lists all simulated actions and blocks.
 

@@ -11,13 +11,13 @@ correlation on the same upload again gives the same rows (C3's incident IDs are 
 from collections.abc import Iterator, Mapping, Sequence
 from datetime import datetime
 
-from sqlalchemy import Engine, delete, func, select
+from sqlalchemy import Engine, case, delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.assets.matching import AssetIndex
 from app.assets.store import index_for
-from app.contracts import Event, Incident, IncidentEventLink
+from app.contracts import Event, Incident, IncidentEventLink, Level
 from app.correlation.config import CorrelationConfig, load_config
 from app.correlation.engine import correlate
 from app.correlation.keys import key_values, key_values_of
@@ -50,6 +50,27 @@ _ID_CHUNK = 1_000
 def _chunks[T](items: Sequence[T]) -> Iterator[Sequence[T]]:
     for start in range(0, len(items), _ID_CHUNK):
         yield items[start : start + _ID_CHUNK]
+
+
+# Highest risk first. NIST SP 800-30 gives five scores, so equal ones go by impact, then by harm.
+_BY = (
+    IncidentRow.risk_score,
+    IncidentRow.data[("risk", "impact")].as_float(),
+    case(
+        {level.value: n for n, level in enumerate(Level)},
+        value=IncidentRow.data[("risk", "nist", "assets", 0, "harm")].as_string(),
+    ),
+)
+RISK_ORDER = tuple(c.desc().nulls_last() for c in _BY)
+RISK_ORDER_REVERSED = tuple(c.asc().nulls_last() for c in _BY)
+
+
+def risk_key(incident: Incident) -> tuple[float, float, int]:
+    """RISK_ORDER for incidents in memory; sort ascending."""
+    if (risk := incident.risk) is None:
+        return 1, 0, 0
+    harm = list(Level).index(risk.nist.assets[0].harm) if risk.nist else -1
+    return -risk.score, -(risk.impact or 0), -harm
 
 
 def _row(upload_id: str, incident: Incident, config_version: str) -> dict:

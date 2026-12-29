@@ -39,7 +39,7 @@ def test_analysis_not_started_never_freezes(incident_a, events, config):
     assert R.ANALYSIS_NOT_VALID in result.reasons
 
 
-@pytest.mark.parametrize("start", ["fx-005", "fx-021"])  # F is Medium, C1 is Low
+@pytest.mark.parametrize("start", ["fx-021", "fx-032"])  # C1 and E are Low
 def test_not_high_never_freezes_even_with_full_confidence(
     start, events, config, analysed, fixture_incident
 ):
@@ -65,7 +65,8 @@ def test_no_target_host_does_not_freeze(incident_a, events, config, analysed):
 
 
 def test_every_reason_is_reported_together(events, config, fixture_incident):
-    incident = fixture_incident("fx-005")  # Medium, no host, not analysed
+    # Not scored, no host, not analysed.
+    incident = fixture_incident("fx-005").model_copy(update={"risk": None})
     result = check(incident, events, config, window_open=True)
     assert set(result.reasons) == set(R)
     assert result.as_details()["freeze"] is False

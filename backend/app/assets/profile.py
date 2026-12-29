@@ -3,24 +3,18 @@
 A person enters facts: the service, the kind of data, the damage wrong data would do, and the
 recovery limits. Fixed rules turn them into one of five NIST SP 800-30 levels for confidentiality,
 integrity and availability; the impact is the highest of the three (FIPS 199 high-water mark).
-Nothing here changes a risk score yet: the score still reads the tier (risk.toml).
+A rating counts in the risk of an incident once the Risk Owner has confirmed it
+(app/correlation/risk.py).
 """
 
 from collections.abc import Iterable, Mapping
-from enum import StrEnum
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator
 
+from app.contracts.common import Level
+
 RULES_VERSION = "impact-v1"
-
-
-class Level(StrEnum):
-    VERY_LOW = "very_low"
-    LOW = "low"
-    MODERATE = "moderate"
-    HIGH = "high"
-    VERY_HIGH = "very_high"
 
 
 LEVELS = list(Level)  # lowest first

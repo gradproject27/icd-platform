@@ -13,6 +13,7 @@ import ipaddress
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
+from functools import cached_property
 
 from app.assets.schemas import Asset, AssetMatch, normalize_hostname
 
@@ -45,6 +46,7 @@ def _match(status: str, explanation: str, asset: Asset) -> AssetMatch:
         criticality_tier=asset.criticality_tier,
         environment=asset.environment,
         protected=asset.protected,
+        impact_confirmed=asset.rating_status == "confirmed",
     )
 
 
@@ -70,6 +72,10 @@ class AssetIndex:
     def knows_address(self, address: object, when: datetime) -> bool:
         """The organisation owns this address at that time, whatever network it is in."""
         return bool(self._find("ip", str(address), when))
+
+    @cached_property
+    def by_id(self) -> dict[str, Asset]:
+        return {h.asset.asset_id: h.asset for held in self.held.values() for h in held}
 
     def match(self, host: str | None, ip: object | None, when: datetime) -> AssetMatch:
         """The asset named by a host name and/or an address at `when`.

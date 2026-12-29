@@ -18,7 +18,9 @@ import { KeyFacts } from "../incidents/KeyFacts";
 import { KnownContext } from "../incidents/KnownContext";
 import { RelatedIncidents } from "../incidents/RelatedIncidents";
 import { RiskAndConfidence } from "../incidents/RiskAndConfidence";
+import { RiskRating } from "../incidents/RiskRating";
 import { useIncident } from "../incidents/useIncident";
+import { RISK_FLAG_LABELS } from "../labels";
 
 // Incident detail (wireframes.md 4.4): why the events were grouped and what sets the risk score.
 // Everything is read from the API as stored: C3's correlation and risk, C1's events, the
@@ -113,29 +115,33 @@ function RiskBox({ incident, justification }: { incident: Incident; justificatio
       ) : (
         <>
           <p>Score computed by the risk engine; justification written by the AI.</p>
-          <table className="factor-table">
-            <caption>Factors</caption>
-            <thead>
-              <tr>
-                <th scope="col">Factor</th>
-                <th scope="col">Value</th>
-                <th scope="col">Weight</th>
-                <th scope="col">Contribution</th>
-                <th scope="col">Reason</th>
-              </tr>
-            </thead>
-            <tbody>
-              {risk.factors.map((factor) => (
-                <tr key={factor.name}>
-                  <th scope="row">{factor.name}</th>
-                  <td>{factor.value.toFixed(2)}</td>
-                  <td>{factor.weight.toFixed(2)}</td>
-                  <td>{factor.contribution.toFixed(1)}</td>
-                  <td>{dash(factor.reason)}</td>
+          {risk.nist ? (
+            <RiskRating risk={risk} nist={risk.nist} />
+          ) : (
+            <table className="factor-table">
+              <caption>Factors</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Factor</th>
+                  <th scope="col">Value</th>
+                  <th scope="col">Weight</th>
+                  <th scope="col">Contribution</th>
+                  <th scope="col">Reason</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {risk.factors.map((factor) => (
+                  <tr key={factor.name}>
+                    <th scope="row">{factor.name}</th>
+                    <td>{factor.value.toFixed(2)}</td>
+                    <td>{factor.weight.toFixed(2)}</td>
+                    <td>{factor.contribution.toFixed(1)}</td>
+                    <td>{dash(factor.reason)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
           {risk.top_contributors && risk.top_contributors.length > 0 && (
             <>
               <h3>Strongest evidence</h3>
@@ -148,7 +154,9 @@ function RiskBox({ incident, justification }: { incident: Incident; justificatio
               </ul>
             </>
           )}
-          {risk.flags && risk.flags.length > 0 && <p>Assumptions: {risk.flags.join(", ")}</p>}
+          {!risk.nist && risk.flags && risk.flags.length > 0 && (
+            <p>Assumptions: {risk.flags.map((flag) => RISK_FLAG_LABELS[flag]).join(", ")}</p>
+          )}
           <p>Justification: {justification ?? "Not determined"}</p>
           <p className="muted">
             Configuration {risk.config_version}, computed{" "}

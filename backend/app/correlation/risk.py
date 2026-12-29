@@ -1,4 +1,8 @@
-"""Risk score v0 (C3, T2-09): incident -> deterministic 0 to 100 score, level and breakdown.
+"""Risk of an incident (C3): a deterministic 0 to 100 score, its level and its breakdown.
+
+The method is the one that the configuration names. risk.toml is NIST SP 800-30 (nist.py has the
+tables; `_score_nist` below reads the events and the asset register). An archived configuration
+without a method, such as risk-v0.3.toml, is the formula before it:
 
 Method of the team decision of 29 Oct 2026 (docs/correlation-and-risk-design.md, section 9):
 
@@ -31,10 +35,12 @@ from typing import Literal
 from app.assets.matching import AssetIndex
 from app.confidence.values import Confidence
 from app.contracts import (
+    AssetRisk,
     Event,
     EventRole,
     Incident,
     LabelStatus,
+    NistAssessment,
     RiskAssessment,
     RiskContributor,
     RiskFactor,
@@ -42,8 +48,10 @@ from app.contracts import (
 )
 from app.correlation.config import CorrelationConfig, load_config
 from app.correlation.levels import DEFAULT_RISK_CONFIG_PATH, RiskThresholds, load_thresholds
+from app.correlation.nist import Impact, NistConfig, Outcome, Rated, load_nist_config, text_of
 
 TOP_CONTRIBUTORS = 3
+MAX_LISTED_ASSETS = 10
 _CLOCK_TEXT = {
     "incident": "this incident's latest flagged event",
     "upload": "the latest event of the upload",
@@ -128,10 +136,14 @@ def active_risk_config_path() -> Path:
     return DEFAULT_RISK_CONFIG_PATH.with_name(name)
 
 
-def load_risk_config(path: Path | None = None, assets_path: Path | None = None) -> RiskConfig:
+def load_risk_config(
+    path: Path | None = None, assets_path: Path | None = None
+) -> "RiskConfig | NistConfig":
     """Read risk.toml; assets_path adds or overrides asset levels (the fixture's, for example)."""
     path = path or active_risk_config_path()
     raw = tomllib.loads(path.read_text(encoding="utf-8"))
+    if "method" in raw:
+        return load_nist_config(path, assets_path)
     severity, confidence, outcome = raw["severity"], raw["confidence"], raw["outcome"]
     assets = dict(raw.get("assets", {}))
     if assets_path is not None:
@@ -196,7 +208,7 @@ def entity_of(event: Event) -> str:
     return "none"
 
 
-def _source_confidence(event: Event, config: RiskConfig) -> float:
+def _source_confidence(event: Event, config: RiskConfig | NistConfig) -> float:
     """C without a model: the rule's own confidence for a detection, else the dataset's value."""
     if event.detection is not None and event.label.status != LabelStatus.FLAGGED:
         return event.detection.confidence
@@ -328,15 +340,16 @@ def score_incident(
     events: Mapping[str, Event],
     reference: datetime,
     evaluated_at: datetime,
-    config: RiskConfig,
+    config: RiskConfig | NistConfig,
     correlation: CorrelationConfig,
     confidences: EventConfidences | None = None,
     register: AssetIndex | None = None,
 ) -> RiskAssessment:
-    """Score one incident. reference is the upload's clock, used only when risk.toml says
-    clock = "upload"; evaluated_at is only stored.
+    """Score one incident. reference is the upload's clock, used only by an archived configuration
+    that says clock = "upload"; evaluated_at is only stored.
 
-    Without confidences the score is risk-v0 exactly; with them, C is the model's (risk-v1)."""
+    Without confidences, how sure a detection is comes from its rule or dataset; with them, from
+    the model (risk-v1)."""
     flagged = sorted(
         (events[link.event_id] for link in incident.events if link.role == EventRole.FLAGGED),
         key=lambda e: (e.timestamp, e.event_id),
@@ -344,6 +357,8 @@ def score_incident(
     if not flagged:
         # The contract already requires a flagged event; this keeps the error explicit.
         raise ValueError(f"{incident.incident_id}: no flagged event to score")
+    if isinstance(config, NistConfig):
+        return _score_nist(flagged, evaluated_at, config, correlation, confidences, register)
     if config.decay_clock == "incident":
         reference = flagged[-1].timestamp
     models = confidences.values if confidences is not None else {}
@@ -444,8 +459,9 @@ def score_incident(
                 event_id=s.event_id,
                 reason=(
                     f"severity {_fmt(s.severity)} ({s.severity_source}) x confidence "
-                    f"{_fmt(s.confidence)}{_confidence_note(s, models)} x outcome {_fmt(s.outcome)}"
-                    f"{'' if s.outcome_known else ' (unknown)'} x decay {_fmt(s.decay)}"
+                    f"{_fmt(s.confidence)}{_confidence_note(s.event_id, models)} x outcome "
+                    f"{_fmt(s.outcome)}{'' if s.outcome_known else ' (unknown)'} "
+                    f"x decay {_fmt(s.decay)}"
                 ),
             )
             for s in ranked[:TOP_CONTRIBUTORS]
@@ -453,9 +469,231 @@ def score_incident(
     )
 
 
-def _confidence_note(s: EventStrength, models: Mapping[str, Confidence]) -> str:
+# ---- NIST SP 800-30 --------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class _Judged:
+    """One flagged event, rated on the asset it attacked."""
+
+    event: Event
+    asset: str | None
+    asset_id: str | None
+    stage: str
+    outcome: Outcome
+    proof: str | None  # the rule that confirms the attack worked
+    confidence: float
+    basis: str
+    impact_text: str
+    rated: Rated
+
+    @property
+    def order(self) -> tuple:
+        return (*self.rated.order, self.confidence)
+
+
+def _outcome(event: Event, config: NistConfig) -> tuple[Outcome, str | None]:
+    status = event.extra_fields.get("status")
+    broke = isinstance(status, int) and status >= config.server_error
+    if _text(event, "action") in config.failed_values and not broke:
+        return "blocked", None
+    hits = sorted({d.rule_id for d in event.detections} & config.proof_rules)
+    return ("confirmed", hits[0]) if hits else ("unknown", None)
+
+
+def _impact(
+    event: Event, config: NistConfig, register: AssetIndex | None
+) -> tuple[str | None, Impact, str, str]:
+    """(register ID, rating, basis, why). A rating counts only when the asset is certain and the
+    Risk Owner has confirmed one; anything else is the assumed level, so doubt never lowers it."""
+    name = asset_of(event)
+    assumed = Impact.same(config.assumed_impact)
+    if name is None:
+        return None, assumed, "assumed", "the events name no asset"
+    if register is not None:
+        match = register.match(name, None, event.timestamp)
+        if match.status == "matched":
+            asset = register.by_id[match.asset_id]
+            if asset.confirmation is None or asset.profile is None:
+                return asset.asset_id, assumed, "assumed", (
+                    f"the Risk Owner has not confirmed a rating of {asset.asset_id}"
+                )  # fmt: skip
+            r = asset.confirmation.rating
+            rating = Impact(r.confidentiality, r.integrity, r.availability)
+            if asset.rating_status == "confirmed":
+                return asset.asset_id, rating, "confirmed", "confirmed by the Risk Owner"
+            return asset.asset_id, rating, "last_confirmed", (
+                "last confirmed by the Risk Owner; a newer rating waits for confirmation"
+            )  # fmt: skip
+        if match.status != "unknown":
+            return None, assumed, "assumed", match.explanation
+    if (configured := config.configured_impact(name)) is not None:
+        return None, configured, "configured", "set in the configuration of this run"
+    return None, assumed, "assumed", f"{name} is not in the asset register"
+
+
+def _asset_risk(j: _Judged, corroborated: bool, stages: int, config: NistConfig) -> AssetRisk:
+    r, event = j.rated, j.event
+    only_available = event.attack_type in config.availability_only
+    missing = []
+    if j.basis == "assumed" and j.asset_id is None:
+        missing.append(RiskFlag.ASSET_UNKNOWN)
+    elif j.basis in ("assumed", "last_confirmed"):
+        missing.append(RiskFlag.IMPACT_UNCONFIRMED)
+    if j.outcome == "unknown":
+        missing.append(RiskFlag.OUTCOME_UNKNOWN)
+    if j.stage == "unknown":
+        missing.append(RiskFlag.ATTACK_TYPE_UNKNOWN)
+    raised = f", one level more because {stages} attack stages were seen" if corroborated else ""
+    result = {
+        "blocked": "the attempt was blocked or failed",
+        "unknown": "the logs do not show whether it worked",
+        "confirmed": f"success is confirmed by rule {j.proof}",
+    }[j.outcome]
+    stage = "stage not known" if j.stage == "unknown" else f"stage {j.stage.replace('_', ' ')}"
+    part = "availability only, " if only_available else ""
+    assumed = "assumed: " if j.basis == "assumed" else ""
+    return AssetRisk(
+        asset=j.asset,
+        asset_id=j.asset_id,
+        event_id=event.event_id,
+        attack_type=event.attack_type,
+        stage=j.stage,
+        stride=list(config.stride.get(event.attack_type or "", ())),
+        outcome=j.outcome,
+        certainty=r.certainty,
+        harm=r.harm,
+        likelihood=r.likelihood,
+        impact=r.impact,
+        impact_part="availability" if only_available else "highest",
+        impact_basis=j.basis,
+        risk=r.risk,
+        reasons=[
+            f"Certainty {text_of(r.certainty)}: detection confidence {_fmt(j.confidence)}{raised}",
+            f"Harm {text_of(r.harm)}: {stage}, {result}",
+            f"Likelihood {text_of(r.likelihood)}: certainty and harm (NIST Table G-5)",
+            f"Impact {text_of(r.impact)}: {part}{assumed}{j.impact_text}",
+            f"Risk {text_of(r.risk)}: likelihood and impact (NIST Table I-2)",
+        ],
+        missing=missing,
+    )
+
+
+def _score_nist(
+    flagged: list[Event],
+    evaluated_at: datetime,
+    config: NistConfig,
+    correlation: CorrelationConfig,
+    confidences: EventConfidences | None,
+    register: AssetIndex | None,
+) -> RiskAssessment:
+    models = confidences.values if confidences is not None else {}
+
+    def stage_of(event: Event) -> str:
+        grouped_as = correlation.stage_names.get(correlation.stage(event.attack_type))
+        return config.stage_of(event.attack_type, grouped_as)
+
+    stages = len({stage_of(e) for e in flagged} - {"unknown"})
+    corroborated = stages >= config.corroboration_stages
+    best: dict[str, _Judged] = {}  # the deciding event of each asset; ties keep the earliest
+    groups: dict[tuple[str, str], _Judged] = {}
+    for event in flagged:
+        model = models.get(event.event_id)
+        confidence = model.c if model is not None else _source_confidence(event, config)
+        outcome, proof = _outcome(event, config)
+        asset_id, impact, basis, why = _impact(event, config, register)
+        level = (
+            impact.availability if event.attack_type in config.availability_only else impact.highest
+        )
+        stage = stage_of(event)
+        rated = config.rate(
+            config.certainty_of(confidence, corroborated=corroborated), stage, outcome, level
+        )
+        name = asset_of(event)
+        judged = _Judged(
+            event, name, asset_id, stage, outcome, proof, confidence, basis, why, rated
+        )
+        for table, key in (
+            (best, asset_id or f"name:{name}"),
+            (groups, (event.attack_type or "unknown", entity_of(event))),
+        ):
+            if key not in table or judged.order > table[key].order:
+                table[key] = judged
+
+    ordered = [best[k] for k in sorted(best)]
+    ordered.sort(key=lambda j: j.order, reverse=True)  # stable: equal ones stay in name order
+    assets = [_asset_risk(j, corroborated, stages, config) for j in ordered]
+    top = assets[0]
+    score = config.scores[top.risk]
+    likelihood, impact = config.value(top.likelihood), config.value(top.impact)
+
+    missing = {flag for a in assets for flag in a.missing}
+    if confidences is not None:
+        if any(e.event_id not in models for e in flagged):
+            missing.add(RiskFlag.CONFIDENCE_FIXED)
+        raised = {f for e in flagged if (m := models.get(e.event_id)) for f in m.flags}
+        raised.add(confidences.incident_flag)
+        missing |= {
+            flag
+            for flag in (RiskFlag.NEEDS_REVIEW, RiskFlag.LLM_PENDING, RiskFlag.LLM_UNAVAILABLE)
+            if flag.value in raised
+        }
+
+    ranked = sorted(groups)
+    ranked.sort(key=lambda k: groups[k].order, reverse=True)
+    where = f" on {top.asset_id or top.asset}" if top.asset else ""
+    certainty, harm, _, impact_reason, risk_reason = top.reasons
+    return RiskAssessment(
+        score=score,
+        level=config.thresholds.level_for(score),
+        factors=[
+            RiskFactor(
+                name="likelihood",
+                value=likelihood,
+                weight=1.0,
+                contribution=100 * likelihood,
+                reason=f"Likelihood {text_of(top.likelihood)}{where}. {certainty}. {harm}",
+            ),
+            RiskFactor(
+                name="impact",
+                value=impact,
+                weight=1.0,
+                contribution=score - 100 * likelihood,
+                reason=f"{impact_reason}. {risk_reason}",
+            ),
+        ],
+        config_version=config.config_version
+        if confidences is None
+        else f"{config.config_version}+{confidences.version}",
+        computed_at=evaluated_at,
+        phase=None if confidences is None else confidences.phase,
+        confidence_versions={} if confidences is None else dict(confidences.versions),
+        likelihood=likelihood,
+        impact=impact,
+        flags=[flag for flag in RiskFlag if flag in missing],
+        top_contributors=[
+            RiskContributor(
+                technique=technique,
+                entity=entity,
+                strength=config.value(j.rated.likelihood),
+                event_id=j.event.event_id,
+                reason=(
+                    f"certainty {text_of(j.rated.certainty)} (confidence {_fmt(j.confidence)}"
+                    f"{_confidence_note(j.event.event_id, models)}), harm {text_of(j.rated.harm)} "
+                    f"({'result not known' if j.outcome == 'unknown' else j.outcome})"
+                    f"{f', rule {d.rule_id}' if (d := j.event.detection) else ''}"
+                ),
+            )
+            for technique, entity in ranked[:TOP_CONTRIBUTORS]
+            for j in (groups[technique, entity],)
+        ],
+        nist=NistAssessment(assets=assets[:MAX_LISTED_ASSETS], assets_rated=len(assets)),
+    )
+
+
+def _confidence_note(event_id: str, models: Mapping[str, Confidence]) -> str:
     """The inputs behind a model C (design 9A.3: p_clf, p_llm and C of the strongest event)."""
-    model = models.get(s.event_id)
+    model = models.get(event_id)
     if model is None:
         return " (dataset value)" if models else ""
     parts = [f"p_clf {_fmt(model.p_clf)}" if model.p_clf is not None else "no p_clf"]
@@ -472,7 +710,7 @@ def score_incidents(
     incidents: Iterable[Incident],
     events: Iterable[Event],
     evaluated_at: datetime,
-    config: RiskConfig | None = None,
+    config: RiskConfig | NistConfig | None = None,
     correlation: CorrelationConfig | None = None,
     reference: datetime | None = None,
     confidences: EventConfidences | None = None,

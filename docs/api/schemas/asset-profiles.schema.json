@@ -1,6 +1,7 @@
 {
   "$defs": {
     "Level": {
+      "description": "The five levels of NIST SP 800-30, lowest first (contracts 1.9).",
       "enum": [
         "very_low",
         "low",

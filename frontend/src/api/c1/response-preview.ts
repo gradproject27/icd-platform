@@ -5,7 +5,13 @@
  * via the `definition` "SafetyReason".
  */
 export type SafetyReason =
-  "no_target" | "protected_asset" | "protected_network" | "critical_asset" | "asset_unknown" | "asset_uncertain";
+  | "no_target"
+  | "protected_asset"
+  | "protected_network"
+  | "critical_asset"
+  | "asset_unknown"
+  | "asset_uncertain"
+  | "impact_unconfirmed";
 /**
  * Simulated response catalogue v0 (OD-20). Anything else is rejected (FR-44).
  *

@@ -222,6 +222,7 @@ export type {
   KnownWeakness,
 } from "./incident-knowledge";
 export type {
+  AssetRisk,
   ContinuedIncident,
   Incident,
   IncidentEntities,
@@ -229,6 +230,7 @@ export type {
   IncidentList,
   IncidentSplit,
   IncidentSummary,
+  NistAssessment,
   RiskAssessment,
   RiskContributor,
   RiskFactor,

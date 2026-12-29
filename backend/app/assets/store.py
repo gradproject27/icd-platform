@@ -3,7 +3,7 @@ asset_revisions, and the change is audited in the same transaction."""
 
 import csv
 import io
-from collections.abc import Iterable, Iterator, Sequence
+from collections.abc import Callable, Iterable, Iterator, Sequence
 from datetime import datetime
 
 from pydantic import ValidationError
@@ -390,9 +390,11 @@ def confirm_rating(
     now: datetime,
     actor: str,
     role: UserRole,
+    then: Callable[[Session, Asset], None] | None = None,
 ) -> Asset:
     """The Risk Owner agrees with the rating of this version. It is a new version of the asset, so
-    the history shows it; an earlier confirmation stays in the versions before."""
+    the history shows it; an earlier confirmation stays in the versions before. `then` does what
+    follows from it in the same transaction (app/incidents/rerate.py)."""
     with Session(engine) as session, session.begin():
         lock_audit(session)
         row = session.get(AssetRow, asset_id)
@@ -426,6 +428,8 @@ def confirm_rating(
             actor=actor,
             role=role,
         )
+        if then is not None:
+            then(session, asset)
         return asset
 
 

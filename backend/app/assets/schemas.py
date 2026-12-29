@@ -275,6 +275,11 @@ class AssetMatch(_Shape):
     criticality_tier: int | None = None
     environment: str | None = None
     protected: bool = False
+    impact_confirmed: bool | None = Field(
+        default=None,
+        description="The Risk Owner has confirmed the present impact of the asset; null when no "
+        "asset is certain, or the match was stored before ICD kept this.",
+    )
 
 
 class RatedAsset(AssetMatch):

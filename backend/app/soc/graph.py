@@ -16,6 +16,7 @@ from app.contracts import IncidentStatus, RiskLevel
 from app.contracts.common import Id, NonEmptyStr, UtcDatetime, _Contract
 from app.db import get_engine
 from app.incidents.models import IncidentEventRow, IncidentRow
+from app.incidents.store import RISK_ORDER
 from app.models import EventRow
 from app.response.models import IncidentLifecycleRow
 from app.soc.common import FINISHED, Count, Hours, since
@@ -86,9 +87,7 @@ def _incidents(session: Session, hours: int | None, open_only: bool, limit: int)
         query = query.where(IncidentRow.last_event_at >= first)
     total = session.scalar(select(func.count()).select_from(query.subquery())) or 0
     rows = session.execute(
-        query.order_by(
-            IncidentRow.risk_score.desc().nulls_last(), IncidentRow.last_event_at.desc()
-        ).limit(limit)
+        query.order_by(*RISK_ORDER, IncidentRow.last_event_at.desc()).limit(limit)
     ).all()
     return total, {
         row.incident_id: GraphIncident(

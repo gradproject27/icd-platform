@@ -452,6 +452,8 @@ Frozen at version 1.4 on 26 Nov 2026 (M1 gate; agreed at 1.3 on 25 Nov 2026, the
 
 **Contracts 1.8 (30 Dec 2026, additive, proposed).** Only `AuditRecord.event_type` grows, by `asset.rating_confirmed` and `company.changed`. Every earlier record stays valid. By the change rule it needs C3's review with C5.
 
+**Contracts 1.9 (30 Dec 2026, additive, proposed).** `RiskAssessment.nist` says how NIST SP 800-30 gave the risk: for each attacked asset the certainty, harm, likelihood, impact and risk (`Level`, five steps), one reason for each, where the impact comes from, and what was missing. It is null for a score of an earlier formula. `RiskFlag` grows by `impact_unconfirmed` and `attack_type_unknown`. Every earlier record stays valid. By the change rule it needs AI1's review.
+
 ## 8. Review questions for AI1 (T1-09)
 
 1. **Model input.** Which EvidencePackage fields should the model receive? The proposal is everything except `package_id` and `masked`, with the masked entity values.
