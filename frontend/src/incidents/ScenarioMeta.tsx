@@ -104,7 +104,7 @@ export function RecentDecisions() {
                   {DECISION_LABELS[item.decision] ?? item.decision}
                   {item.comment ? ` ("${item.comment}")` : ""}
                 </td>
-                <td>{item.scenario_id ? `${item.scenario_id} (SIMULATED)` : "-"}</td>
+                <td>{item.scenario_id ?? "-"}</td>
                 <td>{item.by === "system" ? "System" : item.actor}</td>
               </tr>
             ))}

@@ -6,7 +6,7 @@
 | **Status** | 24 Nov 2026, checked on `main` after PRs #46 to #49 |
 | **What it is** | The initial prototype of the full ICD system: one `docker compose` stack that goes from an uploaded log file to a stored, analysed, risk-scored incident, a freeze with a 60-second response window, and a simulated response with a full audit trail. For an installation that people will use, follow [product/ON_PREMISE_DEPLOYMENT.md](product/ON_PREMISE_DEPLOYMENT.md) |
 
-Every response action is **simulated** and labelled `SIMULATED`. Nothing touches a real host.
+Every response action is **simulated**, and its record is labelled `SIMULATED`. Nothing touches a real host.
 
 > **Since 29 Dec 2026** the main demonstration uses ordinary logs and goes to a closed case: [demo-script.md](demo-script.md), first section. The paths A and B below still work.
 
@@ -52,8 +52,8 @@ Without `--no-upload` the reset also uploads the C3 fixture and waits until ever
 2. **Incidents** (`/incidents`): 13 incidents. One Backdoors incident is **High 100** and is in **Awaiting Human Decision**.
 3. **AI report** (`/incidents/<id>/report`): risk 100/100, High, confidence 93%, the grounding line ("19 of 19 factual claims supported by their cited events"), and the report sections with cited event IDs. With the stub model the report says so (`[MOCK REPORT]`, `[STUB]`).
 4. **Pending decision** (`/incidents/<id>/decision`): the countdown runs from the server's deadline; recommended **S2** (isolate the host and block the source IP).
-5. Within 60 seconds choose **Approve recommended action (S2, SIMULATED)**, then **Review decision**, then **Submit decision**. The incident becomes **Resolved**, the action is simulated and succeeded.
-6. **Audit** (`/incidents/<id>/audit`): `Decision recorded` by `analyst (Security Analyst)`, then `Action simulated [SIMULATED]` with trigger `analyst_decision`. After the deadline nothing else is added (the window is `decided`).
+5. Within 60 seconds choose **Approve recommended action (S2)**, then **Review decision**, then **Submit decision**. The incident becomes **Resolved**, the action is simulated and succeeded.
+6. **Audit** (`/incidents/<id>/audit`): `Decision recorded` by `analyst (Security Analyst)`, then `Action simulated` with trigger `analyst_decision`. After the deadline nothing else is added (the window is `decided`).
 
 ## 5. Demo path B: nobody decides, ICD escalates
 

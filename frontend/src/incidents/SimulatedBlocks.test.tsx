@@ -37,7 +37,6 @@ describe("SimulatedBlocks", () => {
     const [line] = within(box).getAllByRole("listitem");
     expect(line).toHaveTextContent(/Simulated IP block on 203\.0\.113\.10 until .* then it ends on its own/);
     expect(line).toHaveTextContent("first block of this IP");
-    expect(line).toHaveTextContent("[SIMULATED]");
     expect(within(box).getByText(/Host isolation never ends on its own/)).toBeInTheDocument();
   });
 

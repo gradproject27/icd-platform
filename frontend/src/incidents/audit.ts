@@ -76,3 +76,7 @@ export const AUDIT_GROUP_OF: Record<AuditEventType, AuditGroup> = {
 /** "key: value" pairs of a record's details, in the order the server wrote them; null reads "-". */
 export const detailPairs = (record: AuditRecord): [string, string][] =>
   Object.entries(record.details ?? {}).map(([key, value]) => [key, value === null || value === undefined || value === "" ? "-" : String(value)]);
+
+/** The details for the screen: without the stored mark "label: SIMULATED", which the event names say in words. */
+export const shownDetails = (record: AuditRecord): [string, string][] =>
+  detailPairs(record).filter(([key, value]) => !(key === "label" && value === "SIMULATED"));

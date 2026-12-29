@@ -270,7 +270,7 @@ function WindowExplanation({ audit }: { audit: AuditRecord[] | null }) {
             Recommended response:{" "}
             {recommended ? (
               <>
-                {recommended} {SCENARIO_LABELS[recommended]} <span className="simulated-badge">[SIMULATED]</span>. Advice from the
+                {recommended} {SCENARIO_LABELS[recommended]}. Advice from the
                 catalogue lookup, not chosen by the AI and not run until an analyst or the window expiry decides.
               </>
             ) : (

@@ -107,7 +107,7 @@ export function AiAnalysisPage() {
                 {
                   key: "recommended",
                   header: "Recommended (advice)",
-                  renderCell: ({ recommended_scenario_id: id }) => (id ? `${id}: ${SCENARIO_LABELS[id]} [SIMULATED]` : "No matching scenario"),
+                  renderCell: ({ recommended_scenario_id: id }) => (id ? `${id}: ${SCENARIO_LABELS[id]}` : "No matching scenario"),
                 },
                 { key: "state", header: "Incident state", renderCell: ({ incident }) => <StatusChip status={incident.status ?? "new"} /> },
                 {

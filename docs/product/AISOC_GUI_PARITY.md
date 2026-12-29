@@ -10,7 +10,7 @@ No file, style sheet, icon, text or picture of AiSOC was copied ([licence](AISOC
 
 | Part | AiSOC | ICD | Difference that stays |
 |---|---|---|---|
-| Frame | 240 px menu in groups, 64 px top bar, dark page with a faint grid | The same | ICD marks every response and incident state with `SIMULATED` where it is shown |
+| Frame | 240 px menu in groups, 64 px top bar, dark page with a faint grid | The same | Confirmations, outcomes and audit events say in words that a response was simulated |
 | Menu | 49 entries, icon and name, active entry blue; collapses | 39 entries, the same groups, order and names where the page exists; collapses; a drawer on a phone | Each role sees only what it may use |
 | Top bar | Page name, search with Ctrl K, time range, tenant, role, clock, theme, bell, account | The same, with "API online" instead of the tenant | One organisation, so no tenant |
 | Type and colour | Inter and a monospaced font; near-black page, blue action, coloured figures | Inter and JetBrains Mono, served by ICD itself; the same scheme | ICD's text colours meet WCAG AA contrast, checked by a test, so a few greys are lighter |

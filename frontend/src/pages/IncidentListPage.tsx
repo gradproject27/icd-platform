@@ -15,7 +15,7 @@ import { SavedViews } from "../components/SavedViews";
 import { StatusChip } from "../components/StatusChip";
 import { formatLocalDateTime } from "../countdown/clock";
 import { entitiesText, STUB_BANNER } from "../incidents/format";
-import { ANALYSIS_STATUS_LABELS, INCIDENT_STATUS_LABELS, PAGE_LABELS, RISK_LEVEL_LABELS, SIMULATED_LABEL } from "../labels";
+import { ANALYSIS_STATUS_LABELS, INCIDENT_STATUS_LABELS, PAGE_LABELS, RISK_LEVEL_LABELS } from "../labels";
 import { useTimeWindow } from "../shell/timeWindow";
 
 // Incident list (wireframes.md 4.3). The server filters, sorts, counts and pages (P0-11, replacing
@@ -256,8 +256,8 @@ export function IncidentListPage() {
                       <>
                         <StatusChip status={status} />
                         {status === "awaiting_human_decision" && (
-                          <Link className="status-chip__action" to={`/incidents/${encodeURIComponent(incident.incident_id)}/decision`} aria-label={`Decide on ${incident.incident_id} ${SIMULATED_LABEL}`}>
-                            Decide {SIMULATED_LABEL}
+                          <Link className="status-chip__action" to={`/incidents/${encodeURIComponent(incident.incident_id)}/decision`} aria-label={`Decide on ${incident.incident_id}`}>
+                            Decide
                           </Link>
                         )}
                       </>

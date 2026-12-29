@@ -119,7 +119,7 @@ describe("OverviewPage", () => {
     expect(screen.getByRole("heading", { level: 1, name: "Dashboard" })).toBeInTheDocument();
     const tile = (label: RegExp) => screen.getByRole("link", { name: label });
     expect(tile(/^Incidents 13/)).toHaveAttribute("href", "/incidents");
-    expect(tile(/^Awaiting human decision \[SIMULATED\] 5/)).toHaveAttribute("href", "/incidents?state=awaiting_human_decision");
+    expect(tile(/^Awaiting human decision 5/)).toHaveAttribute("href", "/incidents?state=awaiting_human_decision");
     expect(tile(/^High risk 5/)).toHaveAttribute("href", "/incidents?level=high");
     expect(tile(/^Escalated 1/)).toHaveAttribute("href", "/incidents?state=escalated");
   });
@@ -164,7 +164,7 @@ describe("OverviewPage", () => {
 
   it("lists the awaiting incidents newest first, each with the existing countdown and a decision link", async () => {
     await renderOverview();
-    const region = panel("Needs your decision now [SIMULATED]");
+    const region = panel("Needs your decision now");
     const links = within(region)
       .getAllByRole("link")
       .filter((link) => link.getAttribute("href")?.endsWith("/decision"));
@@ -186,7 +186,7 @@ describe("OverviewPage", () => {
 
   it("gives each countdown its own heading id", async () => {
     await renderOverview();
-    const sections = await within(panel("Needs your decision now [SIMULATED]")).findAllByRole("region", { name: "Response window" });
+    const sections = await within(panel("Needs your decision now")).findAllByRole("region", { name: "Response window" });
     const ids = sections.map((section) => section.getAttribute("aria-labelledby"));
     expect(new Set(ids).size).toBe(ids.length);
   });
@@ -198,7 +198,7 @@ describe("OverviewPage", () => {
     }));
     serve(many);
     await renderOverview();
-    const region = panel("Needs your decision now [SIMULATED]");
+    const region = panel("Needs your decision now");
     expect(await within(region).findAllByRole("region", { name: "Response window" })).toHaveLength(LIVE_COUNTDOWNS);
     expect(within(region).getByText(/^3 more awaiting a decision/)).toBeInTheDocument();
   });
@@ -213,14 +213,14 @@ describe("OverviewPage", () => {
     expect(within(region).getByRole("link", { name: "All entities" })).toHaveAttribute("href", "/entities");
   });
 
-  it(`shows the decisions of the last ${RECENT_DECISION_HOURS} hours, scenarios marked SIMULATED`, async () => {
+  it(`shows the decisions of the last ${RECENT_DECISION_HOURS} hours`, async () => {
     const fetchMock = serve();
     await renderOverview();
     expect(fetchMock.mock.calls.map(([url]) => String(url))).toContain(`/api/decisions/recent?hours=${RECENT_DECISION_HOURS}`);
     const region = panel(`Simulated decisions in the last ${RECENT_DECISION_HOURS} hours`);
     const lines = within(region).getAllByRole("listitem");
-    expect(lines[0]).toHaveTextContent("inc-stub-07 Approved S2 [SIMULATED] by analyst-dev");
-    expect(lines[1]).toHaveTextContent("inc-stub-09 Selected by the system at the deadline S1 [SIMULATED] by System");
+    expect(lines[0]).toHaveTextContent("inc-stub-07 Approved S2 by analyst-dev");
+    expect(lines[1]).toHaveTextContent("inc-stub-09 Selected by the system at the deadline S1 by System");
   });
 
   it("shows the latest notifications with their incident", async () => {

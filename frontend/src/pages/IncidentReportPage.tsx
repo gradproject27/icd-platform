@@ -226,7 +226,7 @@ function Paper({ story, sha256 }: { story: Story; sha256: string }) {
           <p>No action was taken.</p>
         ) : (
           <Table
-            head={["Time", "Action [SIMULATED]", "Outcome", "Decided by", "Why"]}
+            head={["Time", "Action", "Outcome", "Decided by", "Why"]}
             rows={story.response_actions.map((a) => [
               time(a.executed_at ?? a.decided_at ?? a.proposed_at),
               SCENARIO_LABELS[a.scenario_id],

@@ -311,16 +311,6 @@
   color: var(--idle);
 }
 
-/* SIMULATED is text, so it survives screenshots, prints and screen readers. */
-
-.simulated-badge {
-  font-family: var(--font-mono);
-  font-size: 0.92em;
-  font-weight: 700;
-  color: var(--sim);
-  white-space: nowrap;
-}
-
 /* Incident header (shared by detail, report, decision) */
 
 .incident-header {

@@ -194,7 +194,7 @@ describe("responses, analyses and the report check", () => {
       return path === "/api/incidents" ? jsonResponse({ items: [], total: 0, limit: 1, offset: 0 }) : null;
     });
     show(<ResponseCenterPage />);
-    expect(await screen.findByRole("table")).toHaveTextContent("[SIMULATED]");
+    expect(await screen.findByRole("table")).toHaveTextContent("Simulated, succeeded");
     expect(await screen.findByText("No incident waits for a decision.")).toBeInTheDocument();
     expect(await screen.findByText("No simulated block is in force.")).toBeInTheDocument();
   });

@@ -20,7 +20,7 @@ import { NotificationCenter } from "./NotificationCenter";
 import { ThemeToggle } from "./ThemeToggle";
 
 /**
- * The signed-in frame: sidebar (a drawer below 768 px), top bar, SIMULATED strip and content.
+ * The signed-in frame: sidebar (a drawer below 768 px), top bar and content.
  * /login renders outside it, so that page has no navigation at all.
  */
 export function Layout() {

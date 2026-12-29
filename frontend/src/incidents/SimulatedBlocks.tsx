@@ -15,20 +15,19 @@ function ordinal(offence: number): string {
 }
 
 function BlockLine({ block }: { block: SimulatedContainment }) {
-  const badge = <span className="simulated-badge">[SIMULATED]</span>;
   const extended = block.extended > 0 ? `, extended ${block.extended}×` : "";
   if (block.status === "reverted") {
     return (
       <li>
         Simulated IP block on <strong>{block.target}</strong> ended at {formatLocalDateTime(block.reverted_at ?? block.ends_at)}{" "}
-        ({ordinal(block.offence)}{extended}). {badge}
+        ({ordinal(block.offence)}{extended}).
       </li>
     );
   }
   return (
     <li>
       Simulated IP block on <strong>{block.target}</strong> until {formatLocalDateTime(block.ends_at)}, then it ends on
-      its own ({ordinal(block.offence)}{extended}). {badge}
+      its own ({ordinal(block.offence)}{extended}).
     </li>
   );
 }

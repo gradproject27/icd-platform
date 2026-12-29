@@ -47,12 +47,10 @@ describe("IncidentWorkspace", () => {
     expect(current.map((link) => link.textContent)).toEqual(["Entity graph"]);
   });
 
-  it("links to the pending decision while a decision is open, marked SIMULATED", () => {
+  it("links to the pending decision while a decision is open", () => {
     const tabs = show("report", "awaiting_human_decision");
     const decision = within(tabs).getByRole("link", { name: "Pending decision" });
     expect(decision).toHaveAttribute("href", `${BASE}/decision`);
-    expect(decision).toHaveAccessibleDescription("[SIMULATED]");
-    expect(within(tabs).getByText("[SIMULATED]")).toBeVisible();
   });
 
   it("has no decision link before the incident is read or when no decision is open", () => {

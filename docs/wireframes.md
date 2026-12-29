@@ -80,13 +80,15 @@ Every screen uses the same three blocks, so a state looks the same everywhere.
 - Empty: one line, and a next step where one exists.
 - Error: what failed, a short reason in plain words, and a `[Retry]` button. No stack traces and no raw server text.
 
-### 2.4 SIMULATED badge rule
+### 2.4 Simulation wording rule
+
+Changed on 29 December 2026 on the owner's wish: the screens no longer carry the text badge `[SIMULATED]`. The drawings below still show it. Plain words now say that an action was simulated.
 
 Every response action is a simulation (C-13, NFR-SF-01, NFR-SF-07).
 
-- Every response-related label, button, status and history line carries the text badge `[SIMULATED]`, or has "SIMULATED" or "simulated" in its own text.
-- No screen says or suggests that a real host, IP address, account or firewall was changed. The wording is "isolated (SIMULATED)", never "isolated".
-- The badge is text, so it survives a screenshot, a print and a screen reader.
+- The confirmation of a decision, the outcome of an action, simulated isolation and IP blocks, and audit events say "simulated" in their own text.
+- No screen says or suggests that a real host, IP address, account or firewall was changed. The wording is "simulated isolation", never "isolated".
+- The words are text, so they survive a screenshot, a print and a screen reader.
 
 ### 2.5 Notation
 
@@ -615,7 +617,7 @@ The countdown keeps running in the confirmation step. "Back" comes before "Submi
 
 **Button order.** The safe or secondary action comes first and the main action last: `[Back]  [Submit decision]`. A destructive or irreversible action always has a confirmation step. There is one main button per form.
 
-**SIMULATED.** As 2.4, on every response label.
+**Simulation.** As 2.4.
 
 ## 6. Open questions
 
@@ -659,6 +661,6 @@ The countdown keeps running in the confirmation step. "Back" comes before "Submi
 | FR-25 (options without a window) | 4.6 |
 | FR-28, FR-34 (three options, decision record) | 4.6 |
 | Spec section 10, cases 1, 3, 4, 6 | 4.6 |
-| NFR-SF-01, NFR-SF-07, C-13 (SIMULATED on every response label) | 2.4, 4.6 |
+| NFR-SF-01, NFR-SF-07, C-13 (simulation wording) | 2.4, 4.6 |
 | NFR-S-07 (masked tokens) | 4.4, 5 |
 | D1.2, D7.2, OD-24, A3 (who can use each screen) | 4.1 to 4.6 |

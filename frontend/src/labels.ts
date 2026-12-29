@@ -113,7 +113,6 @@ export const SAFETY_REASON_LABELS: Record<SafetyReason, string> = {
 };
 
 export const SEVERITY_UNAVAILABLE_LABEL = "Severity unavailable";
-export const SIMULATED_LABEL = "[SIMULATED]";
 
 export const ANALYSIS_STATUS_LABELS: Record<AnalysisStatus, string> = {
   not_started: "Not started",
@@ -123,7 +122,7 @@ export const ANALYSIS_STATUS_LABELS: Record<AnalysisStatus, string> = {
 };
 
 // Simulated response catalogue v0 (docs/response-workflow-spec.md section 9). Every scenario is a
-// simulation; screens add the SIMULATED label next to it.
+// simulation.
 export const SCENARIO_LABELS: Record<ScenarioId, string> = {
   S1: "Keep the host isolated and flag it for investigation",
   S2: "Isolate the host and block the source IP",
@@ -141,8 +140,7 @@ export const ROLE_LABELS: Record<UserRole, string> = {
   security_engineer: "Security Engineer",
 };
 
-// Audit event types (response-workflow-spec.md section 11; auth doc). Records about simulated
-// actions add the SIMULATED badge on screen.
+// Audit event types (response-workflow-spec.md section 11; auth doc).
 export const AUDIT_EVENT_LABELS: Record<AuditEventType, string> = {
   status_changed: "Status changed",
   transition_refused: "Transition refused",
@@ -156,7 +154,7 @@ export const AUDIT_EVENT_LABELS: Record<AuditEventType, string> = {
   "scenario.selected": "Scenario selected",
   "scenario.no_match": "No scenario matched",
   "action.simulated": "Action simulated",
-  "isolation.released": "Isolation released",
+  "isolation.released": "Simulated isolation released",
   "notification.sent": "Notification sent",
   "auth.login_succeeded": "Login succeeded",
   "auth.login_failed": "Login failed",
@@ -207,7 +205,7 @@ export const AUDIT_RESULT_LABELS: Record<AuditResult, string> = {
 
 // Why C5 sent a notification (engine reasons; spec T03, T09, T11).
 export const NOTIFICATION_REASON_LABELS: Record<string, string> = {
-  freeze_started: "Response window opened, host isolated (SIMULATED)",
+  freeze_started: "Response window opened, simulated isolation started",
   analysis_failed: "AI analysis failed: a person must decide",
   safety_escalated: "The safety policy left the decision to a person: escalated",
   no_match: "Window expired and no scenario matched: escalated",

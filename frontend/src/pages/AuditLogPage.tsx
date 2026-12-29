@@ -14,7 +14,7 @@ import { csv, download } from "../download";
 import { useAction } from "../hooks/useAction";
 import { sha256OfFile } from "../upload/format";
 import { formatLocalDateTime } from "../countdown/clock";
-import { detailPairs } from "../incidents/audit";
+import { detailPairs, shownDetails } from "../incidents/audit";
 import { AUDIT_EVENT_LABELS, AUDIT_RESULT_LABELS, ROLE_LABELS, PAGE_LABELS } from "../labels";
 
 // The whole audit trail, newest first, and the check that nobody changed it (Auditor and
@@ -129,10 +129,7 @@ export function AuditLogPage() {
                   key: "event",
                   header: "Event",
                   renderCell: ({ record }) => (
-                    <>
-                      {AUDIT_EVENT_LABELS[record.event_type]}
-                      {record.simulated && <span className="simulated-badge"> [SIMULATED]</span>}
-                    </>
+                    AUDIT_EVENT_LABELS[record.event_type]
                   ),
                 },
                 {
@@ -163,7 +160,7 @@ export function AuditLogPage() {
                   key: "details",
                   header: "Details",
                   renderCell: ({ record }) =>
-                    detailPairs(record)
+                    shownDetails(record)
                       .map(([key, value]) => `${key}: ${value}`)
                       .join("; ") || "-",
                 },

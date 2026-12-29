@@ -1,8 +1,8 @@
-import { useId, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { Link } from "react-router";
 import type { IncidentStatus } from "../api/contracts";
 import type { IncidentSummary } from "../api/proposed";
-import { INCIDENT_DETAILS_TAB_LABEL, INCIDENT_SUBPAGE_LABELS, SIMULATED_LABEL } from "../labels";
+import { INCIDENT_DETAILS_TAB_LABEL, INCIDENT_SUBPAGE_LABELS } from "../labels";
 import { STUB_BANNER } from "./format";
 import { Continuation } from "./Continuation";
 import { IncidentHeader } from "./IncidentHeader";
@@ -52,7 +52,6 @@ export function IncidentWorkspace({ incidentId, title, current, status, children
 
 function WorkspaceTabs({ incidentId, current, status }: { incidentId: string; current: WorkspaceTab; status: IncidentStatus | null }) {
   const base = `/incidents/${encodeURIComponent(incidentId)}`;
-  const badgeId = useId();
   const decisionOpen = status !== null && DECISION_STATES.has(status);
   return (
     <nav className="workspace-tabs" aria-label="Incident">
@@ -71,12 +70,9 @@ function WorkspaceTabs({ incidentId, current, status }: { incidentId: string; cu
       </ul>
       {decisionOpen && (
         <p className="workspace-tabs__action">
-          <Link to={`${base}/decision`} className="workspace-tabs__decision" aria-describedby={badgeId}>
+          <Link to={`${base}/decision`} className="workspace-tabs__decision">
             {INCIDENT_SUBPAGE_LABELS.decision}
-          </Link>{" "}
-          <span id={badgeId} className="simulated-badge">
-            {SIMULATED_LABEL}
-          </span>
+          </Link>
         </p>
       )}
     </nav>

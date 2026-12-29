@@ -40,7 +40,7 @@ export function ResponseDryRun({ incidentId, refreshKey }: { incidentId: string;
                 [
                   {
                     key: "scenario",
-                    header: "Scenario [SIMULATED]",
+                    header: "Scenario",
                     rowHeader: true,
                     renderCell: (s) => (
                       <>

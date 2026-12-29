@@ -63,7 +63,7 @@ describe("ConfigurationPage", () => {
     expect(await screen.findByText("60 seconds, fixed by the server. No role can change it.")).toBeInTheDocument();
     const catalogue = screen.getByRole("region", { name: /Response catalogue v0/ });
     expect(within(catalogue).getAllByRole("rowheader").map((cell) => cell.textContent)).toEqual(["S1", "S2", "S3", "S4"]);
-    expect(catalogue).toHaveTextContent("[SIMULATED]");
+    expect(catalogue).toHaveTextContent("Every scenario is a simulation.");
   });
 
   it("shows the empty state with no incidents", async () => {

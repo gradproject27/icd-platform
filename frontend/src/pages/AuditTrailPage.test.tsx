@@ -55,13 +55,13 @@ describe("AuditTrailPage", () => {
     expect(screen.getByText(`${trail.items.length} of ${trail.items.length} records`)).toBeInTheDocument();
   });
 
-  it("marks every simulated action SIMULATED, and nothing else", async () => {
+  it("says in words which actions were simulated, and never shows the stored mark", async () => {
     serve();
     show();
     const body = await rows();
-    const marked = body.filter((row) => row.textContent?.includes("[SIMULATED]"));
+    const marked = body.filter((row) => /Action simulated|Simulated isolation released/.test(row.textContent ?? ""));
     expect(marked).toHaveLength(trail.items.filter((record) => record.simulated).length);
-    marked.forEach((row) => expect(row).toHaveTextContent("Action simulated"));
+    body.forEach((row) => expect(row).not.toHaveTextContent("SIMULATED"));
   });
 
   it("filters by event group, actor and result, and clears the filters", async () => {

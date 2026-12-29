@@ -79,7 +79,7 @@ Then show that fx-038 did **not** freeze (its decision page has no countdown): s
 
 | Step | Screen | Do | Expected |
 |---|---|---|---|
-| A1 | `/incidents/<A>/decision` | Within 60 s, click **Approve recommended action (S2, SIMULATED)** | Status `resolved`; action S2 `simulated_succeeded`, trigger `analyst_decision`, decided by you |
+| A1 | `/incidents/<A>/decision` | Within 60 s, click **Approve recommended action (S2)** | Status `resolved`; action S2 `simulated_succeeded`, trigger `analyst_decision`, decided by you |
 | A2 | same | Wait past the deadline | Nothing else happens: the window is `decided`, expiry selects nothing |
 | A3 | `/incidents/<A>/audit` | Scroll the trail | `status_changed` (New, Under Analysis, Awaiting with cause "freeze started"), `response_window.opened`, `decision.recorded`, `action.simulated` (S2) with label `SIMULATED` |
 
@@ -112,6 +112,6 @@ Say: `web-01` is not in the asset register, so ICD does not know what stopping i
 
 ## 6. What the demo does not claim
 
-- No real system is touched: every action is labelled `SIMULATED` (response spec §10).
+- No real system is touched: every action record carries the label `SIMULATED` (response spec §10), and the screens say "simulated" in words.
 - The 30-second reminder (OD-19) is not built (W5).
 - The response catalogue is v0 (OD-20, formal approval W7).

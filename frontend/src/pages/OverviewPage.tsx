@@ -140,7 +140,7 @@ function IncidentSummaryPanels({ counts }: { counts: IncidentCounts }) {
       <div className="kpi-row kpi-row--lead">
         <Stat label="Incidents" value={counts.total} note="All correlated incidents" to="/incidents" tone="accent" large />
         <Stat
-          label="Awaiting human decision [SIMULATED]"
+          label="Awaiting human decision"
           value={statuses.awaiting_human_decision ?? 0}
           tone="warn"
           note="Open the queue filtered by this state"
@@ -278,7 +278,6 @@ function DecisionsPanel({ data }: { data: RecentDecisionList }) {
                 {item.scenario_id}
               </>
             )}{" "}
-            <span className="simulated-badge">[SIMULATED]</span>{" "}
             <span className="muted">by {item.by === "system" ? "System" : item.actor}</span>
           </span>
         </li>
@@ -358,7 +357,7 @@ export function OverviewPage() {
       <div className="overview-grid overview-grid--lower">
         <Panel
           id="ov-decide"
-          title="Needs your decision now [SIMULATED]"
+          title="Needs your decision now"
           action={<Link to="/incidents?state=awaiting_human_decision">All awaiting</Link>}
         >
           <PanelState

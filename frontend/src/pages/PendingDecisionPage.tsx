@@ -23,7 +23,7 @@ import { INCIDENT_STATUS_LABELS, SCENARIO_LABELS } from "../labels";
 // the three options of spec section 8 and "no response needed" (T16, S8-D10), asks for
 // confirmation, and shows what the server answered. An escalated incident takes approve, select
 // and no_action, never reject (T12, T16). The decision endpoints call C5's response engine
-// (backend/app/api/incidents.py). Every response is SIMULATED.
+// (backend/app/api/incidents.py). Every response is simulated.
 
 const SCENARIOS = Object.keys(SCENARIO_LABELS) as ScenarioId[];
 const COMMENT_MAX = 1_000;
@@ -36,15 +36,13 @@ type Load =
   | { kind: "not_found" }
   | { kind: "ready"; summary: IncidentSummary; stub: boolean; decision: DecisionRecord | null };
 
-const simulated = <span className="simulated-badge">[SIMULATED]</span>;
-
 const timeOfDay = (iso: string) => formatLocalDateTime(iso).slice(11);
 
 function decisionLabel(decision: DecisionType, freeze: boolean): string {
   if (decision === "no_action") return "No response needed";
-  if (decision === "approve") return "Approve recommended action (SIMULATED)";
-  if (decision === "select") return "Select another scenario (SIMULATED)";
-  return freeze ? "Reject and release simulated isolation (SIMULATED)" : "Reject the recommendation (SIMULATED)";
+  if (decision === "approve") return "Approve recommended action";
+  if (decision === "select") return "Select another scenario";
+  return freeze ? "Reject and release simulated isolation" : "Reject the recommendation";
 }
 
 function actionStateText(action: ResponseAction): string {
@@ -290,7 +288,7 @@ function SystemSelection({ outcome }: { outcome: SystemOutcome | null }) {
         Scenario:{" "}
         {scenarioId ? (
           <>
-            {scenarioId} {SCENARIO_LABELS[scenarioId]} {simulated}
+            {scenarioId} {SCENARIO_LABELS[scenarioId]}
           </>
         ) : (
           "none: no catalogue scenario fits, so nothing was run and the incident goes to a human"
@@ -299,7 +297,7 @@ function SystemSelection({ outcome }: { outcome: SystemOutcome | null }) {
       <p>Status: {INCIDENT_STATUS_LABELS[outcome.status]}</p>
       {outcome.action && (
         <p className="decision-action" role="status">
-          Action {actionId ?? ""} (SIMULATED):{" "}
+          Action {actionId ?? ""}:{" "}
           {outcome.action.result === "success"
             ? "simulated, succeeded"
             : outcome.action.result === "failure"
@@ -327,7 +325,7 @@ function DecisionRecorded({ decision }: { decision: DecisionRecord }) {
         Scenario:{" "}
         {decision.scenario_id ? (
           <>
-            {decision.scenario_id} {SCENARIO_LABELS[decision.scenario_id]} {simulated}
+            {decision.scenario_id} {SCENARIO_LABELS[decision.scenario_id]}
           </>
         ) : (
           "none"
@@ -337,11 +335,11 @@ function DecisionRecorded({ decision }: { decision: DecisionRecord }) {
       <p>Status: {INCIDENT_STATUS_LABELS[decision.incident_status]}</p>
       {action && (
         <p className="decision-action" role="status">
-          Action {action.action_id} (SIMULATED): {actionStateText(action)}
+          Action {action.action_id}: {actionStateText(action)}
         </p>
       )}
       {decision.decision === "reject" && decision.window_id !== null && (
-        <p className="decision-action">Simulated isolation released. {simulated}</p>
+        <p className="decision-action">Simulated isolation released.</p>
       )}
     </section>
   );
@@ -448,10 +446,10 @@ function DecisionChoice({ incidentId, summary, view, canDecide, onDecided }: Dec
 
   return (
     <>
-      {freeze && <p className="isolation-line">Simulated isolation is active for this incident {simulated}</p>}
+      {freeze && <p className="isolation-line">Simulated isolation is active for this incident</p>}
 
       <section className="box recommendation" aria-labelledby="recommendation-heading">
-        <h2 id="recommendation-heading">Recommended response {simulated}</h2>
+        <h2 id="recommendation-heading">Recommended response</h2>
         {recommended ? (
           <>
             <p>
@@ -487,8 +485,8 @@ function DecisionChoice({ incidentId, summary, view, canDecide, onDecided }: Dec
                 onChange={() => setChoice("approve")}
               />
               {recommended
-                ? `Approve recommended action (${recommended}, SIMULATED)`
-                : "Approve recommended action (SIMULATED)"}
+                ? `Approve recommended action (${recommended})`
+                : "Approve recommended action"}
               {!recommended && <span className="option__reason"> No recommended scenario</span>}
             </label>
             {!escalated && (
@@ -511,7 +509,7 @@ function DecisionChoice({ incidentId, summary, view, canDecide, onDecided }: Dec
                 checked={choice === "select"}
                 onChange={() => setChoice("select")}
               />
-              Select another scenario (SIMULATED):
+              Select another scenario:
             </label>
             <fieldset className="scenario-list" aria-label="Other scenario">
               {SCENARIOS.map((id) => (
@@ -526,7 +524,7 @@ function DecisionChoice({ incidentId, summary, view, canDecide, onDecided }: Dec
                       setChoice("select");
                     }}
                   />
-                  {id} {SCENARIO_LABELS[id]} (SIMULATED)
+                  {id} {SCENARIO_LABELS[id]}
                 </label>
               ))}
             </fieldset>
@@ -569,7 +567,7 @@ function DecisionChoice({ incidentId, summary, view, canDecide, onDecided }: Dec
             Scenario:{" "}
             {scenario ? (
               <>
-                {scenario} {SCENARIO_LABELS[scenario]} {simulated}
+                {scenario} {SCENARIO_LABELS[scenario]}
               </>
             ) : (
               "none"

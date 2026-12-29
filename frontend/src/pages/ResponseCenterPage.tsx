@@ -93,7 +93,7 @@ export function ResponseCenterPage() {
                     rowHeader: true,
                     renderCell: (action) => (
                       <>
-                        {SCENARIO_LABELS[action.scenario_id]} <span className="simulated-badge">[SIMULATED]</span>
+                        {SCENARIO_LABELS[action.scenario_id]}
                         <div className="cell-note">{targetText(action.target)}</div>
                       </>
                     ),
@@ -145,7 +145,7 @@ export function ResponseCenterPage() {
       </section>
 
       <section aria-labelledby="blocks-heading">
-        <h2 id="blocks-heading">Address blocks in force</h2>
+        <h2 id="blocks-heading">Simulated address blocks in force</h2>
         {blocks.load.kind === "loading" && <PageState kind="loading" message="Loading the blocks…" />}
         {blocks.load.kind === "error" && <PageState kind="error" message={blocks.load.message} onRetry={blocks.reload} />}
         {blocks.load.kind === "ready" && blocks.load.data.items.length === 0 && (
@@ -164,7 +164,7 @@ export function ResponseCenterPage() {
                   rowHeader: true,
                   renderCell: (block) => (
                     <>
-                      <span className="mono">{block.target}</span> <span className="simulated-badge">[SIMULATED]</span>
+                      <span className="mono">{block.target}</span>
                     </>
                   ),
                 },

@@ -13,7 +13,7 @@ import { StatusChip } from "../components/StatusChip";
 import { oneOf, useUrlFilters } from "../hooks/useUrlFilters";
 import { STUB_BANNER } from "../incidents/format";
 import { reviewGroups, type ReviewGroup } from "../incidents/review";
-import { PAGE_LABELS, SCENARIO_LABELS, SIMULATED_LABEL } from "../labels";
+import { PAGE_LABELS, SCENARIO_LABELS } from "../labels";
 import { RecentDecisions } from "../incidents/ScenarioMeta";
 
 // Review queue (S8-D10; response-workflow-spec.md section 5 and T04, T12, T16). Incidents that
@@ -174,7 +174,7 @@ function QueueGroup({ group }: { group: ReviewGroup }) {
               header: "Recommended (advice)",
               renderCell: ({ recommended_scenario_id: recommended }) => (
                 <span title={recommended ? SCENARIO_LABELS[recommended] : undefined}>
-                  {recommended ? <span className="mono">{recommended} (SIMULATED)</span> : "No matching scenario"}
+                  {recommended ? <span className="mono">{recommended}</span> : "No matching scenario"}
                 </span>
               ),
             },
@@ -182,15 +182,13 @@ function QueueGroup({ group }: { group: ReviewGroup }) {
               key: "review",
               header: "Review",
               renderCell: ({ incident }) => {
-                const simulatedId = `review-simulated-${encodeURIComponent(incident.incident_id)}`;
                 return (
                   <Link
                     className="mono"
                     to={`/incidents/${encodeURIComponent(incident.incident_id)}/decision`}
                     aria-label={`Review ${incident.incident_id}`}
-                    aria-describedby={simulatedId}
                   >
-                    Review <span id={simulatedId} className="simulated-badge">{SIMULATED_LABEL}</span>
+                    Review
                   </Link>
                 );
               },
