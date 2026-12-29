@@ -1,7 +1,8 @@
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 import type { AnalysisReport, AuditRecord, Incident, LinkKey, RiskAssessment, ScenarioId } from "../api/contracts";
 import { getAuditTrail, getIncidentEvents, getReport } from "../api/incidents";
 import type { IncidentEventItem } from "../api/proposed";
+import { EventRef } from "../components/EventRef";
 import { PageState } from "../components/PageState";
 import { formatLocalDateTime } from "../countdown/clock";
 import { IncidentWorkspace, WorkspaceContext } from "../incidents/IncidentWorkspace";
@@ -101,7 +102,7 @@ function ScoreParts({ incidentId, risk }: { incidentId: string; risk: RiskAssess
         <strong>
           {RISK_LEVEL_LABELS[risk.level]} {risk.score} / 100
         </strong>
-        , computed by the risk engine (C3) from configured values, never by the AI.
+        , computed by the risk engine from configured values, never by the AI.
       </p>
       <table className="factor-table">
         <caption>What sets the score</caption>
@@ -147,9 +148,7 @@ function ScoreParts({ incidentId, risk }: { incidentId: string; risk: RiskAssess
             {contributors.map((item) => (
               <li key={item.event_id}>
                 {item.technique} from {item.entity}, strength {item.strength.toFixed(2)}:{" "}
-                <Link to={`/incidents/${encodeURIComponent(incidentId)}#event-${encodeURIComponent(item.event_id)}`}>
-                  {item.event_id}
-                </Link>
+                <EventRef incidentId={incidentId} id={item.event_id} />
                 . {item.reason}
               </li>
             ))}
@@ -180,15 +179,13 @@ function GroupingExplanation({ incident, events }: { incident: Incident; events:
       ) : (
         <>
           <p>
-            {events.length} events: {flagged} flagged by the dataset label, {events.length - flagged} context. Context events
+            {events.length} events: {flagged} suspicious (a detection rule, another tool or a dataset label flagged them), {events.length - flagged} context. Context events
             share an entity in the time window and are never treated as flagged.
           </p>
           {first && (
             <p>
               Started by{" "}
-              <Link to={`/incidents/${encodeURIComponent(incident.incident_id)}#event-${encodeURIComponent(first.event.event_id)}`}>
-                {first.event.event_id}
-              </Link>
+              <EventRef incidentId={incident.incident_id} id={first.event.event_id} />
               .
             </p>
           )}

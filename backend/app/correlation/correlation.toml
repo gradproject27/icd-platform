@@ -1,7 +1,7 @@
 # Correlation engine v0 configuration (C3, T2-08). See docs/correlation-and-risk-design.md.
 # Any change here changes config_version.
 
-config_version = "correlation-v2"  # v2: Shellcode stage 3 -> 2 (ATT&CK TA0002, 25 Nov 2026)
+config_version = "correlation-v4"  # v4: equal gaps are cut into equal parts; v3: stages of the detection rules' techniques; v2: Shellcode stage 3 -> 2 (ATT&CK TA0002, 25 Nov 2026)
 
 # Gap window in minutes, boundary inclusive (OD-15; Q1 answered 28 Oct 2026).
 window_minutes = 15
@@ -17,7 +17,8 @@ keys = ["host", "ip_pair", "user"]
 
 # Size cap (W3-D13, decided 16 Nov 2026): an incident links at most max_incident_events events,
 # flagged and context together. A larger group is cut at its largest time gap between two
-# flagged events, again until every part fits; each part records why (Incident.split).
+# flagged events that leaves a quarter of the links on both sides, again until every part fits.
+# Equal gaps are cut into equal parts. Each part records why (Incident.split).
 [size_cap]
 max_incident_events = 500
 
@@ -47,3 +48,15 @@ Backdoors = 3
 Backdoor = 3  # spelling variant kept by C2 (decision D5)
 Worms = 4
 DoS = 5
+# ATT&CK technique names given by the detection rules (app/detection/rules.toml), by tactic.
+"Active Scanning" = 1
+"Brute Force" = 2
+"Exploit Public-Facing Application" = 2
+"Valid Accounts" = 2
+"Command and Scripting Interpreter" = 2
+"Abuse Elevation Control Mechanism" = 3
+"Create Account" = 3
+"Account Manipulation" = 3
+"Create or Modify System Process" = 3
+"OS Credential Dumping" = 2
+"Indicator Removal" = 3

@@ -23,6 +23,7 @@ class IntakeContext:
     dataset_id: str
     source_file: str
     ingested_at: datetime
+    source_host: str | None = None  # the machine that wrote the log, as the uploader named it
 
 
 @dataclass(frozen=True)

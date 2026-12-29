@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import type { ScenarioId } from "../api/contracts";
 import { ApiError } from "../api/errors";
-import { listIncidents } from "../api/incidents";
-import type { IncidentSummary } from "../api/proposed";
-import { CONFIGURATION_VIEWERS } from "../auth/roles";
-import { useCurrentUser } from "../auth/useCurrentUser";
+import { getIncidentCounts } from "../api/incidents";
+import type { IncidentCounts } from "../api/c1";
+import { rolesWith } from "../auth/roles";
+import { can, useCurrentUser } from "../auth/useCurrentUser";
 import { PageState } from "../components/PageState";
 import { RoleGate } from "../components/RoleGate";
 import { ScenarioMetaTable } from "../incidents/ScenarioMeta";
@@ -14,24 +14,22 @@ import { SCENARIO_LABELS } from "../labels";
 // Configuration, read-only (S8-D13). The API serves no configuration yet (gap: GET /config/risk,
 // C3), so this page shows only what the incidents carry: which risk and correlation configuration
 // versions scored and grouped them (AS-04). It never shows thresholds or weights as literals.
-// The fixed window and the catalogue are the response spec's (OD-17, OD-20). A3: Security
-// Engineer and System Administrator.
+// The fixed window and the catalogue are the response spec's (OD-17, OD-20). Every role
+// may read it.
 
 type LoadState =
   | { kind: "loading" }
   | { kind: "error"; message: string }
-  | { kind: "ready"; items: IncidentSummary[]; stub: boolean };
+  | { kind: "ready"; counts: IncidentCounts; stub: boolean };
 
 const SCENARIOS = Object.keys(SCENARIO_LABELS) as ScenarioId[];
 
-/** Incidents per version, most used first; `missing` names incidents without one. */
-function versionCounts(values: (string | null | undefined)[], missing: string): [string, number][] {
-  const counts = new Map<string, number>();
-  for (const value of values) {
-    const key = value ?? missing;
-    counts.set(key, (counts.get(key) ?? 0) + 1);
-  }
-  return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
+/** Incidents per version, most used first; `missing` names the incidents without one. */
+function versionRows(counts: Record<string, number | undefined>, total: number, missing: string): [string, number][] {
+  const rows = Object.entries(counts).map(([version, count]): [string, number] => [version, count ?? 0]);
+  const without = total - rows.reduce((sum, [, count]) => sum + count, 0);
+  if (without > 0) rows.push([missing, without]);
+  return rows.sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
 }
 
 export function ConfigurationPage() {
@@ -40,7 +38,7 @@ export function ConfigurationPage() {
     <section>
       <h1>Configuration</h1>
       <p>Read-only. What configured the risk scores, the grouping and the simulated responses.</p>
-      <RoleGate current={current} allowed={CONFIGURATION_VIEWERS} what="the configuration">
+      <RoleGate current={current} allowed={rolesWith("configuration.read")} what="the configuration">
         <Configuration />
       </RoleGate>
     </section>
@@ -48,13 +46,15 @@ export function ConfigurationPage() {
 }
 
 function Configuration() {
+  const allowed = can(useCurrentUser(), "incidents.read");
   const [load, setLoad] = useState<LoadState>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
+    if (!allowed) return;
     const controller = new AbortController();
-    listIncidents(controller.signal).then(
-      ({ data, stub }) => setLoad({ kind: "ready", items: data.items, stub }),
+    getIncidentCounts(controller.signal).then(
+      ({ data, stub }) => setLoad({ kind: "ready", counts: data, stub }),
       (error: unknown) => {
         if (controller.signal.aborted) return;
         const reason = error instanceof ApiError ? error.message : "Unexpected error.";
@@ -62,13 +62,14 @@ function Configuration() {
       },
     );
     return () => controller.abort();
-  }, [attempt]);
+  }, [attempt, allowed]);
 
   return (
     <>
       <section className="box" aria-labelledby="config-versions">
         <h2 id="config-versions">Versions in use</h2>
-        {load.kind === "loading" && <PageState kind="loading" message="Loading the configuration versions…" />}
+        {!allowed && <p className="muted">They are counted from the incidents, which your role cannot see.</p>}
+        {allowed && load.kind === "loading" && <PageState kind="loading" message="Loading the configuration versions…" />}
         {load.kind === "error" && (
           <PageState
             kind="error"
@@ -84,37 +85,30 @@ function Configuration() {
             {STUB_BANNER}
           </p>
         )}
-        {load.kind === "ready" && load.items.length === 0 && (
+        {load.kind === "ready" && load.counts.total === 0 && (
           <PageState kind="empty" message="No incidents yet, so no configuration version is in use." />
         )}
-        {load.kind === "ready" && load.items.length > 0 && (
+        {load.kind === "ready" && load.counts.total > 0 && (
           <>
-            <p className="muted">From the {load.items.length} stored incidents. Every value change creates a new version.</p>
+            <p className="muted">From the {load.counts.total} stored incidents. Every value change creates a new version.</p>
             <VersionTable
-              caption="Risk configuration (C3, risk.toml)"
-              rows={versionCounts(
-                load.items.map(({ incident }) => incident.risk?.config_version),
-                "Not scored",
-              )}
+              caption="Risk configuration (risk.toml)"
+              rows={versionRows(load.counts.risk_config_versions, load.counts.total, "Not scored")}
             />
             <VersionTable
-              caption="Correlation configuration (C3, correlation.toml)"
-              rows={versionCounts(
-                load.items.map(({ incident }) => incident.correlation_config_version),
-                "Not recorded",
-              )}
+              caption="Correlation configuration (correlation.toml)"
+              rows={versionRows(load.counts.correlation_config_versions, load.counts.total, "Not recorded")}
             />
           </>
         )}
         <p className="note">
-          Thresholds, weights and the other configured values are not served by the API yet (gap for C3: a read-only
-          configuration endpoint).
+          Thresholds and weights are set in reviewed files that ship with the release, not on this page.
         </p>
       </section>
 
       <section className="box" aria-labelledby="config-window">
         <h2 id="config-window">Response window</h2>
-        <p>60 seconds, fixed by the server. No role can change it in the MVP (OD-17).</p>
+        <p>60 seconds, fixed by the server. No role can change it.</p>
       </section>
 
       <section className="box" aria-labelledby="config-catalogue">

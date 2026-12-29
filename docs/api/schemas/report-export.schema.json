@@ -1,0 +1,36 @@
+{
+  "additionalProperties": false,
+  "description": "`content` is the report file, byte for byte. Its SHA-256 is `sha256` and is in the audit\ntrail, so a copy can be checked at any time (GET /audit/exports/{sha256}).",
+  "properties": {
+    "content": {
+      "minLength": 1,
+      "title": "Content",
+      "type": "string"
+    },
+    "filename": {
+      "minLength": 1,
+      "title": "Filename",
+      "type": "string"
+    },
+    "record_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Record Id",
+      "type": "string"
+    },
+    "sha256": {
+      "minLength": 1,
+      "title": "Sha256",
+      "type": "string"
+    }
+  },
+  "required": [
+    "filename",
+    "sha256",
+    "record_id",
+    "content"
+  ],
+  "title": "ReportExport",
+  "type": "object"
+}

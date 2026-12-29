@@ -1,5 +1,5 @@
 {
-  "vocabulary_version": "1.0",
+  "vocabulary_version": "1.1",
   "owner": "C2",
   "status": "v1, for team review",
   "documentation": "docs/ingestion.md, section 4",
@@ -56,6 +56,12 @@
     {"name": "powershell_engine_state", "description": "The PowerShell engine started or stopped (Windows PowerShell 400, 403)."},
     {"name": "wmi_activity", "description": "WMI provider or subscription activity (WMI-Activity Operational 5857 to 5861)."},
     {"name": "remote_desktop_session", "description": "Remote Desktop logon, logoff or connection (TerminalServices 1149, 21, 22, 23, 24)."},
+    {"name": "privileged_command", "description": "A command run with the rights of another account (sudo, su)."},
+    {"name": "account_created", "description": "A new account was created (useradd; Security 4720)."},
+    {"name": "account_change", "description": "An account's password or groups were changed (usermod, passwd; Security 4728, 4732, 4756)."},
+    {"name": "session_change", "description": "A login session was opened or closed (PAM)."},
+    {"name": "system_message", "description": "Any other message of a system log."},
+    {"name": "security_finding", "description": "A finding of another security tool."},
     {"name": "unknown", "description": "The source value is missing or not in the map."}
   ],
   "sources": [
@@ -173,6 +179,8 @@
         "security:4697": "service_installation",
         "security:4698": "scheduled_task_change",
         "security:4702": "scheduled_task_change",
+        "security:4720": "account_created", "security:4728": "account_change",
+        "security:4732": "account_change", "security:4756": "account_change",
         "security:1102": "audit_log_cleared",
         "system:7045": "service_installation",
         "microsoft-windows-powershell/operational:4104": "powershell_script_block",

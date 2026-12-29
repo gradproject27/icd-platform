@@ -48,7 +48,7 @@ describe("EntityRiskPage", () => {
     show();
     await screen.findByRole("table");
     expect(screen.getByText(/never changes an incident's score/)).toBeInTheDocument();
-    expect(screen.getByText(/Configuration entity-risk-v1, tactics tactics-v1/)).toBeInTheDocument();
+    expect(screen.getByText(/Configuration entity-risk-v1, tactics tactics-v2/)).toBeInTheDocument();
   });
 
   it("asks for one upload when the URL names it", async () => {

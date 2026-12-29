@@ -8,7 +8,8 @@ tests (decision D4). Every action is simulated; nothing here can reach a real ho
 """
 
 import uuid
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from enum import StrEnum
@@ -18,8 +19,13 @@ from sqlalchemy import Engine, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.assets.matching import AssetIndex
+from app.assets.schemas import AssetMatch
+from app.assets.store import index_for
+from app.audit.log import append_audit, lock_audit
 from app.contracts import (
     ActionState,
+    ActionTarget,
     ActionTrigger,
     AuditEventType,
     AuditRecord,
@@ -31,7 +37,6 @@ from app.contracts import (
     ScenarioId,
     UserRole,
 )
-from app.contracts.audit import SIMULATED_EVENT_TYPES
 from app.response.catalogue import lookup
 from app.response.clock import Clock
 from app.response.config import ResponseConfig, load_response_config
@@ -61,7 +66,8 @@ from app.response.models import (
     SimulatedContainmentRow,
     StatusHistoryRow,
 )
-from app.response.targets import Targets, find_targets
+from app.response.safety import SafetyVerdict, assess
+from app.response.targets import Targets, find_targets, flagged_events
 
 SYSTEM = "system"
 Details = dict[str, str | int | float | bool | None]
@@ -150,6 +156,15 @@ class AnalysisOutcome:
 
 
 @dataclass(frozen=True)
+class AnalysisFailure:
+    """Why an analysis ended without a valid report, for the audit record (P0-02)."""
+
+    reason: str = "report_rejected"  # report_rejected, or the job's error code
+    checks: str | None = None  # the failed checks of a rejected report, for example "G3,P2"
+    job_attempts: int | None = None
+
+
+@dataclass(frozen=True)
 class DecisionOutcome:
     status: IncidentStatus
     decision: DecisionType
@@ -159,6 +174,7 @@ class DecisionOutcome:
 class ExpiryResult(StrEnum):
     SELECTED = "selected"
     NO_MATCH = "no_match"
+    ESCALATED = "escalated"  # the safety gate left it to a person (P0-08)
     DUPLICATE_IGNORED = "duplicate_ignored"
     NOT_DUE = "not_due"
 
@@ -169,6 +185,19 @@ class ExpiryOutcome:
     result: ExpiryResult
     status: IncidentStatus | None
     action: ResponseAction | None
+
+
+@dataclass(frozen=True)
+class ActionPreview:
+    """A dry run: what the simulated action would do and what the policy asks for."""
+
+    scenario_id: ScenarioId
+    recommended: bool
+    target: ActionTarget | None
+    parameters: dict[str, str | bool]
+    missing: str | None  # why the scenario cannot run on this incident
+    comment_required: bool
+    safety: SafetyVerdict
 
 
 class _Refuse(Exception):
@@ -205,32 +234,24 @@ class ResponseEngine:
         role: UserRole | None = None,
         result: AuditResult = AuditResult.SUCCESS,
     ) -> None:
-        """Validate against the AuditRecord contract, then append (C-14, NFR-SF-07)."""
-        record = AuditRecord(
-            record_id=self.ids("aud"),
-            occurred_at=now,
-            event_type=event_type,
-            actor=actor,
-            actor_role=role,
+        append_audit(
+            session,
+            now,
+            event_type,
+            details,
             incident_id=incident_id,
+            actor=actor,
+            role=role,
             result=result,
-            simulated=event_type in SIMULATED_EVENT_TYPES,
-            details=details,
+            record_id=self.ids("aud"),
         )
-        session.add(
-            AuditRow(
-                record_id=record.record_id,
-                occurred_at=record.occurred_at,
-                event_type=record.event_type.value,
-                actor=record.actor,
-                actor_role=record.actor_role.value if record.actor_role else None,
-                incident_id=record.incident_id,
-                result=record.result.value,
-                simulated=record.simulated,
-                details=dict(record.details),
-            )
-        )
-        session.flush()
+
+    @contextmanager
+    def _write(self) -> Iterator[Session]:
+        """One write transaction. The audit lock comes first, before any row lock (audit/log.py)."""
+        with Session(self.engine) as session, session.begin():
+            lock_audit(session)
+            yield session
 
     def _move(
         self,
@@ -279,7 +300,7 @@ class ResponseEngine:
 
     def _refused_transition(self, incident_id: str, refused: TransitionRefused, actor: str, role):
         """T15: audit the refusal in its own transaction; the state did not change."""
-        with Session(self.engine) as session, session.begin():
+        with self._write() as session:
             self._audit(
                 session,
                 self.clock.now(),
@@ -313,12 +334,54 @@ class ResponseEngine:
     def _targets(row: IncidentLifecycleRow) -> Targets:
         return Targets(row.target_host, row.target_source_ip, row.target_account)
 
+    # ---- safety gate (P0-08, safety.py) -----------------------------------------------------
+
+    def _target_asset(
+        self, index: AssetIndex, targets: Targets, seen_at: datetime, now: datetime
+    ) -> AssetMatch:
+        """The asset the target was when it was attacked, if it still is that asset now."""
+        then = index.match(targets.host, None, seen_at)
+        current = index.match(targets.host, None, now)
+        if then.asset_id is None or current.asset_id == then.asset_id:
+            return then
+        return AssetMatch(
+            status="ambiguous",
+            explanation=f"at the time of the attack: {then.explanation}; now: "
+            f"{current.explanation}",
+            protected=then.protected or current.protected,
+        )
+
+    def _safety(self, session: Session, row: IncidentLifecycleRow, now: datetime) -> SafetyVerdict:
+        """Judge the stored targets against the register as it is now: an asset may have become
+        protected, or its address may have moved, since the window opened."""
+        targets = self._targets(row)
+        seen_at = (row.target_asset or {}).get("seen_at")
+        match = self._target_asset(
+            index_for(session, [targets.host]),
+            targets,
+            datetime.fromisoformat(seen_at) if seen_at else now,
+            now,
+        )
+        return assess(targets, match, self.config)
+
+    def _release(
+        self, session: Session, row: IncidentLifecycleRow, now: datetime, window_id: str | None
+    ) -> None:
+        row.isolated = False
+        self._audit(
+            session,
+            now,
+            AuditEventType.ISOLATION_RELEASED,
+            row.incident_id,
+            {"host": row.target_host, "window_id": window_id, "label": SIMULATED_LABEL},
+        )
+
     # ---- T01, T02, T05: creation and analysis ----------------------------------------------
 
     def register(self, incident: Incident) -> IncidentStatus:
         """T01: start tracking an incident that C3's correlation created."""
         try:
-            with Session(self.engine) as session, session.begin():
+            with self._write() as session:
                 now = self.clock.now()
                 existing = self._lifecycle(session, incident.incident_id)
                 if existing is not None:
@@ -367,7 +430,7 @@ class ResponseEngine:
 
     def _simple(self, incident_id: str, trigger: Trigger, cause: str) -> IncidentStatus:
         try:
-            with Session(self.engine) as session, session.begin():
+            with self._write() as session:
                 row = self._lifecycle(session, incident_id)
                 if row is None:
                     raise KeyError(f"unknown incident {incident_id}")
@@ -380,42 +443,44 @@ class ResponseEngine:
         """T02: the analysis job started."""
         return self._simple(incident_id, Trigger.ANALYSIS_STARTED, "analysis started")
 
-    def record_analysis(self, incident: Incident, events: Iterable[Event]) -> AnalysisOutcome:
-        """After an analysis: T05 if it is not valid, else T03 (freeze) or T04 (no timer)."""
+    def record_analysis(
+        self,
+        incident: Incident,
+        events: Iterable[Event],
+        failure: AnalysisFailure | None = None,
+    ) -> AnalysisOutcome:
+        """After an analysis: T05 if it is not valid, else T03 (freeze) or T04 (no timer).
+
+        `failure` says why there is no valid report; it is only read on T05."""
         try:
-            return self._record_analysis(incident, list(events))
+            return self._record_analysis(incident, list(events), failure or AnalysisFailure())
         except TransitionRefused as refused:
             self._refused_transition(incident.incident_id, refused, SYSTEM, None)
             raise
 
-    def _record_analysis(self, incident: Incident, events: list[Event]) -> AnalysisOutcome:
-        with Session(self.engine) as session, session.begin():
+    def _record_analysis(
+        self, incident: Incident, events: list[Event], failure: AnalysisFailure
+    ) -> AnalysisOutcome:
+        with self._write() as session:
             now = self.clock.now()
             row = self._lifecycle(session, incident.incident_id)
             if row is None:
                 raise KeyError(f"unknown incident {incident.incident_id}")
 
-            if not report_valid(incident):  # OD-09: a failed analysis never freezes
-                self._move(session, row, Trigger.ANALYSIS_FAILED, now, "analysis failed")
-                self._audit(
-                    session,
-                    now,
-                    AuditEventType.ANALYSIS_FAILED,
-                    row.incident_id,
-                    {"attempt": incident.analysis_attempts, "analysis_status": "failed"},
-                    result=AuditResult.FAILURE,
-                )
-                return AnalysisOutcome(
-                    IncidentStatus(row.status),
-                    False,
-                    (NoFreezeReason.ANALYSIS_NOT_VALID,),
-                    None,
-                    None,
-                )
-
-            targets = find_targets(incident, events, self.config)
-            window_open = self._open_window(session, row.incident_id) is not None
-            check = check_freeze(incident, targets, window_open=window_open, config=self.config)
+            # The evidence the analyst decides on. None of it comes from the AI, so it is stored
+            # for a failed analysis too (P0-02).
+            flagged = flagged_events(incident, events)
+            index = index_for(session, [v for e in flagged for v in (e.host, e.src_ip, e.dst_ip)])
+            targets = find_targets(
+                incident,
+                events,
+                self.config,
+                owned=lambda event, address: index.knows_address(address, event.timestamp),
+            )
+            seen_at = max(e.timestamp for e in flagged)
+            asset = self._target_asset(index, targets, seen_at, now)
+            safety = assess(targets, asset, self.config)
+            row.target_asset = asset.model_dump(mode="json") | {"seen_at": seen_at.isoformat()}
             recommendation = lookup(
                 targets,
                 incident_type=incident.incident_type,
@@ -428,6 +493,51 @@ class ResponseEngine:
             row.risk_level = incident.risk.level.value if incident.risk else None
             row.confidence = incident.confidence
             row.recommended_scenario_id = recommendation.value if recommendation else None
+
+            if not report_valid(incident):  # OD-09: a failed analysis never freezes
+                self._move(
+                    session,
+                    row,
+                    Trigger.ANALYSIS_FAILED,
+                    now,
+                    "analysis failed",
+                    details={
+                        "reason": failure.reason,
+                        "risk_level": row.risk_level,
+                        "recommended_scenario_id": row.recommended_scenario_id,
+                    },
+                )
+                self._audit(
+                    session,
+                    now,
+                    AuditEventType.NOTIFICATION_SENT,
+                    row.incident_id,
+                    {"recipients": "soc_analyst,soc_manager", "reason": "analysis_failed"},
+                )
+                self._audit(
+                    session,
+                    now,
+                    AuditEventType.ANALYSIS_FAILED,
+                    row.incident_id,
+                    {
+                        "attempt": incident.analysis_attempts,
+                        "analysis_status": "failed",
+                        "reason": failure.reason,
+                        "checks": failure.checks,
+                        "job_attempts": failure.job_attempts,
+                    },
+                    result=AuditResult.FAILURE,
+                )
+                return AnalysisOutcome(
+                    IncidentStatus(row.status),
+                    False,
+                    (NoFreezeReason.ANALYSIS_NOT_VALID,),
+                    recommendation,
+                    None,
+                )
+
+            window_open = self._open_window(session, row.incident_id) is not None
+            check = check_freeze(incident, targets, window_open=window_open, config=self.config)
             gate: Details = {
                 "freeze": check.freeze,
                 "reasons": ",".join(r.value for r in check.reasons),
@@ -459,20 +569,28 @@ class ResponseEngine:
             )
             session.add(window)
             session.flush()
-            self._move(session, row, Trigger.FREEZE_STARTED, now, "freeze started", details=gate)
-            row.isolated = True
-            self._audit(
+            self._move(
                 session,
+                row,
+                Trigger.FREEZE_STARTED,
                 now,
-                AuditEventType.ACTION_SIMULATED,
-                row.incident_id,
-                {
-                    "action": "isolate",
-                    "host": targets.host,
-                    "window_id": window.window_id,
-                    "label": SIMULATED_LABEL,
-                },
+                "freeze started",
+                details=gate | safety.as_details(),
             )
+            if safety.automatic_allowed:  # P0-08: otherwise the window opens without isolation
+                row.isolated = True
+                self._audit(
+                    session,
+                    now,
+                    AuditEventType.ACTION_SIMULATED,
+                    row.incident_id,
+                    {
+                        "action": "isolate",
+                        "host": targets.host,
+                        "window_id": window.window_id,
+                        "label": SIMULATED_LABEL,
+                    },
+                )
             self._audit(
                 session,
                 now,
@@ -516,12 +634,12 @@ class ResponseEngine:
             "window_id": window_id,
         }
         try:
-            with Session(self.engine) as session, session.begin():
+            with self._write() as session:
                 outcome, action_id = self._decide(
                     session, incident_id, decision, actor, role, scenario_id, comment, window_id
                 )
         except _Refuse as refusal:
-            with Session(self.engine) as session, session.begin():
+            with self._write() as session:
                 self._audit(
                     session,
                     self.clock.now(),
@@ -610,6 +728,12 @@ class ResponseEngine:
                 now=now,
                 comment=comment,
             )
+            if comment is None and self._safety(session, row, now).needs_reason:
+                raise _Refuse(
+                    RefusalReason.COMMENT_REQUIRED,
+                    "the target is a critical or protected asset, so the approval needs a comment "
+                    "that says why",
+                )
         if decision == DecisionType.NO_ACTION:
             if comment is None:
                 raise _Refuse(RefusalReason.COMMENT_REQUIRED, "no_action needs a comment")
@@ -674,6 +798,104 @@ class ResponseEngine:
         outcome = DecisionOutcome(IncidentStatus(row.status), decision, action)
         return outcome, action.action_id if action else None
 
+    # ---- closure: T13 ----------------------------------------------------------------------
+
+    def close(
+        self,
+        incident_id: str,
+        *,
+        actor: str,
+        role: UserRole,
+        comment: str | None = None,
+        also: Callable[[Session, datetime], None] | None = None,
+    ) -> IncidentStatus:
+        """T13: a person confirms that a resolved incident is finished. The API checks the role.
+        `also` writes in the same transaction, for example the verdict."""
+        return self._by_person(
+            incident_id, Trigger.RESOLUTION_CONFIRMED, "resolution confirmed", actor, role,
+            comment, also,
+        )  # fmt: skip
+
+    def reopen(
+        self,
+        incident_id: str,
+        *,
+        actor: str,
+        role: UserRole,
+        comment: str,
+        also: Callable[[Session, datetime], None] | None = None,
+    ) -> IncidentStatus:
+        """T18: a resolved or closed incident goes back to a person. Nothing is undone and no
+        response window opens; earlier decisions and actions stay in the history."""
+        return self._by_person(
+            incident_id, Trigger.REOPENED, "reopened", actor, role, comment, also
+        )
+
+    def _by_person(
+        self,
+        incident_id: str,
+        trigger: Trigger,
+        cause: str,
+        actor: str,
+        role: UserRole,
+        comment: str | None,
+        also: Callable[[Session, datetime], None] | None,
+    ) -> IncidentStatus:
+        try:
+            with self._write() as session:
+                row = self._lifecycle(session, incident_id)
+                if row is None:
+                    raise KeyError(f"unknown incident {incident_id}")
+                now = self.clock.now()
+                target = self._move(
+                    session,
+                    row,
+                    trigger,
+                    now,
+                    cause,
+                    actor=actor,
+                    role=role,
+                    details={"comment": comment.strip() if comment and comment.strip() else None},
+                ).target
+                if also is not None:
+                    also(session, now)
+                return target
+        except TransitionRefused as refused:
+            self._refused_transition(incident_id, refused, actor, role)
+            raise
+
+    # ---- preview: what a scenario would do, without recording or doing anything -------------
+
+    def preview(self, incident_id: str, scenario_id: ScenarioId) -> ActionPreview:
+        """The policy's answer for one scenario on this incident as it is now. Writes nothing."""
+        with Session(self.engine) as session:
+            row = session.get(IncidentLifecycleRow, incident_id)
+            if row is None:
+                raise KeyError(f"unknown incident {incident_id}")
+            now = self.clock.now()
+            safety = self._safety(session, row, now)
+            action, missing = None, None
+            try:
+                action = propose(
+                    action_id="preview",
+                    incident_id=incident_id,
+                    scenario_id=scenario_id,
+                    targets=self._targets(row),
+                    isolated=row.isolated,
+                    now=now,
+                )
+            except MissingTarget as problem:
+                missing = str(problem)
+            return ActionPreview(
+                scenario_id=scenario_id,
+                recommended=row.recommended_scenario_id == scenario_id.value,
+                target=action.target if action else None,
+                parameters=action.parameters if action else {},
+                missing=missing,
+                comment_required=safety.needs_reason,
+                safety=safety,
+            )
+
     # ---- expiry: T08, T09 ------------------------------------------------------------------
 
     def due_windows(self) -> list[str]:
@@ -709,7 +931,7 @@ class ResponseEngine:
 
     def expire_window(self, window_id: str) -> ExpiryOutcome:
         """Close one window exactly once and follow the expiry path (FR-27, FR-44, AS-10)."""
-        with Session(self.engine) as session, session.begin():
+        with self._write() as session:
             now = self.clock.now()
             closed = session.execute(
                 update(ResponseWindowRow)
@@ -760,6 +982,39 @@ class ResponseEngine:
                 config=self.config,
             )
             inputs: Details = {"window_id": window_id, **found.inputs}
+            safety = self._safety(session, row, now)
+            if not safety.automatic_allowed:
+                # P0-08: silence is not approval. Nothing runs; a person decides from Escalated.
+                self._move(
+                    session,
+                    row,
+                    Trigger.WINDOW_EXPIRED_UNSAFE,
+                    now,
+                    "response window expired, only a person may act on this target",
+                )
+                if row.isolated:  # it was safe when the window opened
+                    self._release(session, row, now, window_id)
+                self._audit(
+                    session,
+                    now,
+                    AuditEventType.RESPONSE_SAFETY_ESCALATED,
+                    incident_id,
+                    {
+                        "window_id": window_id,
+                        "scenario_id": found.scenario_id.value if found.scenario_id else None,
+                        **safety.as_details(),
+                    },
+                )
+                self._audit(
+                    session,
+                    now,
+                    AuditEventType.NOTIFICATION_SENT,
+                    incident_id,
+                    {"recipients": "soc_analyst,soc_manager", "reason": "safety_escalated"},
+                )
+                return ExpiryOutcome(
+                    window_id, ExpiryResult.ESCALATED, IncidentStatus(row.status), None
+                )
             if found.scenario_id is None:
                 self._move(
                     session,
@@ -823,14 +1078,24 @@ class ResponseEngine:
         session.flush()
 
     def _run_action(self, action_id: str) -> tuple[IncidentStatus, ResponseAction]:
-        with Session(self.engine) as session, session.begin():
+        with self._write() as session:
             now = self.clock.now()
             stored = session.get(ResponseActionRow, action_id, with_for_update=True)
             action = ResponseAction.model_validate(stored.data)
             row = self._lifecycle(session, action.incident_id)
             if action.state != ActionState.APPROVED:  # another process already ran it
                 return IncidentStatus(row.status), action
-            result = execute(action, isolated=row.isolated, now=now, failure_rule=self.failure_rule)
+            failure_rule = self.failure_rule
+            if action.trigger == ActionTrigger.WINDOW_EXPIRY:
+                # Judged again: the process may have stopped between the selection and this run.
+                safety = self._safety(session, row, now)
+                if not safety.automatic_allowed:
+                    refused = "safety gate: " + ",".join(safety.reasons)
+
+                    def failure_rule(_: ResponseAction) -> str:
+                        return refused
+
+            result = execute(action, isolated=row.isolated, now=now, failure_rule=failure_rule)
             done = result.action
             stored.state, stored.data, stored.updated_at = (
                 done.state.value,
@@ -967,7 +1232,7 @@ class ResponseEngine:
         """End one due simulated block: the row and one action.simulated record, one transaction.
         Returns False when it is not due or another process ended it first. Nothing real changes,
         and the incident's status, isolation and actions stay as they are."""
-        with Session(self.engine) as session, session.begin():
+        with self._write() as session:
             now = self.clock.now()
             table = SimulatedContainmentRow.__table__
             ended = session.execute(
@@ -1068,7 +1333,7 @@ class ResponseEngine:
             rows = session.scalars(
                 select(AuditRow).where(AuditRow.incident_id == incident_id).order_by(AuditRow.seq)
             )
-            return [AuditRecord.model_validate(_record(row)) for row in rows]
+            return [AuditRecord.model_validate(record_of(row)) for row in rows]
 
     def actions_of(self, incident_id: str) -> list[ResponseAction]:
         with Session(self.engine) as session:
@@ -1080,7 +1345,7 @@ class ResponseEngine:
             return [ResponseAction.model_validate(row.data) for row in rows]
 
 
-def _record(row: AuditRow) -> dict[str, Any]:
+def record_of(row: AuditRow) -> dict[str, Any]:
     return {
         "record_id": row.record_id,
         "occurred_at": row.occurred_at,

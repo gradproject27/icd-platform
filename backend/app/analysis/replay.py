@@ -206,8 +206,8 @@ def platform_packages(
     """The masked packages the platform builds for one upload of this file, in its order.
 
     Same steps as the worker: C2's parser (quarantined lines and repeated event IDs left out, the
-    first one kept), C3's correlation scoped to the upload, risk over the whole upload with the
-    clock W = its latest event time (incidents/store.py), C2's builder.
+    first one kept), C3's correlation scoped to the upload, risk with the active risk
+    configuration (incidents/store.py), C2's builder.
     """
     from app.api.schemas import DatasetSource
     from app.correlation import correlate, load_config, score_incidents

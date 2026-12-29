@@ -118,6 +118,11 @@
         "original_not_available",
         "not_authenticated",
         "not_authorized",
+        "login_failed",
+        "password_change_required",
+        "conflict",
+        "not_resolved",
+        "verdict_required",
         "not_awaiting_decision",
         "already_decided",
         "window_expired",
@@ -143,6 +148,20 @@
       "additionalProperties": false,
       "description": "C2's intake summary. No record disappears: every record read is stored or quarantined.",
       "properties": {
+        "alerts": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Alerts raised by the detection rules or the source tool; absent before detection ran, and for datasets that no rule reads.",
+          "title": "Alerts"
+        },
         "events_stored": {
           "minimum": 0,
           "title": "Events Stored",
@@ -215,6 +234,7 @@
         "validating",
         "parsing",
         "storing",
+        "detecting",
         "correlating",
         "submitting",
         "waiting_hpc",

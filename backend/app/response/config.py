@@ -29,12 +29,17 @@ class ResponseConfig:
     internal_networks: tuple[Network, ...]
     scenarios: dict[ScenarioId, Scenario]
     selection_order: tuple[ScenarioId, ...]
+    # Safety gate (P0-08). The defaults allow nothing automatic.
+    automatic_tiers: frozenset[int] = frozenset()
+    protected_networks: tuple[Network, ...] = ()
 
     def __post_init__(self) -> None:
         if not 0 < self.confidence_threshold <= 1:
             raise ValueError("confidence_threshold must be in (0, 1]")
         if self.window_seconds <= 0:
             raise ValueError("window_seconds must be greater than 0")
+        if not self.automatic_tiers <= {3, 4}:
+            raise ValueError("automatic_tiers may only name tiers 3 and 4; 1 and 2 need a person")
         if set(self.scenarios) != set(ScenarioId):
             raise ValueError("the catalogue must define exactly S1, S2, S3 and S4")
         for scenario_id in self.selection_order:
@@ -61,4 +66,8 @@ def load_response_config(path: Path = DEFAULT_RESPONSE_CONFIG_PATH) -> ResponseC
         internal_networks=tuple(ipaddress.ip_network(n) for n in raw["network"]["internal"]),
         scenarios=scenarios,
         selection_order=tuple(ScenarioId(s) for s in raw["selection"]["order"]),
+        automatic_tiers=frozenset(raw["safety"]["automatic_tiers"]),
+        protected_networks=tuple(
+            ipaddress.ip_network(n) for n in raw["safety"]["protected_networks"]
+        ),
     )

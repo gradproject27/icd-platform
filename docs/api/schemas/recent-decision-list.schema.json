@@ -107,12 +107,14 @@
       "type": "string"
     },
     "UserRole": {
-      "description": "The four roles (D7.1).",
+      "description": "The five roles (P0-03). The first three stored values keep their older names, because\naudit records are never rewritten; security_engineer is only read from old records and\ncannot be given to an account any more.",
       "enum": [
         "soc_analyst",
         "soc_manager",
-        "security_engineer",
-        "system_administrator"
+        "system_administrator",
+        "risk_owner",
+        "auditor",
+        "security_engineer"
       ],
       "title": "UserRole",
       "type": "string"

@@ -1,5 +1,88 @@
 {
   "$defs": {
+    "Detection": {
+      "additionalProperties": false,
+      "description": "Why an event is suspicious: an ICD rule, or the source tool's own finding (contracts 1.6).\n\nIt is never made from a dataset label, and a dataset label is never made from it.",
+      "properties": {
+        "attack_type": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "MITRE ATT&CK technique name; null when none is certain.",
+          "title": "Attack Type"
+        },
+        "confidence": {
+          "description": "How far the rule is trusted, from its definition.",
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "rule_id": {
+          "description": "The ICD rule, or the source tool's rule number.",
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Rule Id",
+          "type": "string"
+        },
+        "rule_version": {
+          "description": "Version of the rule or its rule set.",
+          "minLength": 1,
+          "title": "Rule Version",
+          "type": "string"
+        },
+        "severity": {
+          "$ref": "#/$defs/Severity"
+        },
+        "source": {
+          "description": "Who decided.",
+          "enum": [
+            "icd_rule",
+            "source_tool"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "technique_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "For example T1110.",
+          "title": "Technique Id"
+        },
+        "title": {
+          "description": "What was detected, in plain words.",
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "rule_id",
+        "rule_version",
+        "source",
+        "title",
+        "severity",
+        "confidence"
+      ],
+      "title": "Detection",
+      "type": "object"
+    },
     "EventLabel": {
       "additionalProperties": false,
       "description": "The dataset label of an event (OD-21, FR-41). The system never generates labels.",
@@ -99,11 +182,31 @@
       ],
       "title": "Provenance",
       "type": "object"
+    },
+    "Severity": {
+      "description": "How serious a detection is by itself, before the asset is known (contracts 1.6).",
+      "enum": [
+        "critical",
+        "high",
+        "medium",
+        "low",
+        "info"
+      ],
+      "title": "Severity",
+      "type": "string"
     }
   },
   "additionalProperties": false,
   "description": "One normalized security event (FR-02, FR-04, FR-05, FR-40, FR-41, OD-21, TD-12).",
   "properties": {
+    "detections": {
+      "description": "Rule and source-tool findings about this event (contracts 1.6); left out of the JSON when there are none.",
+      "items": {
+        "$ref": "#/$defs/Detection"
+      },
+      "title": "Detections",
+      "type": "array"
+    },
     "dst_ip": {
       "anyOf": [
         {

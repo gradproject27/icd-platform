@@ -178,5 +178,11 @@
       "203.0.113.10"
     ]
   },
-  "recommended_scenario_id": "S2"
+  "recommended_scenario_id": "S2",
+  "detected_by": [
+    "dataset_label"
+  ],
+  "alert_count": 0,
+  "assignee": null,
+  "verdict": null
 }

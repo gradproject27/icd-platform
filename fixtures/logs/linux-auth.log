@@ -1,0 +1,37 @@
+2026-12-28T00:17:00.000000+00:00 web-01 CRON[3000]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-12-28T01:12:00.000000+00:00 web-01 sshd[2101]: Accepted publickey for alice from 10.0.5.21 port 50008 ssh2: ED25519 SHA256:exampleexampleexample
+2026-12-28T01:12:01.000000+00:00 web-01 sshd[2101]: pam_unix(sshd:session): session opened for user alice(uid=1001) by alice(uid=0)
+2026-12-28T01:14:00.000000+00:00 web-01 sudo:    alice : TTY=pts/0 ; PWD=/home/alice ; USER=root ; COMMAND=/usr/bin/systemctl reload nginx
+2026-12-28T01:17:00.000000+00:00 web-01 CRON[3001]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-12-28T01:30:00.000000+00:00 web-01 sshd[2101]: pam_unix(sshd:session): session closed for user alice
+2026-12-28T02:17:00.000000+00:00 web-01 CRON[3002]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-12-28T02:40:00.000000+00:00 web-01 sshd[2290]: Failed password for alice from 10.0.5.21 port 50110 ssh2
+2026-12-28T02:40:08.000000+00:00 web-01 sshd[2290]: Accepted password for alice from 10.0.5.21 port 50110 ssh2
+-- log file rotated --
+2026-12-28T03:17:00.000000+00:00 web-01 CRON[3003]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-12-28T03:20:00.000000+00:00 web-01 sshd[4100]: Failed password for root from 203.0.113.50 port 40100 ssh2
+2026-12-28T03:20:09.000000+00:00 web-01 sshd[4101]: Failed password for invalid user admin from 203.0.113.50 port 40101 ssh2
+2026-12-28T03:20:18.000000+00:00 web-01 sshd[4102]: Failed password for root from 203.0.113.50 port 40102 ssh2
+2026-12-28T03:20:27.000000+00:00 web-01 sshd[4103]: Failed password for invalid user test from 203.0.113.50 port 40103 ssh2
+2026-12-28T03:20:36.000000+00:00 web-01 sshd[4104]: Failed password for invalid user oracle from 203.0.113.50 port 40104 ssh2
+2026-12-28T03:20:45.000000+00:00 web-01 sshd[4105]: Failed password for deploy from 203.0.113.50 port 40105 ssh2
+2026-12-28T03:20:54.000000+00:00 web-01 sshd[4106]: Failed password for root from 203.0.113.50 port 40106 ssh2
+2026-12-28T03:21:03.000000+00:00 web-01 sshd[4107]: Failed password for deploy from 203.0.113.50 port 40107 ssh2
+2026-12-28T03:21:12.000000+00:00 web-01 sshd[4108]: Failed password for invalid user ubuntu from 203.0.113.50 port 40108 ssh2
+2026-12-28T03:21:21.000000+00:00 web-01 sshd[4109]: Failed password for deploy from 203.0.113.50 port 40109 ssh2
+2026-12-28T03:21:30.000000+00:00 web-01 sshd[4110]: Failed password for deploy from 203.0.113.50 port 40110 ssh2
+2026-12-28T03:21:39.000000+00:00 web-01 sshd[4111]: Failed password for deploy from 203.0.113.50 port 40111 ssh2
+2026-12-28T03:22:31.000000+00:00 web-01 sshd[4130]: Accepted password for deploy from 203.0.113.50 port 40140 ssh2
+2026-12-28T03:22:32.000000+00:00 web-01 sshd[4130]: pam_unix(sshd:session): session opened for user deploy(uid=1005) by deploy(uid=0)
+2026-12-28T03:24:10.000000+00:00 web-01 sudo:   deploy : TTY=pts/1 ; PWD=/home/deploy ; USER=root ; COMMAND=/usr/bin/cat /etc/shadow
+2026-12-28T03:26:02.000000+00:00 web-01 useradd[4210]: new user: name=svc-backup2, UID=1012, GID=1012, home=/home/svc-backup2, shell=/bin/bash, from=/dev/pts/2
+2026-12-28T03:26:20.000000+00:00 web-01 usermod[4215]: add 'svc-backup2' to group 'sudo'
+2026-12-28T03:31:00.000000+00:00 web-01 sshd[4130]: pam_unix(sshd:session): session closed for user deploy
+2026-12-28T04:17:00.000000+00:00 web-01 CRON[3004]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-12-28T05:17:00.000000+00:00 web-01 CRON[3005]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-12-28T06:12:00.000000+00:00 web-01 sshd[2101]: Accepted publickey for bob from 10.0.5.22 port 50013 ssh2: ED25519 SHA256:exampleexampleexample
+2026-12-28T06:12:01.000000+00:00 web-01 sshd[2101]: pam_unix(sshd:session): session opened for user bob(uid=1001) by bob(uid=0)
+2026-12-28T06:14:00.000000+00:00 web-01 sudo:    bob : TTY=pts/0 ; PWD=/home/bob ; USER=root ; COMMAND=/usr/bin/systemctl reload nginx
+2026-12-28T06:17:00.000000+00:00 web-01 CRON[3006]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)
+2026-12-28T06:30:00.000000+00:00 web-01 sshd[2101]: pam_unix(sshd:session): session closed for user bob
+2026-12-28T07:17:00.000000+00:00 web-01 CRON[3007]: pam_unix(cron:session): session opened for user root(uid=0) by root(uid=0)

@@ -1,7 +1,36 @@
 name: icd
 
+# db and worker sit only on the internal network, which has no way out to the internet. The api
+# and web are also on the edge network because they publish a port; worker-ai is there to reach the
+# model's endpoint (docs/product/ON_PREMISE_DEPLOYMENT.md, "What leaves the network").
+
+x-service: &service
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "5" }
+
+# The application's own database account: it cannot change or delete audit records (app/deploy.py).
+x-database: &database
+  DATABASE_URL: postgresql+psycopg://${ICD_APP_DB_USER:-icd_app}:${ICD_APP_DB_PASSWORD:?set ICD_APP_DB_PASSWORD in .env}@db:5432/${POSTGRES_DB:?set POSTGRES_DB in .env}
+
+x-worker-environment: &worker-environment
+  <<: *database
+  LLM_BACKEND: ${LLM_BACKEND:-mock}
+  UPLOAD_DIR: /data/uploads
+  JOB_MAX_ATTEMPTS: ${JOB_MAX_ATTEMPTS:-3}
+  JOB_RETRY_BASE_SECONDS: ${JOB_RETRY_BASE_SECONDS:-5}
+  JOB_RETRY_MAX_SECONDS: ${JOB_RETRY_MAX_SECONDS:-300}
+  JOB_MAX_RUNTIME_SECONDS: ${JOB_MAX_RUNTIME_SECONDS:-14400}
+  # An archived risk configuration in app/correlation, for example risk-v0.toml; empty = current.
+  ICD_RISK_CONFIG: ${ICD_RISK_CONFIG:-}
+  # Both workers read this: the ingest worker queues the confidence job, the ai worker runs it.
+  ICD_CONFIDENCE_BACKEND: ${ICD_CONFIDENCE_BACKEND:-off}
+
 services:
   db:
+    <<: *service
     image: postgres:17.6-alpine
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
@@ -9,6 +38,9 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env}
     volumes:
       - db-data:/var/lib/postgresql/data
+    networks: [internal]
+    mem_limit: ${DB_MEMORY:-2g}
+    shm_size: 128m
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 5s
@@ -16,23 +48,50 @@ services:
       retries: 10
       start_period: 10s
 
-  api:
+  # Runs once at every start with the owner's account: migrations, then the application's rights.
+  # Also the container for administration (tools/ops, tools/c1/demo_reset.py).
+  migrate:
+    <<: *service
     build: ./backend
+    command: ["python", "-m", "app.deploy"]
+    restart: "no"
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:?set POSTGRES_USER in .env}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:?set POSTGRES_DB in .env}
+      ICD_APP_DB_USER: ${ICD_APP_DB_USER:-icd_app}
+      ICD_APP_DB_PASSWORD: ${ICD_APP_DB_PASSWORD:?set ICD_APP_DB_PASSWORD in .env}
+      UPLOAD_DIR: /data/uploads
+    volumes:
+      - uploads:/data/uploads
+    networks: [internal]
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    <<: *service
+    build: ./backend
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-server-header"]
+    environment:
+      <<: *database
       LLM_BACKEND: ${LLM_BACKEND:-mock}
       UPLOAD_DIR: /data/uploads
       MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-512}
-      # Development identity for analyst decisions until login exists (T2-15, decision S8-D4).
+      # session = real login (the default). dev = no login, for development only.
+      ICD_AUTH_MODE: ${ICD_AUTH_MODE:-session}
+      ICD_COOKIE_SECURE: ${ICD_COOKIE_SECURE:-1}
+      ICD_ALLOWED_ORIGINS: ${ICD_ALLOWED_ORIGINS:-}
       ICD_DEV_USER: ${ICD_DEV_USER:-}
       ICD_DEV_ROLE: ${ICD_DEV_ROLE:-}
     volumes:
       - uploads:/data/uploads
     ports:
-      - "${API_PORT:-8000}:8000"
+      - "${API_BIND:-127.0.0.1}:${API_PORT:-8000}:8000"
+    networks: [internal, edge]
+    cap_drop: [ALL]
+    mem_limit: ${API_MEMORY:-2g}
     depends_on:
-      db:
-        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     healthcheck:
       # Through the shell: Podman splits an exec-form argument at its spaces, so the one-line
       # Python check ran as `python -c import` there and the API never became healthy.
@@ -43,13 +102,37 @@ services:
       start_period: 15s
 
   # Same image as the api: the worker imports the contracts, parsers and job code (D9).
+  # Uploads have their own worker, so a slow model never delays reading a new file (P0-04).
   worker:
+    <<: *service
     build: ./backend
     command: ["python", "-m", "app.worker"]
     environment:
-      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:?set POSTGRES_USER in .env}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/${POSTGRES_DB:?set POSTGRES_DB in .env}
-      LLM_BACKEND: ${LLM_BACKEND:-mock}
-      UPLOAD_DIR: /data/uploads
+      <<: *worker-environment
+      ICD_WORKER_LANES: ingest
+    volumes:
+      - uploads:/data/uploads
+    networks: [internal]
+    cap_drop: [ALL]
+    mem_limit: ${WORKER_MEMORY:-4g}
+    stop_grace_period: 30s
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck: &worker-health
+      test: ["CMD", "python", "-m", "app.worker", "--check"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  worker-ai:
+    <<: *service
+    build: ./backend
+    command: ["python", "-m", "app.worker"]
+    environment:
+      <<: *worker-environment
+      ICD_WORKER_LANES: ai
       # C1 decision F3: the analysis job's model backend (stub | openai_http | hpc_batch);
       # the variables each one needs are listed in .env.example.
       ICD_ANALYSIS_BACKEND: ${ICD_ANALYSIS_BACKEND:-stub}
@@ -66,25 +149,25 @@ services:
       ICD_HPC_SBATCH_SCRIPT: ${ICD_HPC_SBATCH_SCRIPT:-}
       ICD_HPC_MODEL: ${ICD_HPC_MODEL:-}
       # risk-v1 confidence job on HPC (off | hpc_batch); docs/confidence-llm.md section 8
-      ICD_CONFIDENCE_BACKEND: ${ICD_CONFIDENCE_BACKEND:-off}
       ICD_CONFIDENCE_SBATCH_SCRIPT: ${ICD_CONFIDENCE_SBATCH_SCRIPT:-}
     volumes:
       - uploads:/data/uploads
+    networks: [internal, edge]
+    cap_drop: [ALL]
+    mem_limit: ${WORKER_AI_MEMORY:-2g}
+    stop_grace_period: 30s
     depends_on:
-      # The api applies the migrations before it reports healthy.
       api:
         condition: service_healthy
-    healthcheck:
-      test: ["CMD", "python", "-m", "app.worker", "--check"]
-      interval: 10s
-      timeout: 5s
-      retries: 3
-      start_period: 10s
+    healthcheck: *worker-health
 
   web:
+    <<: *service
     build: ./frontend
     ports:
-      - "${WEB_PORT:-8080}:80"
+      - "${WEB_BIND:-127.0.0.1}:${WEB_PORT:-8080}:80"
+    networks: [internal, edge]
+    mem_limit: ${WEB_MEMORY:-256m}
     depends_on:
       api:
         condition: service_healthy
@@ -95,7 +178,12 @@ services:
       retries: 3
       start_period: 5s
 
+networks:
+  internal:
+    internal: true
+  edge:
+
 volumes:
   db-data:
-  # Uploaded files, shared by api and worker (D4).
+  # Uploaded files, shared by api and the workers (D4).
   uploads:

@@ -4,6 +4,7 @@ import json
 import random
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from itertools import accumulate
 from pathlib import Path
 
 import pytest
@@ -75,8 +76,38 @@ def test_cut_at_the_largest_gap():
     assert split_points(at(0, 1, 9, 10), [1, 1, 1, 1], 3) == [2]
 
 
-def test_tie_goes_to_the_earliest_gap():
-    assert split_points(at(0, 5, 10, 15), [1, 1, 1, 1], 3) == [1]
+def test_equal_gaps_are_cut_into_equal_parts():
+    # Until correlation-v3 the earliest gap won, which took one event off after the other.
+    assert split_points(at(0, 5, 10, 15), [1, 1, 1, 1], 3) == [2]
+
+
+@pytest.mark.parametrize("total", [499, 500, 501, 700, 2000, 2100, 8000])
+@pytest.mark.parametrize("gap", [0, 1, 60])
+def test_regular_traffic_gives_the_fewest_equal_parts(total, gap):
+    cuts = split_points([T0 + timedelta(seconds=gap * n) for n in range(total)], [1] * total, 500)
+    bounds = [0, *cuts, total]
+    parts = [b - a for a, b in zip(bounds, bounds[1:], strict=False)]
+    assert len(parts) == -(-total // 500)
+    assert max(parts) <= 500 and max(parts) - min(parts) <= 1
+
+
+@pytest.mark.parametrize("seed", range(20))
+def test_almost_regular_traffic_never_leaves_a_small_part(seed):
+    """Whole seconds, a little early or late, and a few real pauses."""
+    rng = random.Random(seed)
+    total = rng.choice([501, 700, 2000, 8000])
+    steps = [rng.choice([1, 1, 1, 2, 3, rng.choice([1, 600])]) for _ in range(total)]
+    times = [T0 + timedelta(seconds=s) for s in accumulate(steps)]
+    bounds = [0, *split_points(times, [1] * total, 500), total]
+    parts = [b - a for a, b in zip(bounds, bounds[1:], strict=False)]
+    assert 125 <= min(parts) and max(parts) <= 500
+
+
+def test_a_late_straggler_does_not_become_its_own_incident():
+    # The longest pause of all is before the last event.
+    times = [T0 + timedelta(seconds=n) for n in range(600)] + [T0 + timedelta(minutes=20)]
+    bounds = [0, *split_points(times, [1] * 601, 500), 601]
+    assert [b - a for a, b in zip(bounds, bounds[1:], strict=False)] == [300, 301]
 
 
 def test_cuts_again_until_every_part_fits():
@@ -113,10 +144,10 @@ def test_every_part_fits_or_cannot_be_cut(seed):
 def test_the_shared_fixture_is_under_the_production_cap():
     config = load_config()
     assert config.max_incident_events == 500
-    assert config.config_version == "correlation-v2"
+    assert config.config_version == "correlation-v4"
     result = correlate(EVENTS, config, NOW)
     assert all(inc.split is None for inc in result.incidents)
-    assert {inc.correlation_config_version for inc in result.incidents} == {"correlation-v2"}
+    assert {inc.correlation_config_version for inc in result.incidents} == {"correlation-v4"}
 
 
 def test_a_group_over_the_cap_becomes_parts():

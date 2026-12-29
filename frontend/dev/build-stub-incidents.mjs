@@ -85,7 +85,17 @@ export function buildStubData({ expected, events, overlay }) {
       ips: sortedUnique(linked.flatMap((event) => [event.src_ip, event.dst_ip])),
     };
     if (!("recommended_scenario_id" in entry)) throw new Error(`${entry.incident_id}: overlay has no recommended_scenario_id`);
-    return { fixture_label: entry.fixture_label, incident, entities, recommended_scenario_id: entry.recommended_scenario_id };
+    return {
+      fixture_label: entry.fixture_label,
+      incident,
+      entities,
+      recommended_scenario_id: entry.recommended_scenario_id,
+      // The fixture's events are flagged by their label; no rule read them and nobody owns them.
+      detected_by: ["dataset_label"],
+      alert_count: 0,
+      assignee: null,
+      verdict: null,
+    };
   });
 
   return {

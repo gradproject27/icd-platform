@@ -1,13 +1,13 @@
 import { request } from "./client";
 import { ApiError } from "./errors";
+import { ASSIGNABLE_ROLES } from "../auth/roles";
 import type { CurrentUser } from "./proposed";
 
-const ROLES = new Set(["soc_analyst", "soc_manager", "security_engineer", "system_administrator"]);
+const ROLES = new Set<string>(ASSIGNABLE_ROLES);
 
 /**
  * GET /me: who the API acts as (S8-D9), or null when nobody is signed in (401
- * not_authenticated). Until login exists (T2-15) this is the development identity. Any other
- * error is thrown.
+ * not_authenticated). Any other error is thrown.
  */
 export async function getCurrentUser(signal?: AbortSignal): Promise<CurrentUser | null> {
   let body: Partial<CurrentUser> | null;

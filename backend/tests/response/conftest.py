@@ -2,6 +2,7 @@
 over fixtures/correlation/events.json, then an analysis outcome set by the test."""
 
 import json
+import os
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -79,3 +80,13 @@ def fixture_incident():
 def analysed():
     """analysed(incident, confidence=0.9, status=...) -> incident with that analysis outcome."""
     return _analysed
+
+
+@pytest.fixture(autouse=True)
+def fixture_hosts(request):
+    """The fixture's hosts are registered tier 3 assets, so the safety gate (P0-08) lets the system
+    act by itself. test_safety_gate.py covers every other case."""
+    if os.environ.get("DATABASE_URL") and "no_assets" not in request.keywords:
+        register = request.getfixturevalue("register_asset")
+        for host in sorted({e.host for e in EVENTS if e.host}):
+            register(host)

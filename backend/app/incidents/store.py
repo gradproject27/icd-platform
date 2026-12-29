@@ -6,18 +6,26 @@ incident that is already stored replaces it and its links, so running the correl
 same upload again gives the same rows (C3's incident IDs are deterministic).
 """
 
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from datetime import datetime
 
 from sqlalchemy import Engine, delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from app.contracts import Event, Incident, LabelStatus
+from app.assets.matching import AssetIndex
+from app.assets.store import index_for
+from app.contracts import Event, Incident
 from app.correlation.config import CorrelationConfig, load_config
 from app.correlation.engine import correlate
 from app.correlation.keys import key_values, key_values_of
-from app.correlation.risk import EventConfidences, RiskConfig, score_incidents
+from app.correlation.risk import (
+    EventConfidences,
+    RiskConfig,
+    asset_of,
+    matched_assets,
+    score_incidents,
+)
 from app.incidents.models import IncidentEventRow, IncidentRow, RiskAssessmentRow
 from app.jobs.errors import JobLost
 from app.jobs.queue import holds
@@ -30,6 +38,16 @@ class IncidentConflict(Exception):
 
 class MissingEvents(Exception):
     """An incident links events that are not stored for its upload."""
+
+
+# Rows or IDs in one statement. PostgreSQL takes at most 65,535 parameters in one, and an
+# incident row has 12.
+_ID_CHUNK = 1_000
+
+
+def _chunks[T](items: Sequence[T]) -> Iterator[Sequence[T]]:
+    for start in range(0, len(items), _ID_CHUNK):
+        yield items[start : start + _ID_CHUNK]
 
 
 def _row(upload_id: str, incident: Incident, config_version: str) -> dict:
@@ -55,11 +73,13 @@ def store_incidents(
     incidents: Sequence[Incident],
     config_version: str,
     owner: tuple[str, str] | None = None,
+    assets: dict[str, list[dict]] | None = None,
 ) -> int:
     """Store C3's incidents for one upload in one transaction. Returns how many were stored.
 
     Raises IncidentConflict if an incident ID is stored for another upload, and MissingEvents
     if an incident links an event that is not stored for this upload. Nothing is written then.
+    `assets` holds, by incident ID, the register entries its score is about.
     `owner` is (job_id, worker_id) when a job stores them: the write happens only while that
     worker still holds the job, otherwise JobLost.
     """
@@ -68,46 +88,54 @@ def store_incidents(
         raise ValueError("incident IDs must be unique")
     if not incidents:
         return 0
-    linked = {link.event_id for incident in incidents for link in incident.events}
+    linked = sorted({link.event_id for incident in incidents for link in incident.events})
     with Session(engine) as session, session.begin():
         if owner is not None and not holds(session.connection(), *owner):
             raise JobLost
-        others = session.scalars(
-            select(IncidentRow.incident_id).where(
-                IncidentRow.incident_id.in_(ids), IncidentRow.upload_id != upload_id
+        others = [
+            other
+            for chunk in _chunks(ids)
+            for other in session.scalars(
+                select(IncidentRow.incident_id).where(
+                    IncidentRow.incident_id.in_(chunk), IncidentRow.upload_id != upload_id
+                )
             )
-        ).all()
+        ]
         if others:
             raise IncidentConflict(
                 f"{len(others)} incident(s) are already stored for another upload, "
                 f"for example {sorted(others)[0]}."
             )
-        stored = set(
-            session.scalars(
+        stored = {
+            event_id
+            for chunk in _chunks(linked)
+            for event_id in session.scalars(
                 select(EventRow.event_id).where(
-                    EventRow.upload_id == upload_id, EventRow.event_id.in_(linked)
+                    EventRow.upload_id == upload_id, EventRow.event_id.in_(chunk)
                 )
             )
-        )
-        missing = sorted(linked - stored)
+        }
+        missing = [event_id for event_id in linked if event_id not in stored]
         if missing:
             raise MissingEvents(
                 f"{len(missing)} linked event(s) are not stored for upload {upload_id}, "
                 f"for example {', '.join(missing[:3])}."
             )
         rows = [_row(upload_id, incident, config_version) for incident in incidents]
-        statement = insert(IncidentRow).values(rows)
-        session.execute(
-            statement.on_conflict_do_update(
-                index_elements=[IncidentRow.incident_id],
-                set_={
-                    column: statement.excluded[column]
-                    for column in rows[0]
-                    if column != "incident_id"
-                },
+        for chunk in _chunks(rows):
+            statement = insert(IncidentRow).values(chunk)
+            session.execute(
+                statement.on_conflict_do_update(
+                    index_elements=[IncidentRow.incident_id],
+                    set_={
+                        column: statement.excluded[column]
+                        for column in rows[0]
+                        if column != "incident_id"
+                    },
+                )
             )
-        )
-        session.execute(delete(IncidentEventRow).where(IncidentEventRow.incident_id.in_(ids)))
+        for chunk in _chunks(ids):
+            session.execute(delete(IncidentEventRow).where(IncidentEventRow.incident_id.in_(chunk)))
         session.execute(
             insert(IncidentEventRow),
             [
@@ -123,11 +151,13 @@ def store_incidents(
                 for link in incident.events
             ],
         )
-        _record_assessments(session, upload_id, incidents)
+        _record_assessments(session, upload_id, incidents, assets or {})
     return len(incidents)
 
 
-def _record_assessments(session: Session, upload_id: str, incidents: Sequence[Incident]) -> None:
+def _record_assessments(
+    session: Session, upload_id: str, incidents: Sequence[Incident], assets: dict[str, list[dict]]
+) -> None:
     """One append-only risk_assessments row per scored incident (design 9A.3).
 
     A risk-v0 score (phase null) is recorded as phase initial: it is the score the incident was
@@ -142,6 +172,7 @@ def _record_assessments(session: Session, upload_id: str, incidents: Sequence[In
             "config_version": incident.risk.config_version,
             "computed_at": incident.risk.computed_at,
             "data": incident.risk.model_dump(mode="json"),
+            "assets": assets.get(incident.incident_id),
         }
         for incident in incidents
         if incident.risk is not None
@@ -154,11 +185,16 @@ def load_assessments(engine: Engine, incident_id: str) -> list[dict]:
     """Every recorded score of one incident, oldest first (the audit of design 9A.3)."""
     with Session(engine) as session:
         rows = session.execute(
-            select(RiskAssessmentRow.phase, RiskAssessmentRow.recorded_at, RiskAssessmentRow.data)
+            select(
+                RiskAssessmentRow.phase,
+                RiskAssessmentRow.recorded_at,
+                RiskAssessmentRow.data,
+                RiskAssessmentRow.assets,
+            )
             .where(RiskAssessmentRow.incident_id == incident_id)
             .order_by(RiskAssessmentRow.assessment_id)
         ).all()
-    return [{"phase": p, "recorded_at": r, "risk": d} for p, r, d in rows]
+    return [{"phase": p, "recorded_at": r, "risk": d, "assets": a} for p, r, d, a in rows]
 
 
 def load_incident(engine: Engine, incident_id: str) -> Incident | None:
@@ -180,9 +216,8 @@ def load_incidents(engine: Engine, upload_id: str) -> list[Incident]:
     return [Incident.model_validate(data) for data in rows]
 
 
-# Rows read per round trip while matching unflagged events, and IDs per IN (...) list.
+# Rows read per round trip while matching unflagged events.
 _STREAM_ROWS = 10_000
-_ID_CHUNK = 1_000
 
 
 def _events_that_can_matter(
@@ -198,9 +233,7 @@ def _events_that_can_matter(
     of_upload = EventRow.upload_id == upload_id
     flagged = [
         Event.model_validate(data)
-        for data in session.scalars(
-            select(EventRow.data).where(of_upload, EventRow.label_status == LabelStatus.FLAGGED)
-        )
+        for data in session.scalars(select(EventRow.data).where(of_upload, EventRow.suspicious))
     ]
     reference = session.scalar(select(func.max(EventRow.timestamp)).where(of_upload))
     wanted = {value for event in flagged for value in key_values(event, config)}
@@ -208,15 +241,14 @@ def _events_that_can_matter(
         return flagged, reference
     keys = select(
         EventRow.event_id, EventRow.host, EventRow.src_ip, EventRow.dst_ip, EventRow.user
-    ).where(of_upload, EventRow.label_status != LabelStatus.FLAGGED)
+    ).where(of_upload, ~EventRow.suspicious)
     matching = [
         event_id
         for event_id, *fields in session.execute(keys.execution_options(yield_per=_STREAM_ROWS))
         if not wanted.isdisjoint(key_values_of(*fields, config))
     ]
     context = []
-    for start in range(0, len(matching), _ID_CHUNK):
-        ids = matching[start : start + _ID_CHUNK]
+    for ids in _chunks(matching):
         context += [
             Event.model_validate(data)
             for data in session.scalars(
@@ -224,6 +256,18 @@ def _events_that_can_matter(
             )
         ]
     return flagged + context, reference
+
+
+def _register(session: Session, events: Sequence[Event]) -> AssetIndex:
+    """The register entries that a score of these events can need."""
+    return index_for(session, {asset_of(e) for e in events if e.suspicious})
+
+
+def _snapshots(
+    incidents: Sequence[Incident], events: Sequence[Event], register: AssetIndex
+) -> dict[str, list[dict]]:
+    by_id = {e.event_id: e for e in events}
+    return {i.incident_id: matched_assets(i, by_id, register) for i in incidents}
 
 
 def correlate_upload(
@@ -244,6 +288,7 @@ def correlate_upload(
     config = config or load_config()
     with Session(engine) as session:
         events, reference = _events_that_can_matter(session, upload_id, config)
+        register = _register(session, events)
     result = correlate(events, config, now, scope=upload_id)
     incidents = list(
         score_incidents(
@@ -254,9 +299,11 @@ def correlate_upload(
             config,
             reference=reference,
             confidences=confidences,
-        )  # fmt: skip
+            register=register,
+        )
     )
-    store_incidents(engine, upload_id, incidents, result.config_version, owner)
+    snapshots = _snapshots(incidents, events, register)
+    store_incidents(engine, upload_id, incidents, result.config_version, owner, snapshots)
     return incidents
 
 
@@ -285,16 +332,25 @@ def rescore_upload(
         if not rows:
             return []
         events, reference = _events_that_can_matter(session, upload_id, config)
+        register = _register(session, events)
     incidents = [Incident.model_validate(data) for data, _ in rows]
     scored = list(
         score_incidents(
-            incidents, events, now, risk, config, reference=reference, confidences=confidences
+            incidents,
+            events,
+            now,
+            risk,
+            config,
+            reference=reference,
+            confidences=confidences,
+            register=register,
         )
     )
     # The grouping is unchanged, so each incident keeps the correlation version it was built with.
+    snapshots = _snapshots(scored, events, register)
     by_version: dict[str, list[Incident]] = {}
     for incident, (_, version) in zip(scored, rows, strict=True):
         by_version.setdefault(version, []).append(incident)
     for version, batch in by_version.items():
-        store_incidents(engine, upload_id, batch, version, owner)
+        store_incidents(engine, upload_id, batch, version, owner, snapshots)
     return scored

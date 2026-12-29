@@ -62,14 +62,32 @@ class EvidenceEvent(_Contract):
     summary: Summary = Field(description="Short description of the event.")
     source: NonEmptyStr = Field(description="Provenance source, for example the file name.")
 
+    detected_by: list[NonEmptyStr] = Field(
+        default_factory=list,
+        exclude_if=lambda value: not value,
+        description="Rules and source tools that found the event suspicious (contracts 1.6); "
+        "left out when there are none.",
+    )
+
     @model_validator(mode="after")
     def _role_matches_label(self) -> Self:
-        if (self.role == EventRole.FLAGGED) != (self.label_status == LabelStatus.FLAGGED):
+        suspicious = self.label_status == LabelStatus.FLAGGED or bool(self.detected_by)
+        if (self.role == EventRole.FLAGGED) != suspicious:
             raise ValueError(
-                "a flagged event must have label_status flagged, and a context event "
-                "unflagged or unlabelled"
+                "a flagged event must have label_status flagged or a detection, and a context "
+                "event neither"
             )
         return self
+
+
+class EvidenceAsset(_Contract):
+    """What the asset register says about one asset of the incident (contracts 1.6)."""
+
+    name: NonEmptyStr = Field(description="Host or IP token, as in the events.")
+    registered: bool = Field(description="False: the register does not know it for certain.")
+    criticality_tier: int | None = Field(default=None, ge=1, le=4, description="1 = most critical.")
+    environment: NonEmptyStr | None = None
+    protected: bool = Field(description="No automatic action may touch it.")
 
 
 class EvidencePackage(_Contract):
@@ -91,6 +109,12 @@ class EvidencePackage(_Contract):
         default=True,
         description="True when host, user and IP values are pseudonymised as consistent "
         "tokens within the package, for example host-01 (NFR-S-07).",
+    )
+    assets: list[EvidenceAsset] = Field(
+        default_factory=list,
+        exclude_if=lambda value: not value,
+        description="Register entries of the flagged events' assets (contracts 1.6); left out "
+        "when the register knows none of them.",
     )
 
     @model_validator(mode="after")

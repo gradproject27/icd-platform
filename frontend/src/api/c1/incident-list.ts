@@ -66,10 +66,16 @@ export type IncidentStatus =
 export type ScenarioId = "S1" | "S2" | "S3" | "S4";
 
 /**
- * GET /incidents: newest first event first.
+ * GET /incidents: one page. Newest first event first, unless `sort` says otherwise.
  */
 export interface IncidentList {
   items: IncidentSummary[];
+  limit: number;
+  offset: number;
+  /**
+   * Incidents that match the filters, on every page together.
+   */
+  total: number;
 }
 /**
  * GET /incidents/{incident_id}, and one item of GET /incidents.
@@ -78,12 +84,22 @@ export interface IncidentList {
  * via the `definition` "IncidentSummary".
  */
 export interface IncidentSummary {
+  alert_count: number;
+  /**
+   * Who works on it; null = nobody.
+   */
+  assignee: string | null;
+  /**
+   * What made its events suspicious. dataset_label: the answer key of a test dataset, not a detection.
+   */
+  detected_by: ("icd_rule" | "source_tool" | "dataset_label")[];
   entities: IncidentEntities;
   incident: Incident;
   /**
    * C5's catalogue recommendation once the analysis is recorded; else null.
    */
   recommended_scenario_id: ScenarioId | null;
+  verdict: ("true_positive" | "benign_true_positive" | "false_positive") | null;
 }
 /**
  * Distinct host, user and IP values of the incident's events, flagged and context.

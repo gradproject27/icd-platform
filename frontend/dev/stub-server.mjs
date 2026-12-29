@@ -12,7 +12,9 @@
 // open it again later: curl.exe -X POST http://localhost:8001/dev/response-windows/inc-stub-01
 //
 // Served here (paths as the API sees them, after /api is stripped):
-//   GET /incidents, GET /incidents/{id}   dev/stub-data/incidents.json, with X-ICD-Stub: 1
+//   GET /incidents, GET /incidents/{id}, GET /incident-counts   dev/stub-data/incidents.json, with
+//     X-ICD-Stub: 1; the list pages, filters and sorts as the API does (dev/incident-query.mjs)
+//   GET /me   without --api only: a stub analyst, so the pages open
 //   GET /incidents/{id}/decision, POST /incidents/{id}/decisions   the decision endpoints proposed
 //     for C5 (src/api/proposed.ts), kept in memory; decided_by is "stub-analyst" (no login yet).
 //     Approve or select records a SIMULATED ResponseAction in state approved; --execute-ms later it
@@ -26,13 +28,10 @@ import { createServer, request as httpRequest } from "node:http";
 import { request as httpsRequest } from "node:https";
 import { pathToFileURL } from "node:url";
 import { OUTPUT_PATH } from "./build-stub-incidents.mjs";
+import { countIncidents, pageOfIncidents } from "./incident-query.mjs";
 import { createResponseWindows, readFlag } from "./countdown-server.mjs";
 
 export const STUB_HEADER = "X-ICD-Stub";
-
-const byNewestFirst = (a, b) =>
-  Date.parse(b.incident.first_event_at) - Date.parse(a.incident.first_event_at) ||
-  a.incident.incident_id.localeCompare(b.incident.incident_id);
 
 export async function startStubServer({
   port = 0,
@@ -46,9 +45,11 @@ export async function startStubServer({
 } = {}) {
   // Read once at start. The served shape is the proposed IncidentSummary.
   const data = JSON.parse(await readFile(dataPath, "utf8"));
-  const summaries = data.items
-    .map(({ incident, entities, recommended_scenario_id }) => ({ incident, entities, recommended_scenario_id }))
-    .sort(byNewestFirst);
+  const summaries = data.items.map((item) => {
+    const summary = { ...item };
+    delete summary.fixture_label;
+    return summary;
+  });
   const byId = new Map(summaries.map((summary) => [summary.incident.incident_id, summary]));
   const decisions = new Map(); // incident_id -> DecisionRecord
   const timers = new Set();
@@ -230,9 +231,20 @@ export async function startStubServer({
       return;
     }
 
+    if (req.method === "GET" && url.pathname === "/incident-counts") {
+      sendJson(res, 200, countIncidents(summaries), stubHeaders);
+      return;
+    }
+
+    if (req.method === "GET" && url.pathname === "/me" && !apiUrl) {
+      // Without a real API there is no login: the stub's one analyst.
+      sendJson(res, 200, { user: "stub-analyst", role: "soc_analyst" }, stubHeaders);
+      return;
+    }
+
     if (req.method === "GET" && parts[0] === "incidents" && parts.length <= 2) {
       if (parts.length === 1) {
-        sendJson(res, 200, { items: summaries }, stubHeaders);
+        sendJson(res, 200, pageOfIncidents(summaries, url.searchParams), stubHeaders);
         log(`${stamp()} GET ${url.pathname} 200 (stub, ${summaries.length} incidents)`);
         return;
       }

@@ -12,7 +12,7 @@
 # names (dataset page), not definitions we could read, so a row maps only what its name clearly
 # implies, each with a representative technique of that tactic from the same STIX data. When the
 # name implies nothing certain, the row is empty: no tactic is guessed.
-config_version = "tactics-v1"
+config_version = "tactics-v2"  # v2: techniques of the detection rules
 
 [tactics]
 TA0001 = "Initial Access"
@@ -42,3 +42,16 @@ Backdoors = ["TA0003", "TA0011"]   # T1505 Server Software Component; T1071 Appl
 Backdoor = ["TA0003", "TA0011"]    # spelling variant kept by C2 (decision D5)
 Worms = ["TA0008"]                 # T1210 Exploitation of Remote Services
 DoS = ["TA0040"]                   # T1498 Network Denial of Service
+# Techniques given by the detection rules (app/detection/rules.toml). A technique that serves
+# several tactics gets the one that its rule is about.
+"Active Scanning" = ["TA0043"]                      # T1595
+"Exploit Public-Facing Application" = ["TA0001"]    # T1190
+"Valid Accounts" = ["TA0001"]                       # T1078
+"Brute Force" = ["TA0006"]                          # T1110
+"OS Credential Dumping" = ["TA0006"]                # T1003
+"Command and Scripting Interpreter" = ["TA0002"]    # T1059
+"Create Account" = ["TA0003"]                       # T1136
+"Create or Modify System Process" = ["TA0003"]      # T1543
+"Abuse Elevation Control Mechanism" = ["TA0004"]    # T1548
+"Account Manipulation" = ["TA0004"]                 # T1098
+"Indicator Removal" = ["TA0005"]                    # T1070

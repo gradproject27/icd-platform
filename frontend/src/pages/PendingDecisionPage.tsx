@@ -5,13 +5,13 @@ import { getDecision, submitDecision } from "../api/decisions";
 import { ApiError } from "../api/errors";
 import { getAuditTrail, getIncident } from "../api/incidents";
 import type { DecisionRecord, DecisionRequest, DecisionType, IncidentSummary } from "../api/proposed";
-import { DECIDERS } from "../auth/roles";
-import { useCurrentUser } from "../auth/useCurrentUser";
+import { can, useCurrentUser } from "../auth/useCurrentUser";
 import { CountdownView } from "../components/Countdown";
 import { PageState } from "../components/PageState";
 import { formatLocalDateTime, formatRemaining } from "../countdown/clock";
 import { useResponseWindow, type ResponseWindowView } from "../hooks/useResponseWindow";
 import { IncidentHeader } from "../incidents/IncidentHeader";
+import { ResponseDryRun } from "../incidents/ResponseDryRun";
 import { ScenarioImpactLine } from "../incidents/ScenarioMeta";
 import { SimulatedBlocks } from "../incidents/SimulatedBlocks";
 import { STUB_BANNER } from "../incidents/format";
@@ -146,7 +146,7 @@ function DecisionPanel({ incidentId }: { incidentId: string }) {
     if (!expiredUndecided || outcomeSettled) return;
     const controller = new AbortController();
     const read = () =>
-      Promise.all([getIncident(incidentId, controller.signal), getAuditTrail(incidentId, controller.signal)]).then(
+      Promise.all([getIncident(incidentId, controller.signal), getAuditTrail(incidentId, controller.signal).catch(noTrail)]).then(
         ([{ data }, trail]) => {
           setSystemOutcome(systemOutcomeOf(data.incident.status ?? "new", trail));
           setLoad((current) => (current.kind === "ready" ? { ...current, summary: data } : current));
@@ -193,7 +193,7 @@ function DecisionPanel({ incidentId }: { incidentId: string }) {
 
   const { summary, stub, decision } = load;
   // Only a role the API names hides the options; the server checks the role on every submit.
-  const canDecide = current.kind !== "known" || DECIDERS.includes(current.role);
+  const canDecide = current.kind !== "known" || can(current, "incidents.decide");
   const escalated = summary.incident.status === "escalated";
 
   return (
@@ -215,6 +215,7 @@ function DecisionPanel({ incidentId }: { incidentId: string }) {
         incidentId={incidentId}
         refreshKey={`${decision?.action?.state ?? ""}|${systemOutcome?.status ?? ""}`}
       />
+      {(!decision || escalated) && <ResponseDryRun incidentId={incidentId} refreshKey={summary.incident.status ?? ""} />}
       {(!decision || escalated) && (
         <DecisionChoice
           incidentId={incidentId}
@@ -228,6 +229,9 @@ function DecisionPanel({ incidentId }: { incidentId: string }) {
   );
 }
 
+/** The Risk Owner cannot read the trail; the incident's own status still tells the outcome. */
+const noTrail = (): AuditRecord[] => [];
+
 /** Statuses in which the system's path after expiry has not finished yet. */
 const UNSETTLED: IncidentStatus[] = ["awaiting_human_decision", "response_in_progress"];
 
@@ -237,6 +241,8 @@ interface SystemOutcome {
   selected: AuditRecord | null;
   /** C5's action.simulated record with trigger window_expiry, if written. */
   action: AuditRecord | null;
+  /** The safety policy kept the system from acting, if so. */
+  held: AuditRecord | null;
 }
 
 function systemOutcomeOf(status: IncidentStatus, trail: AuditRecord[]): SystemOutcome {
@@ -245,6 +251,7 @@ function systemOutcomeOf(status: IncidentStatus, trail: AuditRecord[]): SystemOu
     status,
     selected: last((record) => record.event_type === "scenario.selected"),
     action: last((record) => record.event_type === "action.simulated" && record.details?.trigger === "window_expiry"),
+    held: last((record) => record.event_type === "response.safety_escalated"),
   };
 }
 
@@ -264,6 +271,15 @@ function SystemSelection({ outcome }: { outcome: SystemOutcome | null }) {
   }
   const scenarioId = (detail(outcome.selected, "scenario_id") ?? detail(outcome.action, "scenario_id")) as ScenarioId | null;
   const actionId = detail(outcome.action, "action_id");
+  if (outcome.held && !outcome.action) {
+    return (
+      <section className="box box--warn" aria-labelledby="held-heading">
+        <h2 id="held-heading">Nothing was done at the deadline</h2>
+        <p>Nobody decided in time, and the safety policy does not let the system act on this target by itself.</p>
+        <p>Status: {INCIDENT_STATUS_LABELS[outcome.status]}. A person must decide below.</p>
+      </section>
+    );
+  }
   return (
     <section className="box decision-recorded" aria-labelledby="system-selection-heading">
       <h2 id="system-selection-heading">Selected by the system at the deadline</h2>
@@ -447,7 +463,7 @@ function DecisionChoice({ incidentId, summary, view, canDecide, onDecided }: Dec
         )}
       </section>
 
-      {!canDecide && <p className="note">Only a SOC Analyst can decide.</p>}
+      {!canDecide && <p className="note">Only a Security Analyst can decide.</p>}
 
       {canDecide && submitError && (
         <p className="decision-refusal" role="alert">
@@ -528,7 +544,7 @@ function DecisionChoice({ incidentId, summary, view, canDecide, onDecided }: Dec
           </fieldset>
 
           <label className="field">
-            {choice === "no_action" ? "Comment (required for No response needed)" : "Comment (optional)"}
+            {choice === "no_action" ? "Comment (required for No response needed)" : "Comment (required for a critical or protected asset)"}
             <textarea
               value={comment}
               maxLength={COMMENT_MAX}

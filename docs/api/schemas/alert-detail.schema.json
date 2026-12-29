@@ -1,0 +1,695 @@
+{
+  "$defs": {
+    "Alert": {
+      "additionalProperties": false,
+      "description": "One thing that a rule or a source tool found, over one or many events.",
+      "properties": {
+        "alert_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Alert Id",
+          "type": "string"
+        },
+        "attack_type": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Attack Type"
+        },
+        "confidence": {
+          "description": "How far the rule is trusted; not a rate.",
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "dataset_id": {
+          "$ref": "#/$defs/DatasetSource"
+        },
+        "entities": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "What the events share, for example src_ip.",
+          "title": "Entities",
+          "type": "object"
+        },
+        "event_count": {
+          "description": "How often it happened; a line that says 'repeated 20 times' counts as 20.",
+          "minimum": 0,
+          "title": "Event Count",
+          "type": "integer"
+        },
+        "first_event_at": {
+          "format": "date-time",
+          "title": "First Event At",
+          "type": "string"
+        },
+        "incident_id": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9._:-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Null only when no incident holds its events.",
+          "title": "Incident Id"
+        },
+        "incident_status": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IncidentStatus"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "last_event_at": {
+          "format": "date-time",
+          "title": "Last Event At",
+          "type": "string"
+        },
+        "rule_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Rule Id",
+          "type": "string"
+        },
+        "rule_version": {
+          "minLength": 1,
+          "title": "Rule Version",
+          "type": "string"
+        },
+        "rules_config_version": {
+          "minLength": 1,
+          "title": "Rules Config Version",
+          "type": "string"
+        },
+        "severity": {
+          "$ref": "#/$defs/Severity"
+        },
+        "source": {
+          "enum": [
+            "icd_rule",
+            "source_tool"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "technique_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Technique Id"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "upload_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Upload Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "alert_id",
+        "title",
+        "severity",
+        "confidence",
+        "source",
+        "rule_id",
+        "rule_version",
+        "rules_config_version",
+        "attack_type",
+        "technique_id",
+        "entities",
+        "event_count",
+        "first_event_at",
+        "last_event_at",
+        "created_at",
+        "upload_id",
+        "dataset_id",
+        "incident_id",
+        "incident_status"
+      ],
+      "title": "Alert",
+      "type": "object"
+    },
+    "AlertEvent": {
+      "additionalProperties": false,
+      "properties": {
+        "event": {
+          "$ref": "#/$defs/Event"
+        },
+        "role": {
+          "description": "match: it raised the alert. before: an earlier event that the rule needed.",
+          "enum": [
+            "match",
+            "before"
+          ],
+          "title": "Role",
+          "type": "string"
+        }
+      },
+      "required": [
+        "event",
+        "role"
+      ],
+      "title": "AlertEvent",
+      "type": "object"
+    },
+    "AlertGuidance": {
+      "additionalProperties": false,
+      "properties": {
+        "advice": {
+          "minLength": 1,
+          "title": "Advice",
+          "type": "string"
+        },
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "false_positives": {
+          "minLength": 1,
+          "title": "False Positives",
+          "type": "string"
+        }
+      },
+      "required": [
+        "description",
+        "false_positives",
+        "advice"
+      ],
+      "title": "AlertGuidance",
+      "type": "object"
+    },
+    "DatasetSource": {
+      "description": "Dataset an upload belongs to. Becomes Event.provenance.dataset_id.\n\nThe same IDs as the sources in contracts/label-mapping.json, plus `fixture` for\nsynthetic test files that are already a JSON list of Events, and the LIVE_SOURCES.",
+      "enum": [
+        "fixture",
+        "precinct6",
+        "unsw-nb15",
+        "cic-ids2017",
+        "loghub-bgl",
+        "loghub-thunderbird",
+        "otrf",
+        "nf-unsw-nb15-v3",
+        "nf-cse-cic-ids2018-v3",
+        "linux-auth",
+        "web-access",
+        "windows-events",
+        "wazuh-alerts"
+      ],
+      "title": "DatasetSource",
+      "type": "string"
+    },
+    "Detection": {
+      "additionalProperties": false,
+      "description": "Why an event is suspicious: an ICD rule, or the source tool's own finding (contracts 1.6).\n\nIt is never made from a dataset label, and a dataset label is never made from it.",
+      "properties": {
+        "attack_type": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "MITRE ATT&CK technique name; null when none is certain.",
+          "title": "Attack Type"
+        },
+        "confidence": {
+          "description": "How far the rule is trusted, from its definition.",
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "rule_id": {
+          "description": "The ICD rule, or the source tool's rule number.",
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Rule Id",
+          "type": "string"
+        },
+        "rule_version": {
+          "description": "Version of the rule or its rule set.",
+          "minLength": 1,
+          "title": "Rule Version",
+          "type": "string"
+        },
+        "severity": {
+          "$ref": "#/$defs/Severity"
+        },
+        "source": {
+          "description": "Who decided.",
+          "enum": [
+            "icd_rule",
+            "source_tool"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "technique_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "For example T1110.",
+          "title": "Technique Id"
+        },
+        "title": {
+          "description": "What was detected, in plain words.",
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "rule_id",
+        "rule_version",
+        "source",
+        "title",
+        "severity",
+        "confidence"
+      ],
+      "title": "Detection",
+      "type": "object"
+    },
+    "Event": {
+      "additionalProperties": false,
+      "description": "One normalized security event (FR-02, FR-04, FR-05, FR-40, FR-41, OD-21, TD-12).",
+      "properties": {
+        "detections": {
+          "description": "Rule and source-tool findings about this event (contracts 1.6); left out of the JSON when there are none.",
+          "items": {
+            "$ref": "#/$defs/Detection"
+          },
+          "title": "Detections",
+          "type": "array"
+        },
+        "dst_ip": {
+          "anyOf": [
+            {
+              "format": "ipvanyaddress",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Destination IP; null if absent.",
+          "title": "Dst Ip"
+        },
+        "dst_port": {
+          "anyOf": [
+            {
+              "maximum": 65535,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Destination port; null if absent.",
+          "title": "Dst Port"
+        },
+        "event_id": {
+          "description": "Unique and stable across re-ingestion of the same record. A record without one is rejected by C2 (FR-03).",
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Event Id",
+          "type": "string"
+        },
+        "event_type": {
+          "description": "Normalized type from C2's vocabulary; unknown when it cannot be mapped.",
+          "minLength": 1,
+          "title": "Event Type",
+          "type": "string"
+        },
+        "extra_fields": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": "Source fields that were not mapped (FR-02). Never columns listed in CON-20.",
+          "title": "Extra Fields",
+          "type": "object"
+        },
+        "host": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Host the event was observed on or is about; null if absent.",
+          "title": "Host"
+        },
+        "ingested_at": {
+          "description": "When the record was parsed (TD-12), UTC.",
+          "format": "date-time",
+          "title": "Ingested At",
+          "type": "string"
+        },
+        "label": {
+          "$ref": "#/$defs/EventLabel",
+          "description": "Dataset label (OD-21)."
+        },
+        "privileged_user": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Whether the account is privileged; null when the data does not say (OD-04).",
+          "title": "Privileged User"
+        },
+        "protocol": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Protocol; null if absent.",
+          "title": "Protocol"
+        },
+        "provenance": {
+          "$ref": "#/$defs/Provenance",
+          "description": "Source of the record (FR-05)."
+        },
+        "schema_version": {
+          "const": "1.0",
+          "default": "1.0",
+          "description": "Contract version.",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "src_ip": {
+          "anyOf": [
+            {
+              "format": "ipvanyaddress",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Source IP; null if absent.",
+          "title": "Src Ip"
+        },
+        "src_port": {
+          "anyOf": [
+            {
+              "maximum": 65535,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Source port; null if absent.",
+          "title": "Src Port"
+        },
+        "summary": {
+          "description": "Short human-readable description built by C2.",
+          "maxLength": 500,
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        },
+        "timestamp": {
+          "description": "When the activity happened (event time), UTC. A record without one is rejected by C2 (FR-03).",
+          "format": "date-time",
+          "title": "Timestamp",
+          "type": "string"
+        },
+        "user": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Account name as in the source; null if absent.",
+          "title": "User"
+        }
+      },
+      "required": [
+        "event_id",
+        "timestamp",
+        "ingested_at",
+        "event_type",
+        "label",
+        "summary",
+        "provenance"
+      ],
+      "title": "Event",
+      "type": "object"
+    },
+    "EventLabel": {
+      "additionalProperties": false,
+      "description": "The dataset label of an event (OD-21, FR-41). The system never generates labels.",
+      "properties": {
+        "attack_type": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The dataset's attack-type column, kept as an attribute.",
+          "title": "Attack Type"
+        },
+        "origin": {
+          "const": "dataset",
+          "default": "dataset",
+          "description": "Always dataset: labels come only from the data (FR-41).",
+          "title": "Origin",
+          "type": "string"
+        },
+        "raw_value": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The label exactly as in the dataset; null only when the record had none.",
+          "title": "Raw Value"
+        },
+        "status": {
+          "$ref": "#/$defs/LabelStatus",
+          "description": "flagged, unflagged or unlabelled. unlabelled exactly when raw_value is null."
+        }
+      },
+      "required": [
+        "status"
+      ],
+      "title": "EventLabel",
+      "type": "object"
+    },
+    "IncidentStatus": {
+      "description": "Lifecycle state (FR-31, TD-11). new replaces the former name Detected.",
+      "enum": [
+        "new",
+        "under_analysis",
+        "awaiting_human_decision",
+        "response_in_progress",
+        "escalated",
+        "resolved",
+        "closed"
+      ],
+      "title": "IncidentStatus",
+      "type": "string"
+    },
+    "LabelStatus": {
+      "description": "Dataset label of an event. A missing label is unlabelled, never inferred (OD-21).",
+      "enum": [
+        "flagged",
+        "unflagged",
+        "unlabelled"
+      ],
+      "title": "LabelStatus",
+      "type": "string"
+    },
+    "Provenance": {
+      "additionalProperties": false,
+      "description": "Where the event came from (FR-05).",
+      "properties": {
+        "dataset_id": {
+          "description": "ID of the uploaded dataset.",
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Dataset Id",
+          "type": "string"
+        },
+        "record_ref": {
+          "description": "Row number, line number or original record ID in the source file.",
+          "minLength": 1,
+          "title": "Record Ref",
+          "type": "string"
+        },
+        "source_file": {
+          "description": "Name of the source file.",
+          "minLength": 1,
+          "title": "Source File",
+          "type": "string"
+        },
+        "source_format": {
+          "description": "Format of the source, for example csv.",
+          "minLength": 1,
+          "title": "Source Format",
+          "type": "string"
+        }
+      },
+      "required": [
+        "dataset_id",
+        "source_file",
+        "record_ref",
+        "source_format"
+      ],
+      "title": "Provenance",
+      "type": "object"
+    },
+    "Severity": {
+      "description": "How serious a detection is by itself, before the asset is known (contracts 1.6).",
+      "enum": [
+        "critical",
+        "high",
+        "medium",
+        "low",
+        "info"
+      ],
+      "title": "Severity",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "alert": {
+      "$ref": "#/$defs/Alert"
+    },
+    "events": {
+      "description": "By time, at most the first 200.",
+      "items": {
+        "$ref": "#/$defs/AlertEvent"
+      },
+      "title": "Events",
+      "type": "array"
+    },
+    "guidance": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/AlertGuidance"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "From the rule; null for a source tool, or when the rule has changed since."
+    },
+    "linked_event_count": {
+      "minimum": 0,
+      "title": "Linked Event Count",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "alert",
+    "guidance",
+    "events",
+    "linked_event_count"
+  ],
+  "title": "AlertDetail",
+  "type": "object"
+}

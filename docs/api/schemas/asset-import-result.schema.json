@@ -1,0 +1,59 @@
+{
+  "$defs": {
+    "ImportProblem": {
+      "additionalProperties": false,
+      "properties": {
+        "line": {
+          "title": "Line",
+          "type": "integer"
+        },
+        "message": {
+          "title": "Message",
+          "type": "string"
+        }
+      },
+      "required": [
+        "line",
+        "message"
+      ],
+      "title": "ImportProblem",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "A CSV import is all or nothing: with a problem, nothing is written.",
+  "properties": {
+    "applied": {
+      "title": "Applied",
+      "type": "boolean"
+    },
+    "created": {
+      "title": "Created",
+      "type": "integer"
+    },
+    "problems": {
+      "items": {
+        "$ref": "#/$defs/ImportProblem"
+      },
+      "title": "Problems",
+      "type": "array"
+    },
+    "unchanged": {
+      "title": "Unchanged",
+      "type": "integer"
+    },
+    "updated": {
+      "title": "Updated",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "applied",
+    "created",
+    "updated",
+    "unchanged",
+    "problems"
+  ],
+  "title": "ImportResult",
+  "type": "object"
+}

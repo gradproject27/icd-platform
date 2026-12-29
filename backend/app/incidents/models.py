@@ -89,3 +89,5 @@ class RiskAssessmentRow(Base):
     computed_at: Mapped[datetime] = mapped_column(Timestamp)
     recorded_at: Mapped[datetime] = mapped_column(Timestamp, server_default=func.now())
     data: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    # The registered assets behind this score, as they were then (P0-07).
+    assets: Mapped[list[dict[str, Any]] | None] = mapped_column(JSONB)

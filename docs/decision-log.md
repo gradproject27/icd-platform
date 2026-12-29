@@ -91,3 +91,23 @@ Owner-approved decisions, to be confirmed by the whole team in one meeting and t
 - **Measurements to acknowledge (3):** W3-D14 (C2 part), TD-5 measurement, and 1 unnumbered measurement row in the AI1 section.
 - **To decide first, still proposed (19):** TD-5 budget (C2, for team approval); AI1-W3-D4 (C3 to approve); AI1-W3-D6 (C1 to approve); AI1-W4-D1 to D5 (demo replay fallback and output cap, AI1); AI1-OP-D1 to D6 (LLM opinion for risk-v1, AI1 with C3); RV1-D14 to D18 (risk-v1 steps 4 to 7, Sara for C3).
 - **Open (1):** RV1-D7 (risk inputs R2 to R6).
+
+## Trusted core (29 Dec 2026)
+
+| ID | Date | Decision or measurement | Status | Evidence |
+|---|---|---|---|---|
+| TC-1 | 29 Dec 2026 | Completeness counts only the fields the kind of source can record (`evidence-v1`). The 0.75 threshold is unchanged. | **proposed**, implemented | [ai1-analysis-design.md](ai1-analysis-design.md) |
+| TC-2 | 29 Dec 2026 | A finally failed analysis goes to `Escalated` with a notification (T05), never stays in `Under Analysis`. | **proposed**, implemented | [response-workflow-spec.md](response-workflow-spec.md) |
+| TC-3 | 29 Dec 2026 | Decay runs on the incident's own latest flagged event (`risk-v0.1`); `risk-v0` is archived and selectable. | **proposed**, implemented | [correlation-and-risk-design.md](correlation-and-risk-design.md) |
+| TC-4 | 29 Dec 2026 | At the deadline ICD acts only on certain, unprotected tier 3 or 4 targets; all others escalate (T17). This narrows FR-27 and OD-20. | rule given by the project owner; needs the supervisor's agreement for FR-27 | [response-workflow-spec.md](response-workflow-spec.md) §7a |
+| TC-5 | 29 Dec 2026 | Tier 1 and 2 = FIPS 199 high, 3 = moderate, 4 = low. | **proposed**, for a risk owner | [asset-register.md](asset-register.md) |
+| TC-6 | 29 Dec 2026 | Five roles replace the four of D7.1; Security Engineer is retired. Only the Security Analyst decides. | roles given by the project owner; matrix **proposed** | [product/SECURITY_MODEL.md](product/SECURITY_MODEL.md) |
+| TC-7 | 29 Dec 2026 | Audit records form a SHA-256 chain, with checkpoints signed by a key kept off the server. | implemented | [product/SECURITY_MODEL.md](product/SECURITY_MODEL.md) |
+| TC-8 | 29 Dec 2026 | ICD has its own fixed detection rules for ordinary logs (17 rules, `detection-v1`). The first scope left own detection out. | asked for by the project owner, implemented; **needs the supervisor's agreement as a scope change** | [detection-rules.md](detection-rules.md) |
+| TC-9 | 29 Dec 2026 | A resolved or closed incident can be opened again with a reason (T18), and closing needs a verdict. | **proposed**, implemented | [response-workflow-spec.md](response-workflow-spec.md) |
+| TC-10 | 29 Dec 2026 | An event found by a rule takes severity and confidence from the rule (`risk-v0.2`). Formula and thresholds are unchanged. | **proposed**, implemented; needs C3's review | [correlation-and-risk-design.md](correlation-and-risk-design.md) |
+| TC-13 | 29 Dec 2026 | A group over the size cap is cut into equal parts when its gaps are equal, and never below a quarter on one side (`correlation-v4`). Changes D3 of 16 Nov 2026. | **proposed**, implemented; needs C3's review | [correlation-and-risk-design.md](correlation-and-risk-design.md) §7.4 |
+| TC-14 | 29 Dec 2026 | The severity of a rule comes before the `severity` field of an uploaded log (`risk-v0.3`). Changes Q8 of 29 Oct 2026 for events that have a detection. | **proposed**, implemented; needs C3's review | [correlation-and-risk-design.md](correlation-and-risk-design.md) §9 |
+| TC-15 | 29 Dec 2026 | The web rules are narrower and read the whole address (`detection-v2`); one upload of a live source is read at a time. | implemented; part of the approval asked for in TC-8 | [detection-rules.md](detection-rules.md) |
+| TC-11 | 29 Dec 2026 | Contracts 1.6: detections, assets in the evidence and case audit types, all optional. | **proposed**, implemented; needs the review of the contract owners | [contracts-v1.md](contracts-v1.md) |
+| TC-12 | 29 Dec 2026 | Ideas from AiSOC (AGPL-3.0) are used only as ideas; no code or text was copied. | implemented | [product/AISOC_REVERSE_ENGINEERING.md](product/AISOC_REVERSE_ENGINEERING.md) |

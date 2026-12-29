@@ -133,12 +133,10 @@ def key_facts(
     )
 
     lists = {
-        "attack_types": _collect(
-            flagged, lambda e: [e.label.attack_type] if e.label.attack_type else []
-        ),
+        "attack_types": _collect(flagged, lambda e: [e.attack_type] if e.attack_type else []),
         "tactics": _collect(
             flagged,
-            lambda e: [f"{i} {name}" for i, name in tactics.tactics_for(e.label.attack_type)],
+            lambda e: [f"{i} {name}" for i, name in tactics.tactics_for(e.attack_type)],
         ),
         "hosts": _collect(flagged, lambda e: [e.host] if e.host else []),
         "internal_ips": _collect(flagged, lambda e: ips(e, internal=True)),

@@ -16,7 +16,7 @@ export type IncidentLoad<T> =
 export function useIncident<T>(
   incidentId: string,
   more: (signal: AbortSignal) => Promise<T>,
-): { load: IncidentLoad<T>; retry: () => void } {
+): { load: IncidentLoad<T>; retry: () => void; refresh: () => void } {
   const [load, setLoad] = useState<IncidentLoad<T>>({ kind: "loading" });
   const [attempt, setAttempt] = useState(0);
 
@@ -41,6 +41,8 @@ export function useIncident<T>(
 
   return {
     load,
+    /** Reads again without hiding what is shown. */
+    refresh: () => setAttempt((value) => value + 1),
     retry: () => {
       setLoad({ kind: "loading" });
       setAttempt((value) => value + 1);

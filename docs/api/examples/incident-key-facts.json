@@ -1,7 +1,7 @@
 {
   "incident_id": "inc-e8d1f72159481bee",
   "network_config_version": "response-v1",
-  "tactics_config_version": "tactics-v1",
+  "tactics_config_version": "tactics-v2",
   "patterns_config_version": "patterns-v1",
   "first_flagged_event_id": "fx-002",
   "started_at": "2026-01-15T09:00:00Z",

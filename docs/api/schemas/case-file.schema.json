@@ -1,0 +1,161 @@
+{
+  "$defs": {
+    "CaseNote": {
+      "additionalProperties": false,
+      "properties": {
+        "author": {
+          "minLength": 1,
+          "title": "Author",
+          "type": "string"
+        },
+        "author_role": {
+          "$ref": "#/$defs/UserRole"
+        },
+        "body": {
+          "minLength": 1,
+          "title": "Body",
+          "type": "string"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "note_id": {
+          "title": "Note Id",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "note_id",
+        "author",
+        "author_role",
+        "body",
+        "created_at"
+      ],
+      "title": "CaseNote",
+      "type": "object"
+    },
+    "UserRole": {
+      "description": "The five roles (P0-03). The first three stored values keep their older names, because\naudit records are never rewritten; security_engineer is only read from old records and\ncannot be given to an account any more.",
+      "enum": [
+        "soc_analyst",
+        "soc_manager",
+        "system_administrator",
+        "risk_owner",
+        "auditor",
+        "security_engineer"
+      ],
+      "title": "UserRole",
+      "type": "string"
+    },
+    "Verdict": {
+      "description": "What the incident turned out to be.",
+      "enum": [
+        "true_positive",
+        "benign_true_positive",
+        "false_positive"
+      ],
+      "title": "Verdict",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The case work of one incident. All null and no notes: nobody has worked on it yet.",
+  "properties": {
+    "assigned_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Assigned At"
+    },
+    "assignee": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Assignee"
+    },
+    "incident_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Incident Id",
+      "type": "string"
+    },
+    "notes": {
+      "description": "Oldest first. A note is never changed or removed.",
+      "items": {
+        "$ref": "#/$defs/CaseNote"
+      },
+      "title": "Notes",
+      "type": "array"
+    },
+    "verdict": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Verdict"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "verdict_at": {
+      "anyOf": [
+        {
+          "format": "date-time",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Verdict At"
+    },
+    "verdict_by": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Verdict By"
+    },
+    "verdict_reason": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Verdict Reason"
+    }
+  },
+  "required": [
+    "incident_id",
+    "assignee",
+    "assigned_at",
+    "verdict",
+    "verdict_reason",
+    "verdict_by",
+    "verdict_at",
+    "notes"
+  ],
+  "title": "CaseFile",
+  "type": "object"
+}

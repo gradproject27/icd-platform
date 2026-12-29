@@ -1,0 +1,36 @@
+{
+  "items": [
+    {
+      "version": 2,
+      "source": "manual",
+      "changed_by": "risk.owner",
+      "changed_at": "2026-12-29T10:00:00Z",
+      "asset": {
+        "asset_id": "web-01",
+        "owner": "Web team",
+        "business_function": "Customer portal",
+        "criticality_tier": 2,
+        "environment": "production",
+        "protected": false,
+        "recovery_time_minutes": 240,
+        "recovery_point_minutes": 60,
+        "identifiers": [
+          {
+            "kind": "hostname",
+            "value": "web-01",
+            "fixed": true,
+            "valid_from": null,
+            "valid_to": null
+          },
+          {
+            "kind": "ip",
+            "value": "10.10.1.21",
+            "fixed": true,
+            "valid_from": null,
+            "valid_to": null
+          }
+        ]
+      }
+    }
+  ]
+}

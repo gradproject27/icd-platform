@@ -1,0 +1,261 @@
+{
+  "$defs": {
+    "Alert": {
+      "additionalProperties": false,
+      "description": "One thing that a rule or a source tool found, over one or many events.",
+      "properties": {
+        "alert_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Alert Id",
+          "type": "string"
+        },
+        "attack_type": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Attack Type"
+        },
+        "confidence": {
+          "description": "How far the rule is trusted; not a rate.",
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Confidence",
+          "type": "number"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "dataset_id": {
+          "$ref": "#/$defs/DatasetSource"
+        },
+        "entities": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "What the events share, for example src_ip.",
+          "title": "Entities",
+          "type": "object"
+        },
+        "event_count": {
+          "description": "How often it happened; a line that says 'repeated 20 times' counts as 20.",
+          "minimum": 0,
+          "title": "Event Count",
+          "type": "integer"
+        },
+        "first_event_at": {
+          "format": "date-time",
+          "title": "First Event At",
+          "type": "string"
+        },
+        "incident_id": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9._:-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Null only when no incident holds its events.",
+          "title": "Incident Id"
+        },
+        "incident_status": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/IncidentStatus"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "last_event_at": {
+          "format": "date-time",
+          "title": "Last Event At",
+          "type": "string"
+        },
+        "rule_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Rule Id",
+          "type": "string"
+        },
+        "rule_version": {
+          "minLength": 1,
+          "title": "Rule Version",
+          "type": "string"
+        },
+        "rules_config_version": {
+          "minLength": 1,
+          "title": "Rules Config Version",
+          "type": "string"
+        },
+        "severity": {
+          "$ref": "#/$defs/Severity"
+        },
+        "source": {
+          "enum": [
+            "icd_rule",
+            "source_tool"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "technique_id": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Technique Id"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "upload_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Upload Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "alert_id",
+        "title",
+        "severity",
+        "confidence",
+        "source",
+        "rule_id",
+        "rule_version",
+        "rules_config_version",
+        "attack_type",
+        "technique_id",
+        "entities",
+        "event_count",
+        "first_event_at",
+        "last_event_at",
+        "created_at",
+        "upload_id",
+        "dataset_id",
+        "incident_id",
+        "incident_status"
+      ],
+      "title": "Alert",
+      "type": "object"
+    },
+    "DatasetSource": {
+      "description": "Dataset an upload belongs to. Becomes Event.provenance.dataset_id.\n\nThe same IDs as the sources in contracts/label-mapping.json, plus `fixture` for\nsynthetic test files that are already a JSON list of Events, and the LIVE_SOURCES.",
+      "enum": [
+        "fixture",
+        "precinct6",
+        "unsw-nb15",
+        "cic-ids2017",
+        "loghub-bgl",
+        "loghub-thunderbird",
+        "otrf",
+        "nf-unsw-nb15-v3",
+        "nf-cse-cic-ids2018-v3",
+        "linux-auth",
+        "web-access",
+        "windows-events",
+        "wazuh-alerts"
+      ],
+      "title": "DatasetSource",
+      "type": "string"
+    },
+    "IncidentStatus": {
+      "description": "Lifecycle state (FR-31, TD-11). new replaces the former name Detected.",
+      "enum": [
+        "new",
+        "under_analysis",
+        "awaiting_human_decision",
+        "response_in_progress",
+        "escalated",
+        "resolved",
+        "closed"
+      ],
+      "title": "IncidentStatus",
+      "type": "string"
+    },
+    "Severity": {
+      "description": "How serious a detection is by itself, before the asset is known (contracts 1.6).",
+      "enum": [
+        "critical",
+        "high",
+        "medium",
+        "low",
+        "info"
+      ],
+      "title": "Severity",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "by_severity": {
+      "additionalProperties": {
+        "minimum": 0,
+        "type": "integer"
+      },
+      "description": "Of the matching alerts.",
+      "propertyNames": {
+        "$ref": "#/$defs/Severity"
+      },
+      "title": "By Severity",
+      "type": "object"
+    },
+    "items": {
+      "items": {
+        "$ref": "#/$defs/Alert"
+      },
+      "title": "Items",
+      "type": "array"
+    },
+    "limit": {
+      "minimum": 0,
+      "title": "Limit",
+      "type": "integer"
+    },
+    "offset": {
+      "minimum": 0,
+      "title": "Offset",
+      "type": "integer"
+    },
+    "total": {
+      "description": "Alerts that match the filters, on every page together.",
+      "minimum": 0,
+      "title": "Total",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "items",
+    "total",
+    "by_severity",
+    "limit",
+    "offset"
+  ],
+  "title": "AlertList",
+  "type": "object"
+}

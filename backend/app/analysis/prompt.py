@@ -10,6 +10,8 @@ package sits between tags that carry an ID the event text cannot guess, tag-like
 special tokens in the package are replaced by "[markup removed]", the rules are repeated after
 the package, and rule 14 keeps the rules private. The answer format (LLM output 0.1) is the
 same in every version. v2 also has the message for the one schema retry (`repair_messages`).
+v3 explains detections and register entries (contracts 1.6). Only a package that holds one of them
+gets it (`prompt_version_for`), so every package from before keeps the prompt it was evaluated with.
 """
 
 import hashlib
@@ -23,15 +25,17 @@ from app.analysis.output import LlmOutput
 from app.contracts import EvidencePackage
 
 PROMPT_VERSION = "ai1-prompt-v2"
+DETECTION_PROMPT_VERSION = "ai1-prompt-v3"
 PROMPTS_DIR = Path(__file__).resolve().parent / "prompts"
 # version -> (system template, user template)
 PROMPT_FILES = {
     "ai1-prompt-v0": ("system_v0.txt", "user_v0.txt"),
     "ai1-prompt-v1": ("system_v1.txt", "user_v0.txt"),
     "ai1-prompt-v2": ("system_v2.txt", "user_v2.txt"),
+    "ai1-prompt-v3": ("system_v3.txt", "user_v2.txt"),
 }
 # Versions that fence the package with an ID and remove markup from it.
-HARDENED_VERSIONS = {"ai1-prompt-v2"}
+HARDENED_VERSIONS = {"ai1-prompt-v2", "ai1-prompt-v3"}
 REPAIR_FILE = "repair_v2.txt"
 MARKUP_REMOVED = "[markup removed]"
 # How many problem lines the retry message shows the model at most.
@@ -50,6 +54,12 @@ MARKUP = re.compile(
     r"|<(?:start|end)_of_turn>",
     re.IGNORECASE,
 )
+
+
+def prompt_version_for(evidence: EvidencePackage) -> str:
+    if evidence.assets or any(e.detected_by for e in evidence.events):
+        return DETECTION_PROMPT_VERSION
+    return PROMPT_VERSION
 
 
 def _template(name: str) -> str:
@@ -83,10 +93,9 @@ def model_package(evidence: EvidencePackage, version: str = PROMPT_VERSION) -> d
     return package
 
 
-def build_messages(
-    evidence: EvidencePackage, version: str = PROMPT_VERSION
-) -> list[dict[str, str]]:
+def build_messages(evidence: EvidencePackage, version: str | None = None) -> list[dict[str, str]]:
     """Chat messages for one package: the system rules and the user request."""
+    version = version or prompt_version_for(evidence)
     system_file, user_file = PROMPT_FILES[version]
     package = model_package(evidence, version)
     user = (

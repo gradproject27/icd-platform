@@ -182,7 +182,7 @@ describe("AiReportPage", () => {
 
   it("does not offer 'Run analysis again' to a role that may not run it, or while an analysis runs", async () => {
     const fetchMock = mockFetch();
-    let role = "soc_manager";
+    let role = "auditor";
     let status = "failed";
     fetchMock.mockImplementation(async (url) => {
       const path = String(url);
@@ -196,7 +196,7 @@ describe("AiReportPage", () => {
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(screen.queryByRole("button", { name: "Run analysis again" })).not.toBeInTheDocument();
     cleanup();
-    role = "security_engineer";
+    role = "soc_analyst";
     status = "in_progress";
     show();
     await screen.findByText(/Analysis in progress/);

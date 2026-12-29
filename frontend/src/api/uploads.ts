@@ -15,6 +15,7 @@ export function uploadFile(
   file: File,
   onProgress: (fraction: number) => void,
   signal?: AbortSignal,
+  sourceHost?: string,
 ): Promise<UploadAccepted> {
   return new Promise((resolve, reject) => {
     const abortError = () => new DOMException("The upload was cancelled.", "AbortError");
@@ -25,6 +26,7 @@ export function uploadFile(
 
     const form = new FormData();
     form.append("dataset_id", datasetId);
+    if (sourceHost) form.append("source_host", sourceHost);
     form.append("file", file);
 
     const xhr = new XMLHttpRequest();

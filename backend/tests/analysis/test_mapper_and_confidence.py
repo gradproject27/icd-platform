@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import pytest
 
 from app.analysis import (
@@ -7,8 +9,11 @@ from app.analysis import (
     evidence_completeness,
     to_report,
 )
-from app.analysis.confidence import GROUNDING_FLOOR
+from app.analysis.cache import cache_key
+from app.analysis.confidence import GROUNDING_FLOOR, confidence_basis
+from app.analysis.evidence_profile import profile_for
 from app.contracts import EvidencePackage, FindingCategory
+from app.response import load_response_config
 from tests.analysis.conftest import META
 
 
@@ -126,3 +131,71 @@ def test_invalid_analysis_has_no_confidence(evidence, good_output):
     output = LlmOutput.model_validate(good_output)
     grounding = check_output(output, evidence)
     assert compute_confidence(output, grounding, evidence) is None
+
+
+# ---- completeness is judged by what the source can supply (P0-01) ----------------------------
+
+
+def _flow(src="ip-01", dst="ip-02") -> EvidencePackage:
+    package = _thin_package().model_dump()
+    package["events"][0] |= {"src_ip": src, "dst_ip": dst, "event_type": "network_flow"}
+    return EvidencePackage.model_validate(package)
+
+
+def _output():
+    return LlmOutput.model_validate(
+        {
+            "output_version": "ai1-output-0.1",
+            "incident_id": "inc-thin",
+            "analysis_status": "complete",
+            "summary": {
+                "text": "One flow was flagged.",
+                "category": "evidence_supported",
+                "cited_event_ids": ["E-001"],
+            },
+            "findings": [],
+            "recommendations": [],
+            "uncertainties": [{"statement": "No host log.", "missing_evidence": "Host log"}],
+            "limitations": ["Flow data only."],
+        }
+    )
+
+
+def _basis(evidence, dataset):
+    output = _output()
+    return confidence_basis(output, check_output(output, evidence), evidence, profile_for(dataset))
+
+
+@pytest.mark.parametrize("dataset", ["unsw-nb15", "nf-unsw-nb15-v3", "nf-cse-cic-ids2018-v3"])
+def test_a_complete_flow_is_complete_evidence_and_says_what_a_flow_cannot_show(dataset):
+    basis = _basis(_flow(), dataset)
+    assert (basis.completeness, basis.confidence) == (1.0, 1.0)
+    assert basis.source_kind == "network_flow" and basis.missing == {}
+    assert basis.not_recorded_by_source == ("host", "user")  # shown as a limit, not hidden
+
+
+def test_a_flow_that_lacks_what_flows_record_stays_below_the_gate():
+    gate = load_response_config().confidence_threshold
+    assert gate == 0.75  # P0-01 must not move it
+    none = _basis(_flow(None, None), "unsw-nb15")
+    assert none.confidence == GROUNDING_FLOOR < gate and none.missing == {"src_ip": 1, "dst_ip": 1}
+
+
+@pytest.mark.parametrize("dataset", ["precinct6", "otrf", "fixture", "something-new", None])
+def test_every_other_source_keeps_the_host_log_fields(dataset):
+    assert profile_for(dataset).required == ("host", "src_ip", "user")
+    assert _basis(_flow(), dataset).confidence == round(0.6 + 0.4 / 3, 4)
+
+
+def test_ungrounded_claims_lower_a_flow_report_like_any_other(evidence, good_output):
+    grounding = check_output(LlmOutput.model_validate(good_output), evidence)
+    half = replace(grounding, factual_claims=10, grounded_factual_claims=5)
+    basis = confidence_basis(_output(), half, _flow(), profile_for("unsw-nb15"))
+    assert basis.confidence == 0.5  # complete evidence never makes up for ungrounded claims
+
+
+def test_a_changed_profile_never_reuses_a_cached_confidence():
+    package = _flow()
+    flow = cache_key(package, "p", "m", profile_for("unsw-nb15"))
+    assert flow != cache_key(package, "p", "m")
+    assert cache_key(package, "p", "m", profile_for("otrf")) == cache_key(package, "p", "m")

@@ -9,6 +9,8 @@
 
 The current build is the **initial prototype of the full ICD system**: every stage of the specified workflow exists and is connected, on one dataset (UNSW-NB15) and with simulated response actions. Later phases widen it (more datasets, login and roles, the model hosted on HPC) without changing the path below.
 
+> The current architecture is in [product/ARCHITECTURE.md](product/ARCHITECTURE.md). This note keeps the November path and its decisions.
+
 ## 1. Services
 
 `docker compose up --build --detach --wait` starts four containers (`docker-compose.yml`):
@@ -45,7 +47,7 @@ A report that fails the checks is a result: the incident's analysis is marked fa
 |---|---|
 | Parsing, quarantine, correlation, risk scoring, masking, report checks, freeze gate, countdown, decisions, audit trail | Every response action (isolate, block, disable account): labelled `[SIMULATED]`, it never reaches a real system (C5 tests) |
 | The job queue, retries and lost-worker recovery | The model in the default stack: the `stub` backend writes deterministic `[STUB]` reports so the whole path runs without a GPU |
-| | Login: a development identity (`ICD_DEV_USER`, `ICD_DEV_ROLE`) until T2-15 |
+| Login, roles, asset register, safety gate, audit chain (29 Dec 2026) | |
 
 ## 4. Model backends
 
@@ -75,8 +77,6 @@ To use the national HPC once access exists: copy `tools/c1/icd_analyze.sbatch` t
 
 ## 6. Limits of this build
 
-- One dataset parser (UNSW-NB15); others are later work.
-- The AI panel reads `GET /incidents/{id}/report`, which C4 is connecting to the stored reports.
 - The real-model numbers in the repo come from the faculty cluster runs (AI1, `docs/ai1-runs/08` to `12`), not from the app's own job.
 
 ## 7. C1 decisions behind this note (approved 24 Nov 2026)

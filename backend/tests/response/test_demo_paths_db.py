@@ -144,7 +144,8 @@ def test_demo_path_a_analyst_approves_before_the_deadline(frozen, clock):
     assert outcome.action.state == ActionState.SIMULATED_SUCCEEDED
     assert outcome.action.simulated is True
     clock.advance(60)
-    assert response.expire_due() == []  # the deadline passing later changes nothing
+    expired = {o.window_id for o in response.expire_due()}  # the other frozen incident's
+    assert response.window_of(incident_id).window_id not in expired
     assert len(response.actions_of(incident_id)) == 1
 
 
@@ -153,7 +154,9 @@ def test_demo_path_b_nobody_decides_and_the_system_selects_at_expiry(frozen, clo
     clock.advance(59.999)
     assert response.expire_due() == []
     clock.advance(0.001)
-    [outcome] = response.expire_due()
+    # Two High incidents froze (risk-v0.2); this is the demo's one.
+    window_id = response.window_of(incident_id).window_id
+    [outcome] = [o for o in response.expire_due() if o.window_id == window_id]
     assert outcome.result == ExpiryResult.SELECTED
     assert outcome.status == S.RESOLVED
     action = outcome.action

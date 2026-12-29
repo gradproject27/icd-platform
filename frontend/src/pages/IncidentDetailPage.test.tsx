@@ -6,6 +6,8 @@ import summary from "../../../docs/api/examples/incident-summary.json";
 import reportExample from "../../../contracts/examples/analysis-report.example.json";
 import keyFacts from "../../../docs/api/examples/incident-key-facts.json";
 import { jsonResponse, mockFetch } from "../test/fetch";
+import { answerSoc } from "../test/socApi";
+import { pathOf } from "../test/incidentApi";
 import { IncidentDetailPage } from "./IncidentDetailPage";
 
 // Test data: C1's API examples, written from a real run of the backend on C3's fixture.
@@ -24,7 +26,9 @@ interface Api {
 function serve(api: Api = {}) {
   const fetchMock = mockFetch();
   fetchMock.mockImplementation(async (url) => {
-    const path = String(url);
+    const soc = answerSoc(url);
+    if (soc) return soc;
+    const path = pathOf(url);
     if (path === `/api/incidents/${ID}`) return api.summary instanceof Response ? api.summary : jsonResponse(api.summary ?? summary);
     if (path === `/api/incidents/${ID}/events`) return api.events instanceof Response ? api.events : jsonResponse(api.events ?? eventList);
     if (path === `/api/incidents/${ID}/report`) return api.report ? jsonResponse(api.report) : jsonResponse(NOT_STORED, 404);

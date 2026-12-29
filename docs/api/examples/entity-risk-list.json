@@ -1,6 +1,6 @@
 {
   "config_version": "entity-risk-v1",
-  "tactics_config_version": "tactics-v1",
+  "tactics_config_version": "tactics-v2",
   "window_start": "2026-01-14T20:20:00Z",
   "window_end": "2026-01-15T20:20:00Z",
   "score_threshold": 70,

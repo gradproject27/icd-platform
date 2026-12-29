@@ -44,7 +44,9 @@ def test_nulls_stay_null_and_other_fields_are_unchanged():
     event = ee(1, src_ip="198.51.100.7")
     (masked,) = mask_events("inc-1", [event]).events
     assert masked.host is None and masked.user is None and masked.dst_ip is None
-    assert masked.model_dump(exclude={"src_ip"}) == event.model_dump(exclude={"src_ip"})
+    changed = {"src_ip", "source"}
+    assert masked.model_dump(exclude=changed) == event.model_dump(exclude=changed)
+    assert masked.source == "file-01:1"
 
 
 def test_entity_in_a_summary_is_replaced_whole_values_only():

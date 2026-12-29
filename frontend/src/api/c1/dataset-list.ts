@@ -4,7 +4,7 @@
  * Dataset an upload belongs to. Becomes Event.provenance.dataset_id.
  *
  * The same IDs as the sources in contracts/label-mapping.json, plus `fixture` for
- * synthetic test files that are already a JSON list of Events.
+ * synthetic test files that are already a JSON list of Events, and the LIVE_SOURCES.
  *
  * This interface was referenced by `DatasetList`'s JSON-Schema
  * via the `definition` "DatasetSource".
@@ -18,7 +18,11 @@ export type DatasetSource =
   | "loghub-thunderbird"
   | "otrf"
   | "nf-unsw-nb15-v3"
-  | "nf-cse-cic-ids2018-v3";
+  | "nf-cse-cic-ids2018-v3"
+  | "linux-auth"
+  | "web-access"
+  | "windows-events"
+  | "wazuh-alerts";
 
 /**
  * GET /datasets: the choices for the upload form.
@@ -30,6 +34,10 @@ export interface DatasetList {
   accepted_extensions: string[];
   items: Dataset[];
   max_upload_bytes: number;
+  /**
+   * Logs that do not say which server wrote them, so the upload must.
+   */
+  needs_source_host: DatasetSource[];
 }
 /**
  * This interface was referenced by `DatasetList`'s JSON-Schema

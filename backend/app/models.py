@@ -8,6 +8,7 @@ from typing import Any
 
 from sqlalchemy import (
     BigInteger,
+    Boolean,
     CheckConstraint,
     DateTime,
     ForeignKey,
@@ -15,6 +16,7 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
@@ -22,6 +24,7 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.db import Base
 
 Timestamp = DateTime(timezone=True)
+_LIVE = "dataset_id IN ('linux-auth', 'web-access', 'windows-events', 'wazuh-alerts')"
 
 
 class UploadRow(Base):
@@ -34,6 +37,8 @@ class UploadRow(Base):
     # Indexed for the duplicate-upload guard C2 owns in Week 4.
     sha256: Mapped[str] = mapped_column(String(64), index=True)
     received_at: Mapped[datetime] = mapped_column(Timestamp)
+    # The machine that wrote the log, as the uploader named it (an access log does not say).
+    source_host: Mapped[str | None] = mapped_column(String(255))
 
 
 class JobRow(Base):
@@ -58,6 +63,8 @@ class JobRow(Base):
     finished_at: Mapped[datetime | None] = mapped_column(Timestamp)
     # The worker that holds the job, and when it last proved it is alive (decision D8).
     worker_id: Mapped[str | None] = mapped_column(String(128))
+    # A queued job is not taken before this time (migration 0011): the wait before a retry.
+    not_before: Mapped[datetime | None] = mapped_column(Timestamp)
     heartbeat_at: Mapped[datetime | None] = mapped_column(Timestamp)
     attempts: Mapped[int] = mapped_column(Integer, default=0)
     max_attempts: Mapped[int] = mapped_column(Integer)
@@ -71,13 +78,24 @@ class EventRow(Base):
     """One stored Event. `data` is the full contract JSON; the columns are for querying."""
 
     __tablename__ = "events"
-    __table_args__ = (Index("events_by_label", "upload_id", "label_status", "event_id"),)
+    __table_args__ = (
+        Index("events_by_label", "upload_id", "label_status", "event_id"),
+        Index("events_suspicious", "upload_id", "event_id", postgresql_where=text("suspicious")),
+        Index("events_suspicious_host", "host", postgresql_where=text("suspicious")),
+        Index("events_suspicious_src_ip", "src_ip", postgresql_where=text("suspicious")),
+        Index("events_suspicious_user", "user", postgresql_where=text("suspicious")),
+        # Replay protection and detection across uploads read the live sources only.
+        Index("events_live", "dataset_id", "event_id", postgresql_where=text(_LIVE)),
+        Index("events_live_time", "dataset_id", "timestamp", postgresql_where=text(_LIVE)),
+    )
 
     upload_id: Mapped[str] = mapped_column(ForeignKey("uploads.upload_id"), primary_key=True)
     event_id: Mapped[str] = mapped_column(String(128), primary_key=True)
     dataset_id: Mapped[str] = mapped_column(String(128))
     timestamp: Mapped[datetime] = mapped_column(Timestamp, index=True)
     label_status: Mapped[str] = mapped_column(String(16))
+    # A rule or source tool found it, or its dataset labels it as an attack (Event.suspicious).
+    suspicious: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
     event_type: Mapped[str] = mapped_column(Text)
     host: Mapped[str | None] = mapped_column(Text)
     src_ip: Mapped[str | None] = mapped_column(String(64))

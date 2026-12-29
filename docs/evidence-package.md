@@ -67,6 +67,10 @@ shown = unmask_report(report, masking_map)
 
 The report is stored **masked**, as the model wrote it, so AI1's grounding checks compare it with the package it was given. `unmask_report` returns a copy with real values in the text fields (summary, sequence, findings, weaknesses, impact, recommendations, risk justification, uncertainty); IDs and numbers are unchanged. A token the model invented stays as it is, so the analyst can see it is not a real value. The un-masked copy is never stored or sent to the HPC.
 
+## 4a. Findings and assets (29 Dec 2026)
+
+For ordinary logs the package also says which rule marked an event (`detected_by`: rule, title, severity, technique) and which registered assets are involved (`assets`: masked name, tier, environment). The full text of a `sudo` command stays out, because it can hold names and secrets. For labelled datasets nothing changed, so recorded answers can still be replayed.
+
 ## 5. Try it
 
 ```

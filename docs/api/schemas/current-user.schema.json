@@ -1,20 +1,37 @@
 {
   "$defs": {
     "UserRole": {
-      "description": "The four roles (D7.1).",
+      "description": "The five roles (P0-03). The first three stored values keep their older names, because\naudit records are never rewritten; security_engineer is only read from old records and\ncannot be given to an account any more.",
       "enum": [
         "soc_analyst",
         "soc_manager",
-        "security_engineer",
-        "system_administrator"
+        "system_administrator",
+        "risk_owner",
+        "auditor",
+        "security_engineer"
       ],
       "title": "UserRole",
       "type": "string"
     }
   },
   "additionalProperties": false,
-  "description": "GET /me: who the API acts as. The development identity until login exists (S8-D9).",
+  "description": "GET /me and the answer of a login: who is signed in (P0-03).",
   "properties": {
+    "must_change_password": {
+      "default": false,
+      "description": "Nothing else works until a new password is chosen.",
+      "title": "Must Change Password",
+      "type": "boolean"
+    },
+    "permissions": {
+      "description": "What the role may do (app/auth/permissions.py). For display only: the server checks every request.",
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Permissions",
+      "type": "array"
+    },
     "role": {
       "$ref": "#/$defs/UserRole"
     },

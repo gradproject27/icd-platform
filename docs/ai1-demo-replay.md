@@ -7,6 +7,8 @@
 | **Recordings** | `backend/app/analysis/replay_data/*.json` (inside the image) |
 | **Decisions** | AI1-W4-D1 to D4 (proposed), [decision-log.md](decision-log.md) |
 
+> **Since risk-v0.1 (29 Dec 2026):** the recordings were made with the `risk-v0` configuration, and the score is part of the key. Set `ICD_RISK_CONFIG=risk-v0.toml` together with `ICD_ANALYSIS_BACKEND=replay` (13 of 13 answers found; 4 of 13 without it).
+
 ## 1. Why the report cache could not do this
 
 The plan was to pre-generate reports on the cluster and serve them from the report cache. That never works in the demo:

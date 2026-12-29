@@ -33,6 +33,7 @@ export function UploadPage() {
   const [datasets, setDatasets] = useState<DatasetsState>({ kind: "loading" });
   const [datasetsAttempt, setDatasetsAttempt] = useState(0);
   const [datasetId, setDatasetId] = useState("");
+  const [sourceHost, setSourceHost] = useState("");
   const [file, setFile] = useState<File | null>(null);
   const [fileInputKey, setFileInputKey] = useState(0);
   const [localError, setLocalError] = useState<string | null>(null);
@@ -47,7 +48,7 @@ export function UploadPage() {
       (error: unknown) => {
         if (controller.signal.aborted) return;
         const reason = error instanceof ApiError ? error.message : "Unexpected error.";
-        setDatasets({ kind: "error", message: `Could not load the dataset sources. ${reason}` });
+        setDatasets({ kind: "error", message: `Could not load the log sources. ${reason}` });
       },
     );
     return () => controller.abort();
@@ -88,6 +89,7 @@ export function UploadPage() {
         chosen,
         (fraction) => setPhase({ kind: "uploading", fraction }),
         controller.signal,
+        list.needs_source_host.some((id) => id === datasetId) ? sourceHost.trim() : undefined,
       );
       setAccepted(result);
       setPhase({ kind: "idle" });
@@ -114,25 +116,30 @@ export function UploadPage() {
   return (
     <section>
       <h1>Upload logs</h1>
-      <p>Upload a dataset file. ICD parses it, stores its events and correlates them into incidents; each incident is then analysed by the AI in the background.</p>
+      <p>
+        Upload a log file. ICD reads it, runs the <Link to="/rules">detection rules</Link>, groups what belongs together into
+        incidents and has the AI explain each one in the background.
+      </p>
 
       {jobId !== null ? (
         <JobPanel jobId={jobId} acceptedUploadId={accepted?.job_id === jobId ? accepted.upload_id : null} onStartOver={startOver} />
       ) : datasets.kind === "loading" ? (
-        <PageState kind="loading" message="Loading dataset sources…" />
+        <PageState kind="loading" message="Loading the log sources…" />
       ) : datasets.kind === "error" ? (
         <PageState kind="error" message={datasets.message} onRetry={retryDatasets} />
       ) : datasets.list.items.length === 0 ? (
-        <PageState kind="empty" message="No dataset source is registered." />
+        <PageState kind="empty" message="No log source is registered." />
       ) : (
         <UploadForm
           list={datasets.list}
           datasetId={datasetId}
+          sourceHost={sourceHost}
           file={file}
           fileInputKey={fileInputKey}
           phase={phase}
           localError={localError}
           onDataset={setDatasetId}
+          onSourceHost={setSourceHost}
           onFile={(chosen) => {
             setFile(chosen);
             setLocalError(null);
@@ -156,11 +163,13 @@ export function UploadPage() {
 interface UploadFormProps {
   list: DatasetList;
   datasetId: string;
+  sourceHost: string;
   file: File | null;
   fileInputKey: number;
   phase: UploadPhase;
   localError: string | null;
   onDataset: (datasetId: string) => void;
+  onSourceHost: (host: string) => void;
   onFile: (file: File | null) => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
   onCancel: () => void;
@@ -172,16 +181,17 @@ function UploadForm(props: UploadFormProps) {
   const { list, datasetId, file, phase } = props;
   const uploading = phase.kind === "uploading";
   const chosen = list.items.find((item) => item.dataset_id === datasetId);
-  const ready = datasetId !== "" && file !== null;
+  const needsHost = list.needs_source_host.some((id) => id === datasetId);
+  const ready = datasetId !== "" && file !== null && (!needsHost || props.sourceHost.trim() !== "");
   const percent = uploading ? Math.round(phase.fraction * 100) : 0;
 
   return (
     <>
       <form className="upload-form" onSubmit={props.onSubmit}>
         <label className="field">
-          Dataset source
+          Log source
           <select value={datasetId} disabled={uploading} onChange={(event) => props.onDataset(event.target.value)}>
-            <option value="">Choose a dataset source</option>
+            <option value="">Choose a log source</option>
             {list.items.map((item) => (
               <option key={item.dataset_id} value={item.dataset_id}>
                 {item.name}
@@ -191,6 +201,21 @@ function UploadForm(props: UploadFormProps) {
         </label>
         {chosen && !chosen.parser_available && (
           <p className="note">No parser yet: the job will fail with no_parser.</p>
+        )}
+
+        {needsHost && (
+          <label className="field">
+            Server that wrote this log
+            <input
+              type="text"
+              value={props.sourceHost}
+              maxLength={255}
+              placeholder="web-01"
+              disabled={uploading}
+              onChange={(event) => props.onSourceHost(event.target.value)}
+            />
+            <span className="note">The log itself does not name it. Use the name from the asset inventory.</span>
+          </label>
         )}
 
         <label className="field">
@@ -207,7 +232,7 @@ function UploadForm(props: UploadFormProps) {
           Accepted: {list.accepted_extensions.join(", ")}. Maximum size: {formatBytes(list.max_upload_bytes)}.
         </p>
 
-        {!ready && !uploading && <p className="note">Choose a dataset source and a file.</p>}
+        {!ready && !uploading && <p className="note">Choose a log source and a file{needsHost && ", and name the server"}.</p>}
         {props.localError && (
           <p className="upload-error" role="alert">
             {props.localError}
@@ -275,9 +300,10 @@ function processingSteps(job: Job | null): Step[] {
   const state = job?.state;
   const stage = job?.stage;
   const parsing = state === "running" && (stage === "parsing" || stage === "storing");
+  const detecting = state === "running" && stage === "detecting";
   const correlating = state === "running" && stage === "correlating";
-  const validating = state === "queued" || (state === "running" && !parsing && !correlating);
-  const pastParsing = correlating || state === "done";
+  const validating = state === "queued" || (state === "running" && !parsing && !detecting && !correlating);
+  const pastParsing = detecting || correlating || state === "done";
   const failed = state === "failed";
   const later: StepStatus = failed ? "not reached" : "not yet";
 
@@ -288,6 +314,7 @@ function processingSteps(job: Job | null): Step[] {
       status: job === null ? "not yet" : validating ? "current" : parsing || pastParsing ? "done" : later,
     },
     { label: "Parsing", status: parsing ? "current" : pastParsing ? "done" : later },
+    { label: "Detecting", status: detecting ? "current" : correlating || state === "done" ? "done" : later },
     { label: "Correlating", status: correlating ? "current" : state === "done" ? "done" : later },
     { label: "Done", status: state === "done" ? "done" : later },
   ];
@@ -351,10 +378,16 @@ function JobPanel({ jobId, acceptedUploadId, onStartOver }: JobPanelProps) {
         <div className="next-step">
           <p>
             <Link to="/incidents">View incidents</Link>
+            {(job.counts?.alerts ?? 0) > 0 && (
+              <>
+                {" · "}
+                <Link to="/alerts">View alerts</Link>
+              </>
+            )}
           </p>
           {uploadId && (
             <p>
-              <Link to={`/entities?upload_id=${encodeURIComponent(uploadId)}`}>Entity risk of this upload</Link>
+              <Link to={`/entities?upload_id=${encodeURIComponent(uploadId)}`}>Risk of its hosts and accounts</Link>
               {" · "}
               <a href={`/api/uploads/${encodeURIComponent(uploadId)}/ecs`} download>
                 Download its events as ECS (NDJSON)
@@ -393,18 +426,31 @@ function Counts({ counts }: { counts: IntakeCounts }) {
       <dd>{formatCount(counts.records_read)}</dd>
       <dt>Events stored</dt>
       <dd>{formatCount(counts.events_stored)}</dd>
-      <dt>Labelled</dt>
-      <dd>
-        {formatCount(counts.flagged + counts.unflagged)}
-        <span className="counts__detail">
-          flagged {formatCount(counts.flagged)}, unflagged {formatCount(counts.unflagged)}
-        </span>
-      </dd>
-      <dt>Unlabelled</dt>
-      <dd>
-        {formatCount(counts.unlabelled)}
-        <span className="counts__detail">never guessed</span>
-      </dd>
+      {typeof counts.alerts === "number" && (
+        <>
+          <dt>Alerts raised</dt>
+          <dd>
+            {formatCount(counts.alerts)}
+            {counts.alerts === 0 && <span className="counts__detail">no detection rule matched this log</span>}
+          </dd>
+        </>
+      )}
+      {counts.flagged + counts.unflagged > 0 && (
+        <>
+          <dt>Labelled by the dataset</dt>
+          <dd>
+            {formatCount(counts.flagged + counts.unflagged)}
+            <span className="counts__detail">
+              attack {formatCount(counts.flagged)}, normal {formatCount(counts.unflagged)}
+            </span>
+          </dd>
+          <dt>Without a label</dt>
+          <dd>
+            {formatCount(counts.unlabelled)}
+            <span className="counts__detail">never guessed</span>
+          </dd>
+        </>
+      )}
       <dt>Quarantined</dt>
       <dd>{formatCount(counts.quarantined)}</dd>
     </dl>
@@ -441,6 +487,13 @@ function QuarantineBox({ counts }: { counts: IntakeCounts }) {
           ))}
         </tbody>
       </table>
+      {(counts.quarantined_by_reason?.already_ingested ?? 0) > 0 && (
+        <p>
+          <code>already_ingested</code>: ICD already has these lines from an earlier upload and does not count them
+          again. This is right for a longer copy of the same log. If this is a different file, equal lines with the
+          same time are counted too low.
+        </p>
+      )}
     </div>
   );
 }

@@ -3,15 +3,18 @@ import type { AuditEventType, AuditRecord } from "../api/contracts";
 // Groups for the audit view's filter (S8-D11), from response-workflow-spec.md section 11 and the
 // auth doc. Typed on the generated enum, so a new event type is a compile error until grouped.
 
-export type AuditGroup = "lifecycle" | "decisions" | "window" | "actions" | "notifications" | "access";
+export type AuditGroup = "lifecycle" | "case" | "decisions" | "window" | "actions" | "notifications" | "access" | "data" | "administration";
 
 export const AUDIT_GROUP_LABELS: Record<AuditGroup, string> = {
   lifecycle: "Lifecycle",
+  case: "Case work",
   decisions: "Decisions",
   window: "Response window",
   actions: "Simulated actions",
   notifications: "Notifications",
   access: "Sign-in and access",
+  data: "Data and analysis",
+  administration: "Assets and accounts",
 };
 
 export const AUDIT_GROUP_OF: Record<AuditEventType, AuditGroup> = {
@@ -36,6 +39,19 @@ export const AUDIT_GROUP_OF: Record<AuditEventType, AuditGroup> = {
   "auth.logout": "access",
   "auth.lockout": "access",
   "access.refused": "access",
+  "response.safety_escalated": "decisions",
+  "dataset.uploaded": "data",
+  "analysis.requested": "data",
+  "raw_record.viewed": "data",
+  "case.assigned": "case",
+  "case.note_added": "case",
+  "case.verdict_recorded": "case",
+  "incident.report_exported": "case",
+  "asset.created": "administration",
+  "asset.updated": "administration",
+  "asset.imported": "administration",
+  "user.created": "administration",
+  "user.updated": "administration",
 };
 
 /** "key: value" pairs of a record's details, in the order the server wrote them; null reads "-". */

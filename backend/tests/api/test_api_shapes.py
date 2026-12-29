@@ -6,6 +6,7 @@ from pydantic import BaseModel, ValidationError
 
 from app.api.export import SHAPES
 from app.api.schemas import (
+    LIVE_SOURCES,
     AnalysisOutcome,
     AuditTrail,
     ContainmentList,
@@ -64,6 +65,33 @@ EXAMPLE_SHAPES: dict[str, type[BaseModel]] = {
     "scenario-catalogue": ScenarioCatalogue,
     "recent-decision-list": RecentDecisionList,
     "entity-risk-list": EntityRiskList,
+    **{
+        name: SHAPES[name]
+        for name in (
+            "incident-counts",
+            "confidence-evidence",
+            "asset-page",
+            "asset-history",
+            "asset-import-result",
+            "audit-page",
+            "audit-verification",
+            "user-list",
+            "alert-list",
+            "alert-detail",
+            "rule-catalogue",
+            "case-file",
+            "case-owners",
+            "case-assign-request",
+            "case-note-request",
+            "case-verdict-request",
+            "incident-reopen-request",
+            "related-incidents",
+            "report-export",
+            "export-check",
+            "response-action-list",
+            "response-preview",
+        )
+    },
 }
 
 EXAMPLES = sorted(path.stem for path in EXAMPLES_DIR.glob("*.json"))
@@ -122,7 +150,11 @@ def test_examples_tell_one_story():
 def test_datasets_match_label_mapping_sources():
     mapping = json.loads((REPO / "contracts" / "label-mapping.json").read_text(encoding="utf-8"))
     sources = {source["dataset_id"] for source in mapping["sources"]}
-    assert {d.value for d in DatasetSource} == sources | {"fixture"}
+    assert {d.value for d in DatasetSource} == sources | {"fixture"} | {
+        d.value for d in LIVE_SOURCES
+    }
+    # A live log has no labels, so it must never appear in the label mapping.
+    assert not sources & {d.value for d in LIVE_SOURCES}
     listed = [item["dataset_id"] for item in example("dataset-list")["items"]]
     assert sorted(listed) == sorted(d.value for d in DatasetSource)
 

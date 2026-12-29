@@ -6,14 +6,15 @@ import type { IncidentSummary } from "../api/proposed";
 import { STUB_BANNER } from "../incidents/format";
 import { mockWebSocket } from "../test/fakeWebSocket";
 import { jsonResponse, mockFetch } from "../test/fetch";
+import { answerIncidents, pathOf } from "../test/incidentApi";
 import { LIVE_COUNTDOWNS, OverviewPage, RECENT_DECISION_HOURS } from "./OverviewPage";
 
-const items = stubData.items.map(({ incident, entities }) => ({ incident, entities })) as IncidentSummary[];
+const items = stubData.items as unknown as IncidentSummary[];
 
 const ENTITY_RISK = {
   schema_version: "1.0",
   config_version: "entity-risk-v1",
-  tactics_config_version: "tactics-v1",
+  tactics_config_version: "tactics-v2",
   score_threshold: 70,
   tactics_threshold: 3,
   window_start: null,
@@ -74,17 +75,14 @@ const NOTIFICATIONS = {
   ],
 };
 
-type Overrides = Partial<Record<"incidents" | "entities" | "decisions" | "notifications", () => Response>>;
+type Overrides = Partial<Record<"incidents" | "entities" | "decisions" | "notifications", () => Response | null>>;
 
 function serve(list: IncidentSummary[] = items, overrides: Overrides = {}, headers: Record<string, string> = {}) {
   const fetchMock = mockFetch();
   fetchMock.mockImplementation(async (url) => {
     const path = String(url);
-    if (path === "/api/incidents") {
-      return (
-        overrides.incidents?.() ??
-        new Response(JSON.stringify({ items: list }), { headers: { "Content-Type": "application/json", ...headers } })
-      );
+    if (pathOf(url) === "/api/incident-counts" || pathOf(url) === "/api/incidents") {
+      return overrides.incidents?.() ?? answerIncidents(url, list, headers)!;
     }
     if (path.startsWith("/api/entity-risk")) return overrides.entities?.() ?? jsonResponse(ENTITY_RISK);
     if (path.startsWith("/api/decisions/recent")) return overrides.decisions?.() ?? jsonResponse(RECENT);
@@ -155,7 +153,7 @@ describe("OverviewPage", () => {
 
   it("shows incidents over time in dataset time, with a table alternative", async () => {
     await renderOverview();
-    const region = panel("Incidents over time (dataset time)");
+    const region = panel("Incidents over time (log time)");
     expect(within(region).getByRole("img").getAttribute("aria-label")).toMatch(/^Incidents by first event per hour, from /);
     expect(within(region).getByText("Show as table")).toBeInTheDocument();
     const cells = within(region).getAllByRole("row").slice(1);
@@ -244,7 +242,7 @@ describe("OverviewPage", () => {
         <OverviewPage />
       </MemoryRouter>,
     );
-    expect(await screen.findByText("No incidents yet. Upload a dataset to start.")).toBeInTheDocument();
+    expect(await screen.findByText("No incidents yet. Upload a log file to start.")).toBeInTheDocument();
     expect(screen.getByText("No incident is awaiting a human decision.")).toBeInTheDocument();
     await act(async () => {});
   });
@@ -255,7 +253,7 @@ describe("OverviewPage", () => {
       incidents: () =>
         fail
           ? jsonResponse({ error: { code: "internal_error", message: "Database down." } }, 500)
-          : jsonResponse({ items }),
+          : null,
     });
     render(
       <MemoryRouter>

@@ -1,4 +1,17 @@
 {
   "user": "analyst-dev",
-  "role": "soc_analyst"
+  "role": "soc_analyst",
+  "permissions": [
+    "analysis.run",
+    "assets.read",
+    "configuration.read",
+    "incidents.close",
+    "incidents.decide",
+    "incidents.read",
+    "incidents.read_audit",
+    "incidents.read_raw",
+    "uploads.create",
+    "uploads.read"
+  ],
+  "must_change_password": false
 }

@@ -15,10 +15,11 @@ Follows docs/correlation-and-risk-design.md, sections 3 to 8, with the team answ
    advanced kill-chain stage reached by its flagged events.
 4. Size cap (W3-D13, decisions of 16 Nov 2026): a group that links more than
    `max_incident_events` events (flagged and context together) is cut at its largest time gap
-   between two consecutive flagged events (ties: the earliest gap), again until every part
-   fits. A context event stays with the flagged event it was attached to. Each part becomes its
-   own incident and records the split (`Incident.split`). A part with one flagged event cannot
-   be cut further and is kept as it is.
+   between two consecutive flagged events, again until every part fits. Each side keeps at least
+   a quarter of the links, and equal gaps are cut into equal parts (since correlation-v4), so
+   regular traffic never falls apart into single events. A context event stays with the flagged
+   event it was attached to. Each part becomes its own incident and records the split
+   (`Incident.split`). A part with one flagged event cannot be cut further and is kept as it is.
 
 The function never reads the clock: `now` is passed in, so the same events, configuration and
 `now` always give the same incidents (AS-04). The risk score is left null (T2-09).
@@ -36,7 +37,6 @@ from app.contracts import (
     Incident,
     IncidentEventLink,
     IncidentSplit,
-    LabelStatus,
     LinkKey,
     SplitReason,
 )
@@ -91,7 +91,7 @@ def incident_id_for(start_event_id: str, scope: str | None = None) -> str:
 
 def incident_type_for(flagged: list[Event], config: CorrelationConfig) -> str | None:
     """Attack type of the most advanced kill-chain stage (Q9); ties by frequency, then name."""
-    types = [e.label.attack_type for e in flagged if e.label.attack_type is not None]
+    types = [e.attack_type for e in flagged if e.attack_type is not None]
     if not types:
         return None
     top = max(config.stage(t) for t in types)
@@ -108,7 +108,7 @@ def _group_flagged(
     last: dict[KeyValue, int] = {}
     escalated: dict[KeyValue, bool] = {}
     for i, event in enumerate(flagged):
-        stage = config.stage(event.label.attack_type)
+        stage = config.stage(event.attack_type)
         for value in key_values(event, config):
             prev = last.get(value)
             if prev is not None:
@@ -128,54 +128,41 @@ def _group_flagged(
     return uf, [later or earlier for later, earlier in zip(link_keys, earlier_keys, strict=True)]
 
 
-class _MaxGap:
-    """Largest gap in a range of a sorted time list, in O(1) per query (sparse table).
+def _cut(times: list[datetime], prefix: list[int], lo: int, hi: int, cap: int) -> int:
+    """Where to cut the part [lo, hi): the start of its second half."""
+    first, total = prefix[lo], prefix[hi] - prefix[lo]
+    parts = -(-total // cap)  # the fewest parts that can hold it
+    # The links on the left when all parts are equal, times `parts` to stay in whole numbers.
+    wanted = total * ((parts + 1) // 2)
 
-    gap k is times[k] - times[k - 1]; the query answers the k with the largest gap in
-    [lo + 1, hi - 1], the earliest k on a tie.
-    """
+    def off(k: int) -> tuple[int, int]:
+        return (abs((prefix[k] - first) * parts - wanted), k)
 
-    def __init__(self, times: list[datetime]) -> None:
-        self.times = times
-        level = list(range(1, len(times)))
-        self.table = [level]
-        width = 1
-        while 2 * width <= len(self.table[0]):
-            prev = self.table[-1]
-            level = [self._best(prev[k], prev[k + width]) for k in range(len(prev) - width)]
-            self.table.append(level)
-            width *= 2
-
-    def _gap(self, k: int) -> timedelta:
-        return self.times[k] - self.times[k - 1]
-
-    def _best(self, a: int, b: int) -> int:
-        return a if self._gap(a) >= self._gap(b) else b  # a < b: the earlier wins ties
-
-    def argmax(self, lo: int, hi: int) -> int:
-        first, last = lo, hi - 2  # positions in level 0 hold k = position + 1
-        depth = (last - first + 1).bit_length() - 1
-        row = self.table[depth]
-        return self._best(row[first], row[last - (1 << depth) + 1])
+    # A quarter on each side at least, so a cut never takes single events off a long attack.
+    fair = [k for k in range(lo + 1, hi) if total <= 4 * (prefix[k] - first) <= 3 * total]
+    if not fair:  # one flagged event holds most of the links
+        return min(range(lo + 1, hi), key=off)
+    return min(fair, key=lambda k: (times[k - 1] - times[k], *off(k)))
 
 
 def split_points(times: list[datetime], sizes: list[int], cap: int) -> list[int]:
     """Where to cut one group: the start positions of every part after the first, in order.
 
     times are the group's flagged events in order; sizes[k] is how many links flagged event k
-    brings (itself and its context events). A part is cut at its largest gap until it fits.
+    brings (itself and its context events). A part is cut at its largest gap that leaves at least
+    a quarter of its links on both sides, until every part fits. Equal gaps say nothing about
+    where an attack pauses, so among them the cut that gives the fewest, equal parts wins.
     """
     prefix = [0]
     for size in sizes:
         prefix.append(prefix[-1] + size)
-    finder = _MaxGap(times)
     cuts: list[int] = []
     pending = [(0, len(times))]
     while pending:
         lo, hi = pending.pop()
         if prefix[hi] - prefix[lo] <= cap or hi - lo < 2:
             continue
-        k = finder.argmax(lo, hi)
+        k = _cut(times, prefix, lo, hi, cap)
         cuts.append(k)
         pending += [(lo, k), (k, hi)]
     return sorted(cuts)
@@ -192,8 +179,8 @@ def correlate(
     if len(ids) != len(set(ids)):
         raise ValueError("event IDs must be unique")
 
-    flagged = sorted((e for e in events if e.label.status == LabelStatus.FLAGGED), key=_order)
-    context = sorted((e for e in events if e.label.status != LabelStatus.FLAGGED), key=_order)
+    flagged = sorted((e for e in events if e.suspicious), key=_order)
+    context = sorted((e for e in events if not e.suspicious), key=_order)
     uf, flagged_keys = _group_flagged(flagged, config)
 
     members: dict[int, list[int]] = defaultdict(list)

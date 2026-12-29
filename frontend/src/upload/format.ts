@@ -1,3 +1,5 @@
+import { ApiError } from "../api/errors";
+
 /** Helpers for the upload page. The server still checks everything; these only spare a pointless upload. */
 
 /** 536870912 -> "512 MB", 1536 -> "1.5 KB". Binary units, as the API's MAX_UPLOAD_MB. */
@@ -37,4 +39,16 @@ export function checkFile(
   if (file.size === 0) return FILE_EMPTY_MESSAGE;
   if (file.size > maxUploadBytes) return tooLargeMessage;
   return null;
+}
+
+/**
+ * SHA-256 of a file as lowercase hex. The browser offers it only on HTTPS or localhost, so a
+ * plain-HTTP address gives a reason instead of a silent failure.
+ */
+export async function sha256OfFile(file: File): Promise<string> {
+  if (!globalThis.crypto?.subtle) {
+    throw new ApiError("http", "The browser can only do this over HTTPS or on localhost.");
+  }
+  const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }

@@ -1,0 +1,36 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "assignee": {
+      "anyOf": [
+        {
+          "maxLength": 64,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "An active Security Analyst or Security Manager; null gives it to nobody.",
+      "title": "Assignee"
+    },
+    "expected": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The owner that the page showed; 409 when it changed.",
+      "title": "Expected"
+    }
+  },
+  "required": [
+    "assignee",
+    "expected"
+  ],
+  "title": "AssignRequest",
+  "type": "object"
+}

@@ -4,7 +4,9 @@ Method of the team decision of 29 Oct 2026 (docs/correlation-and-risk-design.md,
 
 1. Each flagged event has a strength q = S * C * O * D. S is its severity (the source's own
    severity, else its kill-chain stage, else a default), C how far its dataset's label is
-   trusted, O its outcome (success, failed or unknown), D a decay from the dataset clock W.
+   trusted, O its outcome (success, failed or unknown), D a decay from the incident's clock W: the
+   time of its own latest flagged event, so no other incident or event of the upload moves the
+   score (risk-v0.1, P0-09). `clock = "upload"` in risk.toml gives the older upload-wide W.
 2. Events are grouped by (technique, source-side entity) and each group keeps only its
    strongest event, so repeated alerts and one source scanning many targets count once.
 3. L = 1 - prod(1 - q_g) over the groups (noisy-OR).
@@ -16,6 +18,7 @@ Only flagged events count; context events never change the score. Nothing here r
 clock or calls the LLM (OD-04): W and evaluated_at are passed in.
 """
 
+import os
 import tomllib
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
@@ -25,6 +28,7 @@ from fnmatch import fnmatchcase
 from pathlib import Path
 from typing import Literal
 
+from app.assets.matching import AssetIndex
 from app.confidence.values import Confidence
 from app.contracts import (
     Event,
@@ -40,6 +44,10 @@ from app.correlation.config import CorrelationConfig, load_config
 from app.correlation.levels import DEFAULT_RISK_CONFIG_PATH, RiskThresholds, load_thresholds
 
 TOP_CONTRIBUTORS = 3
+_CLOCK_TEXT = {
+    "incident": "this incident's latest flagged event",
+    "upload": "the latest event of the upload",
+}
 
 
 @dataclass(frozen=True)
@@ -63,7 +71,7 @@ class EventConfidences:
 
 @dataclass(frozen=True)
 class RiskConfig:
-    config_version: str = "risk-v0"
+    config_version: str = "risk-v0.3"
     thresholds: RiskThresholds = field(default_factory=RiskThresholds)
     default_severity: float = 0.5
     stage_severity: dict[int, float] = field(default_factory=dict)
@@ -76,14 +84,18 @@ class RiskConfig:
     success_values: frozenset[str] = frozenset()
     failed_values: frozenset[str] = frozenset()
     half_life: timedelta = timedelta(hours=24)
+    decay_clock: Literal["incident", "upload"] = "incident"
     strong_attack_types: frozenset[str] = frozenset()
     impact_levels: dict[str, float] = field(default_factory=dict)
     unknown_impact: float = 1.0
+    tier_levels: dict[int, str] = field(default_factory=dict)
     assets: tuple[tuple[str, str], ...] = ()
 
     def __post_init__(self) -> None:
         if self.half_life <= timedelta(0):
             raise ValueError("half_life must be positive")
+        if self.decay_clock not in ("incident", "upload"):
+            raise ValueError("decay clock must be incident or upload")
         values = [
             self.default_severity,
             *self.stage_severity.values(),
@@ -98,15 +110,27 @@ class RiskConfig:
         ]
         if any(not 0 <= v <= 1 for v in values):
             raise ValueError("severities, confidences, outcomes and impacts must be 0 to 1")
+        for tier, level in self.tier_levels.items():
+            if level not in self.impact_levels:
+                raise ValueError(f"tier {tier} has unknown level {level!r}")
         for pattern, level in self.assets:
             if level not in self.impact_levels:
                 raise ValueError(f"asset {pattern!r} has unknown level {level!r}")
 
 
-def load_risk_config(
-    path: Path = DEFAULT_RISK_CONFIG_PATH, assets_path: Path | None = None
-) -> RiskConfig:
+def active_risk_config_path() -> Path:
+    """risk.toml, or the file ICD_RISK_CONFIG names in the same folder (a versioned archive)."""
+    name = os.environ.get("ICD_RISK_CONFIG", "").strip()
+    if not name:
+        return DEFAULT_RISK_CONFIG_PATH
+    if Path(name).name != name:
+        raise ValueError("ICD_RISK_CONFIG must be a file name in app/correlation")
+    return DEFAULT_RISK_CONFIG_PATH.with_name(name)
+
+
+def load_risk_config(path: Path | None = None, assets_path: Path | None = None) -> RiskConfig:
     """Read risk.toml; assets_path adds or overrides asset levels (the fixture's, for example)."""
+    path = path or active_risk_config_path()
     raw = tomllib.loads(path.read_text(encoding="utf-8"))
     severity, confidence, outcome = raw["severity"], raw["confidence"], raw["outcome"]
     assets = dict(raw.get("assets", {}))
@@ -126,9 +150,11 @@ def load_risk_config(
         success_values=frozenset(v.lower() for v in outcome.get("success_values", [])),
         failed_values=frozenset(v.lower() for v in outcome.get("failed_values", [])),
         half_life=timedelta(hours=raw["decay"]["half_life_hours"]),
+        decay_clock=raw["decay"].get("clock", "incident"),
         strong_attack_types=frozenset(raw["decay"].get("strong_attack_types", [])),
         impact_levels=dict(raw["impact"]["levels"]),
         unknown_impact=raw["impact"]["unknown"],
+        tier_levels={int(k): v for k, v in raw["impact"].get("tiers", {}).items()},
         assets=tuple(sorted(assets.items())),
     )
 
@@ -170,6 +196,13 @@ def entity_of(event: Event) -> str:
     return "none"
 
 
+def _source_confidence(event: Event, config: RiskConfig) -> float:
+    """C without a model: the rule's own confidence for a detection, else the dataset's value."""
+    if event.detection is not None and event.label.status != LabelStatus.FLAGGED:
+        return event.detection.confidence
+    return config.dataset_confidence.get(event.provenance.dataset_id, config.default_confidence)
+
+
 def event_strength(
     event: Event,
     reference: datetime,
@@ -177,10 +210,14 @@ def event_strength(
     correlation: CorrelationConfig,
     model: Confidence | None = None,
 ) -> EventStrength:
-    attack_type = event.label.attack_type
+    attack_type = event.attack_type
     source = _text(event, "severity")
     stage = correlation.stage(attack_type)
-    if source is not None and source in config.source_severity:
+    # The rule comes first: "severity" in an uploaded log is text that its writer chose.
+    if (detection := event.detection) is not None:
+        severity = config.source_severity[detection.severity.value]
+        severity_source = f"{detection.severity.value}, rule {detection.rule_id}"
+    elif source is not None and source in config.source_severity:
         severity, severity_source = config.source_severity[source], f"source severity {source}"
     elif stage in config.stage_severity:
         severity, severity_source = config.stage_severity[stage], f"kill-chain stage {stage}"
@@ -207,9 +244,7 @@ def event_strength(
         entity=entity_of(event),
         severity=severity,
         severity_source=severity_source,
-        confidence=model.c
-        if model is not None
-        else config.dataset_confidence.get(event.provenance.dataset_id, config.default_confidence),
+        confidence=model.c if model is not None else _source_confidence(event, config),
         outcome=outcome,
         outcome_known=known,
         decay=decay,
@@ -237,6 +272,49 @@ def asset_impact(asset: str | None, config: RiskConfig) -> tuple[float, str | No
     return config.unknown_impact, None
 
 
+@dataclass(frozen=True)
+class _Rating:
+    """How one asset of the incident was rated: value 0 to 1, level (None = not rated), and why."""
+
+    asset: str | None
+    value: float
+    level: str | None
+    source: str = ""
+
+
+def _rate(event: Event, config: RiskConfig, register: AssetIndex | None) -> _Rating:
+    """The register first, by the asset that held the name at the time of the event; then the
+    levels in the configuration. Only a certain match may rate an asset: an uncertain or ambiguous
+    one counts as not rated (worst case), so doubt never lowers a score (P0-07)."""
+    asset = asset_of(event)
+    if register is not None and asset is not None:
+        match = register.match(asset, None, event.timestamp)
+        level = config.tier_levels.get(match.criticality_tier or 0)
+        if match.status == "matched" and level is not None:
+            text = f"{match.asset_id}, tier {match.criticality_tier} in the asset register, "
+            return _Rating(asset, config.impact_levels[level], level, text)
+        if match.status != "unknown":
+            return _Rating(asset, config.unknown_impact, None, match.explanation)
+    return _Rating(asset, *asset_impact(asset, config))
+
+
+def matched_assets(
+    incident: Incident, events: Mapping[str, Event], register: AssetIndex
+) -> list[dict]:
+    """Every asset of the incident's flagged events with its register match, for the record of an
+    assessment. One entry per name and match, in name order."""
+    found = {}
+    for link in incident.events:
+        if link.role == EventRole.FLAGGED:
+            event = events[link.event_id]
+            name = asset_of(event)
+            if name is not None:
+                match = register.match(name, None, event.timestamp)
+                key = (name, match.status, match.asset_id or "")
+                found.setdefault(key, {"name": name, **match.model_dump(mode="json")})
+    return [found[key] for key in sorted(found)]
+
+
 def _round_half_up(value: float) -> int:
     return int(Decimal(repr(value)).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
 
@@ -253,8 +331,10 @@ def score_incident(
     config: RiskConfig,
     correlation: CorrelationConfig,
     confidences: EventConfidences | None = None,
+    register: AssetIndex | None = None,
 ) -> RiskAssessment:
-    """Score one incident. reference is the dataset clock W; evaluated_at is only stored.
+    """Score one incident. reference is the upload's clock, used only when risk.toml says
+    clock = "upload"; evaluated_at is only stored.
 
     Without confidences the score is risk-v0 exactly; with them, C is the model's (risk-v1)."""
     flagged = sorted(
@@ -264,6 +344,8 @@ def score_incident(
     if not flagged:
         # The contract already requires a flagged event; this keeps the error explicit.
         raise ValueError(f"{incident.incident_id}: no flagged event to score")
+    if config.decay_clock == "incident":
+        reference = flagged[-1].timestamp
     models = confidences.values if confidences is not None else {}
     strengths = [
         event_strength(e, reference, config, correlation, models.get(e.event_id)) for e in flagged
@@ -281,16 +363,15 @@ def score_incident(
         remaining *= 1 - s.strength
     likelihood = 1 - remaining
 
-    rated = [(asset, *asset_impact(asset, config)) for asset in map(asset_of, flagged)]
-    unknown = [asset for asset, _, level in rated if level is None]
-    impact = max((value for _, value, _ in rated), default=config.unknown_impact)
-    known = sorted({(value, asset) for asset, value, level in rated if level is not None})
+    rated = [_rate(e, config, register) for e in flagged]
+    unknown = [r for r in rated if r.level is None]
+    impact = max(r.value for r in rated)
 
     raw_score = 100 * likelihood * impact
     score = _round_half_up(raw_score)
 
     flags: list[RiskFlag] = []
-    if unknown or not rated:
+    if unknown:
         flags.append(RiskFlag.ASSET_UNKNOWN)
     if any(not s.outcome_known for s in strengths):
         flags.append(RiskFlag.OUTCOME_UNKNOWN)
@@ -310,17 +391,22 @@ def score_incident(
     likelihood_reason = (
         f"{len(groups)} evidence group{'s' if len(groups) != 1 else ''} from "
         f"{len(flagged)} flagged event{'s' if len(flagged) != 1 else ''}, combined by noisy-OR; "
-        f"strongest: {top.technique} from {top.entity} ({_fmt(top.strength)})"
+        f"strongest: {top.technique} from {top.entity} ({_fmt(top.strength)}); "
+        f"age measured from {reference.strftime('%Y-%m-%d %H:%M:%S')} UTC, "
+        f"{_CLOCK_TEXT[config.decay_clock]}"
     )
-    if unknown or not rated:
+    if unknown:
+        names = sorted({r.source or r.asset or "none" for r in unknown})
         impact_reason = (
-            f"asset not rated ({', '.join(sorted({a or 'none' for a in unknown})) or 'none'}): "
+            f"asset not rated ({', '.join(names)}): "
             f"assumed {_fmt(config.unknown_impact)} (CVSS v4.0: Not Defined = High, worst case)"
         )
     else:
-        value, asset = known[-1]
-        level = asset_impact(asset, config)[1]
-        impact_reason = f"highest asset {asset}: FIPS 199 {level} ({_fmt(value)})"
+        top_asset = max(rated, key=lambda r: (r.value, r.asset or ""))
+        impact_reason = (
+            f"highest asset {top_asset.asset}: {top_asset.source}"
+            f"FIPS 199 {top_asset.level} ({_fmt(top_asset.value)})"
+        )
 
     return RiskAssessment(
         score=score,
@@ -378,7 +464,7 @@ def _confidence_note(s: EventStrength, models: Mapping[str, Confidence]) -> str:
 
 
 def dataset_clock(events: Iterable[Event]) -> datetime:
-    """W: the latest event time in the input (design note section 7.3)."""
+    """The latest event time in the input: W when the decay clock is the upload's."""
     return max(e.timestamp for e in events)
 
 
@@ -390,11 +476,13 @@ def score_incidents(
     correlation: CorrelationConfig | None = None,
     reference: datetime | None = None,
     confidences: EventConfidences | None = None,
+    register: AssetIndex | None = None,
 ) -> tuple[Incident, ...]:
-    """Score every incident of a batch against the same dataset clock W.
+    """Score every incident of a batch.
 
-    W is the latest time in events unless reference gives it: pass it when events holds only
-    part of the batch, so the scores stay those of the whole batch.
+    Each incident is scored against its own clock, so scores do not depend on the batch.
+    reference is used only with clock = "upload" (risk.toml): the latest time in events, unless
+    it is given because events holds only part of the batch.
     """
     config = config or load_risk_config()
     correlation = correlation or load_config()
@@ -407,12 +495,12 @@ def score_incidents(
     scored = []
     for incident in incidents:
         flagged = [link for link in incident.events if link.role == EventRole.FLAGGED]
-        if any(by_id[link.event_id].label.status != LabelStatus.FLAGGED for link in flagged):
+        if any(not by_id[link.event_id].suspicious for link in flagged):
             raise ValueError(
                 f"{incident.incident_id}: a flagged link points to a non-flagged event"
             )
         risk = score_incident(
-            incident, by_id, reference, evaluated_at, config, correlation, confidences
+            incident, by_id, reference, evaluated_at, config, correlation, confidences, register
         )
         # Re-validated, so a scored incident is checked by the contract like any other.
         scored.append(Incident.model_validate({**incident.model_dump(), "risk": risk.model_dump()}))

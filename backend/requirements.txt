@@ -6,3 +6,4 @@ alembic==1.20.1
 psycopg[binary]==3.3.6
 python-multipart==0.0.32
 websockets==17.4
+argon2-cffi==25.1.0

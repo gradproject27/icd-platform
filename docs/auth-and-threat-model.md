@@ -5,7 +5,7 @@
 | **Project** | ICD (Intelligent Cyber Defense) |
 | **Workstream** | C5 Incident Response & Security Assurance |
 | **Task** | T1-14 (Week 1) |
-| **Status** | v1 (24 Nov 2026, decision C5-D5): approved by C3 (saradessouky) on PR #5, 23 Oct 2026. Login (Part A) is not built yet (planned T2-15); until then the API uses the development identity `ICD_DEV_USER` / `ICD_DEV_ROLE`. Items marked proposed are not decided; they stay open for Week 5 and later |
+| **Status** | v1 (24 Nov 2026, decision C5-D5): approved by C3 (saradessouky) on PR #5, 23 Oct 2026. **Built 29 Dec 2026** (`backend/app/auth/`); the authoritative description of what runs, with the five roles and the tested matrix, is [product/SECURITY_MODEL.md](product/SECURITY_MODEL.md). This document keeps the reasons and the threat model. Items marked proposed are not decided; they stay open for Week 5 and later |
 | **Related** | `docs/response-workflow-spec.md` (T1-13) |
 
 ## 1. Purpose and scope
@@ -178,6 +178,8 @@ In the current Compose setup, the dashboard (`web`, port 8080) and the API (`api
 C1 implements the proxy before T2-15.
 
 ## A3. Roles and initial permissions
+
+> **Superseded 29 Dec 2026.** The roles are now Security Analyst, Security Manager, Risk Owner, Auditor and Platform Administrator, and the enforced matrix is in [product/SECURITY_MODEL.md](product/SECURITY_MODEL.md). Security Engineer is retired and only appears on old records. The table below is the October proposal, kept for its reasons.
 
 The four roles are exactly **SOC Analyst**, **SOC Manager**, **Security Engineer** and **System Administrator** (D7.1). OD-24 decides the final permissions at W5.
 

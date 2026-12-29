@@ -1,0 +1,18 @@
+{
+  "incident_id": "inc-351739ba4cd0cb3f",
+  "assignee": "soc-analyst",
+  "assigned_at": "2026-12-29T05:04:41.995821Z",
+  "verdict": "true_positive",
+  "verdict_reason": "The account was used from outside.",
+  "verdict_by": "soc-analyst",
+  "verdict_at": "2026-12-29T05:04:42.124826Z",
+  "notes": [
+    {
+      "note_id": 1,
+      "author": "soc-analyst",
+      "author_role": "soc_analyst",
+      "body": "The owner of web-01 confirms that nobody signed in from that address.",
+      "created_at": "2026-12-29T05:04:42.019908Z"
+    }
+  ]
+}

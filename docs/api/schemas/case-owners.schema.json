@@ -1,0 +1,19 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "items": {
+      "description": "Accounts that can own an incident.",
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Items",
+      "type": "array"
+    }
+  },
+  "required": [
+    "items"
+  ],
+  "title": "CaseOwners",
+  "type": "object"
+}

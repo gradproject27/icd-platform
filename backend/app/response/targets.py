@@ -5,7 +5,7 @@ Ties are broken the same way every time, so the same incident always gives the s
 """
 
 from collections import Counter
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 
 from app.contracts import Event, EventRole, Incident
@@ -37,26 +37,40 @@ def _most_common(counts: Counter[str], tie_key=lambda value: value) -> str | Non
     return min(counts, key=lambda value: (-counts[value], tie_key(value)))
 
 
-def find_targets(incident: Incident, events: Iterable[Event], config: ResponseConfig) -> Targets:
+def _not_registered(event: Event, address: object) -> bool:
+    return False
+
+
+def find_targets(
+    incident: Incident,
+    events: Iterable[Event],
+    config: ResponseConfig,
+    owned: Callable[[Event, object], bool] = _not_registered,
+) -> Targets:
     """Targets of the incident (response spec sections 6 and 9, decision D3).
 
     host: the host on the most flagged events; else the internal destination IP on the most.
     source_ip: the external source IP on the most flagged events.
     account: the user on the most flagged events; ties prefer a privileged account.
+    `owned` says whether an address was a registered asset's at the time of the event (P0-07); such
+    an address is internal whatever network it is in.
     Each tie that is left goes to the alphabetically first value.
     """
     flagged = flagged_events(incident, events)
+
+    def internal(event: Event, address) -> bool:
+        return config.is_internal(address) or owned(event, address)
 
     hosts = Counter(e.host for e in flagged if e.host is not None)
     host = _most_common(hosts)
     if host is None:
         internal_dst = Counter(
-            str(e.dst_ip) for e in flagged if e.dst_ip is not None and config.is_internal(e.dst_ip)
+            str(e.dst_ip) for e in flagged if e.dst_ip is not None and internal(e, e.dst_ip)
         )
         host = _most_common(internal_dst)
 
     external_src = Counter(
-        str(e.src_ip) for e in flagged if e.src_ip is not None and not config.is_internal(e.src_ip)
+        str(e.src_ip) for e in flagged if e.src_ip is not None and not internal(e, e.src_ip)
     )
 
     accounts = Counter(e.user for e in flagged if e.user is not None)

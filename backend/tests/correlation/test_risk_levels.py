@@ -52,7 +52,7 @@ def test_level_rejects_anything_but_an_integer_score(score):
 
 def test_risk_toml_holds_the_ratified_thresholds():
     raw = tomllib.loads(DEFAULT_RISK_CONFIG_PATH.read_text(encoding="utf-8"))
-    assert raw["config_version"] == "risk-v0"
+    assert raw["config_version"] == "risk-v0.3"
     assert load_thresholds() == RiskThresholds(medium=40, high=70)
 
 

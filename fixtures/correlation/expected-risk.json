@@ -1,8 +1,7 @@
 {
   "fixture_version": "c3-risk-fixtures-v1",
-  "risk_config_version": "risk-v0",
+  "risk_config_version": "risk-v0.3",
   "assets_file": "assets.toml",
-  "dataset_clock_W": "2026-01-15T20:20:00Z",
   "note": "Expected risk per incident of expected-incidents.json, by start_event_id. Checked by an independent reference in backend/tests/test_correlation_fixtures.py.",
   "incidents": [
     {
@@ -10,7 +9,7 @@
       "start_event_id": "fx-002",
       "score": 100,
       "level": "high",
-      "likelihood": 0.9975,
+      "likelihood": 0.9988,
       "impact": 1.0,
       "flags": [
         "outcome_unknown"
@@ -32,16 +31,16 @@
           "technique": "Exploits",
           "entity": "10.10.1.21",
           "event_id": "fx-010",
-          "strength": 0.4413
+          "strength": 0.5925
         }
       ]
     },
     {
       "label": "F",
       "start_event_id": "fx-005",
-      "score": 43,
+      "score": 60,
       "level": "medium",
-      "likelihood": 0.4336,
+      "likelihood": 0.6,
       "impact": 1.0,
       "flags": [
         "asset_unknown",
@@ -52,16 +51,16 @@
           "technique": "Generic",
           "entity": "none",
           "event_id": "fx-005",
-          "strength": 0.4336
+          "strength": 0.6
         }
       ]
     },
     {
       "label": "C1",
       "start_event_id": "fx-021",
-      "score": 8,
+      "score": 10,
       "level": "low",
-      "likelihood": 0.2433,
+      "likelihood": 0.3,
       "impact": 0.33,
       "flags": [
         "outcome_unknown"
@@ -71,16 +70,16 @@
           "technique": "Fuzzers",
           "entity": "203.0.113.50",
           "event_id": "fx-022",
-          "strength": 0.2433
+          "strength": 0.3
         }
       ]
     },
     {
       "label": "C2",
       "start_event_id": "fx-025",
-      "score": 19,
+      "score": 23,
       "level": "low",
-      "likelihood": 0.5746,
+      "likelihood": 0.7,
       "impact": 0.33,
       "flags": [
         "outcome_unknown"
@@ -90,16 +89,16 @@
           "technique": "DoS",
           "entity": "203.0.113.60",
           "event_id": "fx-026",
-          "strength": 0.5746
+          "strength": 0.7
         }
       ]
     },
     {
       "label": "D1",
       "start_event_id": "fx-028",
-      "score": 21,
+      "score": 24,
       "level": "low",
-      "likelihood": 0.642,
+      "likelihood": 0.7191,
       "impact": 0.33,
       "flags": [
         "outcome_unknown"
@@ -109,22 +108,22 @@
           "technique": "Generic",
           "entity": "ws-50",
           "event_id": "fx-029",
-          "strength": 0.5181
+          "strength": 0.6
         },
         {
           "technique": "Reconnaissance",
           "entity": "ws-50",
           "event_id": "fx-028",
-          "strength": 0.2572
+          "strength": 0.2978
         }
       ]
     },
     {
       "label": "D2a",
       "start_event_id": "fx-030",
-      "score": 8,
+      "score": 10,
       "level": "low",
-      "likelihood": 0.2572,
+      "likelihood": 0.3,
       "impact": 0.33,
       "flags": [
         "outcome_unknown"
@@ -134,16 +133,16 @@
           "technique": "Reconnaissance",
           "entity": "ws-51",
           "event_id": "fx-030",
-          "strength": 0.2572
+          "strength": 0.3
         }
       ]
     },
     {
       "label": "D2b",
       "start_event_id": "fx-031",
-      "score": 9,
+      "score": 10,
       "level": "low",
-      "likelihood": 0.259,
+      "likelihood": 0.3,
       "impact": 0.33,
       "flags": [
         "outcome_unknown"
@@ -153,16 +152,16 @@
           "technique": "Reconnaissance",
           "entity": "ws-51",
           "event_id": "fx-031",
-          "strength": 0.259
+          "strength": 0.3
         }
       ]
     },
     {
       "label": "E",
       "start_event_id": "fx-032",
-      "score": 15,
+      "score": 17,
       "level": "low",
-      "likelihood": 0.4541,
+      "likelihood": 0.5,
       "impact": 0.33,
       "flags": [
         "outcome_unknown",
@@ -173,7 +172,7 @@
           "technique": "unknown",
           "entity": "10.10.6.60",
           "event_id": "fx-032",
-          "strength": 0.4541
+          "strength": 0.5
         }
       ]
     },
@@ -182,7 +181,7 @@
       "start_event_id": "fx-038",
       "score": 32,
       "level": "low",
-      "likelihood": 0.9577,
+      "likelihood": 0.9594,
       "impact": 0.33,
       "flags": [
         "outcome_unknown"
@@ -198,7 +197,7 @@
           "technique": "Exploits",
           "entity": "ws-80",
           "event_id": "fx-038",
-          "strength": 0.5773
+          "strength": 0.5943
         }
       ]
     },
@@ -207,7 +206,7 @@
       "start_event_id": "fx-040",
       "score": 10,
       "level": "low",
-      "likelihood": 0.2887,
+      "likelihood": 0.3,
       "impact": 0.33,
       "flags": [
         "outcome_unknown"
@@ -217,7 +216,7 @@
           "technique": "Reconnaissance",
           "entity": "ws-81",
           "event_id": "fx-040",
-          "strength": 0.2887
+          "strength": 0.3
         }
       ]
     },
@@ -226,7 +225,7 @@
       "start_event_id": "fx-041",
       "score": 10,
       "level": "low",
-      "likelihood": 0.2915,
+      "likelihood": 0.3,
       "impact": 0.33,
       "flags": [
         "outcome_unknown"
@@ -236,7 +235,7 @@
           "technique": "Reconnaissance",
           "entity": "ws-81",
           "event_id": "fx-041",
-          "strength": 0.2915
+          "strength": 0.3
         }
       ]
     },
@@ -245,7 +244,7 @@
       "start_event_id": "fx-042",
       "score": 10,
       "level": "low",
-      "likelihood": 0.2971,
+      "likelihood": 0.3,
       "impact": 0.33,
       "flags": [
         "outcome_unknown"
@@ -255,7 +254,7 @@
           "technique": "Reconnaissance",
           "entity": "ws-80",
           "event_id": "fx-042",
-          "strength": 0.2971
+          "strength": 0.3
         }
       ]
     },
@@ -278,5 +277,6 @@
         }
       ]
     }
-  ]
+  ],
+  "decay_clock": "incident"
 }

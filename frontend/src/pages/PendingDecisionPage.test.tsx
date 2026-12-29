@@ -7,6 +7,7 @@ import type { ResponseAction, UserRole } from "../api/contracts";
 import type { DecisionRecord, IncidentSummary } from "../api/proposed";
 import { FakeWebSocket, mockWebSocket } from "../test/fakeWebSocket";
 import { jsonResponse, mockFetch } from "../test/fetch";
+import { answerSoc } from "../test/socApi";
 import { PendingDecisionPage } from "./PendingDecisionPage";
 
 // Test data: the committed stub incidents. inc-stub-01 has a freeze (open window, S2 recommended),
@@ -79,6 +80,8 @@ interface Api {
 function serve(incidentId: string, api: Api = {}) {
   const fetchMock = mockFetch();
   fetchMock.mockImplementation(async (url, init) => {
+    const soc = answerSoc(url);
+    if (soc) return soc;
     const path = String(url);
     if (path === `/api/incidents/${incidentId}`) {
       if (!summaries.has(incidentId)) {
@@ -247,7 +250,7 @@ describe("PendingDecisionPage", () => {
 
     fireEvent.click(option("S4 Release isolation and raise monitoring (SIMULATED)"));
     expect(option("Select another scenario (SIMULATED):")).toBeChecked();
-    fireEvent.change(screen.getByLabelText("Comment (optional)"), { target: { value: "  Monitor only  " } });
+    fireEvent.change(screen.getByLabelText(/^Comment/), { target: { value: "  Monitor only  " } });
     fireEvent.click(screen.getByRole("button", { name: "Review decision" }));
     expect(screen.getByRole("region", { name: "Confirm your decision" })).toHaveTextContent("Comment: Monitor only");
     expect(screen.getByRole("region", { name: "Confirm your decision" })).not.toHaveTextContent("left");
@@ -594,7 +597,7 @@ describe("PendingDecisionPage", () => {
     expect(screen.queryByRole("region", { name: "Decision recorded" })).not.toBeInTheDocument();
   });
 
-  it.each<UserRole>(["soc_manager", "security_engineer", "system_administrator"])(
+  it.each<UserRole>(["soc_manager", "risk_owner", "auditor"])(
     "is read-only for the %s: recommendation shown, no options",
     async (role) => {
       serve("inc-stub-03", { me: role });
@@ -602,18 +605,18 @@ describe("PendingDecisionPage", () => {
       await advance(0);
 
       expect(screen.getByRole("region", { name: /Recommended response/ })).toBeInTheDocument();
-      expect(screen.getByText("Only a SOC Analyst can decide.")).toBeInTheDocument();
+      expect(screen.getByText("Only a Security Analyst can decide.")).toBeInTheDocument();
       expect(screen.queryByRole("group", { name: "Your decision" })).not.toBeInTheDocument();
     },
   );
 
-  it("offers the options to the SOC Analyst", async () => {
+  it("offers the options to the Security Analyst", async () => {
     serve("inc-stub-03", { me: "soc_analyst" });
     renderPage("inc-stub-03");
     await advance(0);
 
     expect(screen.getByRole("group", { name: "Your decision" })).toBeInTheDocument();
-    expect(screen.queryByText("Only a SOC Analyst can decide.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Only a Security Analyst can decide.")).not.toBeInTheDocument();
   });
 
   it("path B: after the deadline, shows the scenario the system selected and its simulated result", async () => {

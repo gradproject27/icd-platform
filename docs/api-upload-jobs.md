@@ -16,7 +16,7 @@ These are API shapes, not shared data contracts. Where a response carries a cont
 
 The browser calls the same origin with the prefix `/api`, which nginx (Docker) and the Vite dev server strip. So `POST /api/uploads` in the browser reaches `POST /uploads` on the API. The paths below are written without `/api`, as the API sees them. `status_url` in a response is also without `/api`.
 
-There is no login in Week 2 (login is Week 5), so no endpoint needs a session yet.
+Every endpoint needs a session (sign in with `POST /auth/login`; scripts use `tools/c1/login.py`). Reading uploads and jobs: Security Analyst, Security Manager, Auditor and Platform Administrator. Uploading: Security Analyst and Platform Administrator.
 
 ## 2. Endpoints
 
@@ -28,7 +28,7 @@ There is no login in Week 2 (login is Week 5), so no endpoint needs a session ye
 | `GET /jobs/{job_id}` | Status of any job (ingest or analysis) | 200 `Job` | `job-*.json` |
 | `GET /uploads/{upload_id}/events` | The Events stored from an upload, in `event_id` order. Query: `label_status` (`flagged`, `unflagged`, `unlabelled`), `limit` (1 to 500, default 100), `after` (the last `event_id` of the previous page) | 200 `EventPage` | [event-page.json](api/examples/event-page.json) |
 | `GET /uploads/{upload_id}/ecs` | The upload's Events as **Elastic Common Schema 9.5.0** documents, one JSON object per line (`application/x-ndjson`), oldest first, as a download. Flagged events are `event.kind: alert` with `threat.tactic.*` from `tactics.toml`; ICD's own fields (label, event type, provenance) are under `icd.`. An export view: the Event contract is unchanged (P7; field names under Apache-2.0, `THIRD_PARTY_NOTICES.md`) | 200 NDJSON; 404 `not_found` | none (streamed) |
-| `GET /uploads/{upload_id}/quarantine` | Records that could not become Events, with the reason. Query: `limit`, `after` (a `seq`) | 200 `QuarantinePage` | [quarantine-page.json](api/examples/quarantine-page.json) |
+| `GET /uploads/{upload_id}/quarantine` | Records that could not become Events, with the reason. Values quoted from the line and `raw_excerpt` come only with `include_raw=true`, which needs `incidents.read_raw` and is audited. Query: `limit`, `after` (a `seq`) | 200 `QuarantinePage` | [quarantine-page.json](api/examples/quarantine-page.json) |
 | `POST /analysis-jobs` | **Dropped (F8).** Analysis jobs are queued by the ingest job, one per stored incident; a re-run is `POST /incidents/{id}/analysis` | | |
 | `GET /jobs/{job_id}/report` | **Dropped (F8).** Read the report with `GET /incidents/{id}/report`; the job's `analysis.report_id` names it | | |
 
@@ -40,6 +40,7 @@ There is no login in Week 2 (login is Week 5), so no endpoint needs a session ye
 |---|---|---|
 | `file` | yes | The file. Its extension must be one of `.csv .json .jsonl .log .txt` |
 | `dataset_id` | yes | One of the `dataset_id` values from `GET /datasets` |
+| `source_host` | only for `web-access` | The server that wrote the log, because an access log does not name it. `GET /datasets` says which source needs it (29 Dec 2026) |
 
 In the browser:
 
@@ -75,7 +76,7 @@ Every error body has the same shape ([error-response.schema.json](api/schemas/er
 | 422 | `validation_error` | A field is missing or malformed | yes |
 | 422 | `invalid_evidence` | `POST /analysis-jobs` body is not a valid `EvidencePackage` | yes |
 | 404 | `not_found` | Unknown `upload_id` or `job_id` | n/a |
-| 409 | `duplicate_upload` | The same file (same SHA-256) was already uploaded for the same `dataset_id`, and that upload's ingest job has not failed. The `Location` header is `/uploads/{earlier upload_id}` and the message names it. A failed earlier upload does not count, so a retry works. Two identical uploads at once: exactly one is accepted ([error-duplicate-upload.json](api/examples/error-duplicate-upload.json)) | yes |
+| 409 | `duplicate_upload` | The same file (same SHA-256) was already uploaded for the same `dataset_id` and the same `source_host`, and that upload's ingest job has not failed. The `Location` header is `/uploads/{earlier upload_id}` and the message names it. A failed earlier upload does not count, so a retry works. Two identical uploads at once: exactly one is accepted ([error-duplicate-upload.json](api/examples/error-duplicate-upload.json)) | yes |
 | 409 | `report_not_available` | `GET /jobs/{id}/report` on a job that is not done or has no valid report | n/a |
 
 A rejected upload stores nothing and creates no job, which matches the wireframe state "Upload rejected" (`docs/wireframes.md` 4.2).

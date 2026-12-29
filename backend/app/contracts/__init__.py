@@ -2,8 +2,8 @@
 
 from app.contracts.audit import AuditEventType, AuditRecord, AuditResult, UserRole
 from app.contracts.common import SCHEMA_VERSION, EventRole, LabelStatus, RiskLevel
-from app.contracts.event import Event, EventLabel, Provenance
-from app.contracts.evidence import EvidenceEvent, EvidencePackage, IncidentContext
+from app.contracts.event import Detection, Event, EventLabel, Provenance, Severity
+from app.contracts.evidence import EvidenceAsset, EvidenceEvent, EvidencePackage, IncidentContext
 from app.contracts.incident import (
     AnalysisStatus,
     Incident,
@@ -42,9 +42,11 @@ __all__ = [
     "AuditEventType",
     "AuditRecord",
     "AuditResult",
+    "Detection",
     "Event",
     "EventLabel",
     "EventRole",
+    "EvidenceAsset",
     "EvidenceEvent",
     "EvidencePackage",
     "Finding",
@@ -66,6 +68,7 @@ __all__ = [
     "RiskLevel",
     "ScenarioId",
     "SequenceStep",
+    "Severity",
     "SplitReason",
     "UserRole",
 ]

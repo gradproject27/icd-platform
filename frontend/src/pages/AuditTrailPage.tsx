@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import { useParams, useSearchParams } from "react-router";
 import type { AuditRecord, AuditResult } from "../api/contracts";
 import { getAuditTrail } from "../api/incidents";
-import { AUDIT_REVIEWERS } from "../auth/roles";
+import { rolesWith } from "../auth/roles";
 import { useCurrentUser } from "../auth/useCurrentUser";
 import { PageState } from "../components/PageState";
 import { RoleGate } from "../components/RoleGate";
@@ -14,7 +14,10 @@ import { AUDIT_EVENT_LABELS, AUDIT_RESULT_LABELS, ROLE_LABELS } from "../labels"
 
 // Audit trail of one incident (S8-D11): C5's append-only records (C-14, FR-35) as written. Every
 // record about a simulated action carries the SIMULATED badge (NFR-SF-07). Filters live in the URL
-// query, like the incident list. A3: SOC Analyst and System Administrator review audit records.
+// query, like the incident list.
+
+/** The page shows the incident beside its records, so it needs both permissions. */
+const VIEWERS = rolesWith("incidents.read").filter((role) => rolesWith("incidents.read_audit").includes(role));
 
 const GROUPS = Object.keys(AUDIT_GROUP_LABELS) as AuditGroup[];
 const RESULTS = Object.keys(AUDIT_RESULT_LABELS) as AuditResult[];
@@ -30,12 +33,12 @@ export function AuditTrailPage() {
   const { incidentId = "" } = useParams();
   const current = useCurrentUser();
   // An allowed role reads the incident with its trail, so the workspace can show its state.
-  if (current.kind === "known" && AUDIT_REVIEWERS.includes(current.role)) {
+  if (current.kind === "known" && VIEWERS.includes(current.role)) {
     return <AuditTrail key={incidentId} incidentId={incidentId} />;
   }
   return (
     <IncidentWorkspace incidentId={incidentId} title={titleOf(incidentId)} current="audit">
-      <RoleGate current={current} allowed={AUDIT_REVIEWERS} what="audit records">
+      <RoleGate current={current} allowed={VIEWERS} what="audit records">
         {null}
       </RoleGate>
     </IncidentWorkspace>
@@ -103,8 +106,7 @@ function AuditRecords({ incidentId, load, retry }: RecordsProps) {
     <>
       <WorkspaceContext summary={load.summary} stub={load.stub} />
       <p className="muted">
-        Records are append-only and shown in the order they were written. Limiting a SOC Analyst to their own incidents
-        needs login (T2-15), so the trail of every incident is shown.
+        Records are append-only and shown in the order they were written.
       </p>
 
       {load.extra.length === 0 ? (

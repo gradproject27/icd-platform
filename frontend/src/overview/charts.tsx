@@ -10,7 +10,7 @@ import type { TimeSeries } from "./metrics";
 export type BarRow = { key: string; label: string; count: number; to: string; tone: string; shape?: ReactNode };
 
 /** Horizontal bars as a table: label, count (a link to the list behind it), bar. */
-export function BarTable({ caption, rows }: { caption: string; rows: BarRow[] }) {
+export function BarTable({ caption, rows, what = "incidents" }: { caption: string; rows: BarRow[]; what?: string }) {
   const max = Math.max(1, ...rows.map((row) => row.count));
   return (
     <table className="bar-table">
@@ -18,7 +18,7 @@ export function BarTable({ caption, rows }: { caption: string; rows: BarRow[] })
       <thead className="sr-only">
         <tr>
           <th scope="col">Group</th>
-          <th scope="col">Incidents</th>
+          <th scope="col">Count</th>
         </tr>
       </thead>
       <tbody>
@@ -29,7 +29,7 @@ export function BarTable({ caption, rows }: { caption: string; rows: BarRow[] })
               {row.label}
             </th>
             <td className="bar-table__count">
-              <Link to={row.to} aria-label={`${row.count} ${row.label} incidents`}>
+              <Link to={row.to} aria-label={`${row.count} ${row.label} ${what}`}>
                 {row.count}
               </Link>
             </td>

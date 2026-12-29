@@ -13,7 +13,8 @@
 
 | Module | What it does | Spec |
 |---|---|---|
-| `lifecycle.py` | The transition table T01 to T16 as data. `transition_for(state, trigger)` returns the transition or raises `TransitionRefused` (T15) | §3 |
+| `lifecycle.py` | The transition table T01 to T17 as data. `transition_for(state, trigger)` returns the transition or raises `TransitionRefused` (T15) | §3 |
+| `safety.py` | `assess(match, targets, config)`: may ICD act on this target without a person, and why not. See the spec, section 7a | §7a |
 | `freeze.py` | `check_freeze(incident, targets, window_open, config)`: every failing precondition, as reasons. `report_valid(incident)` | §5 |
 | `targets.py` | `find_targets(incident, events, config)`: target host, external source IP, involved account | §6, §9 |
 | `catalogue.py` | `lookup(targets, incident_type, confidence, config)`: the recommended or selected scenario, with its inputs | §9 |
@@ -36,7 +37,9 @@ An incident freezes only when all of these hold. `check_freeze` returns every re
 | 4 | No open window for the incident (also a unique index in the database) | | `window_already_open` |
 | 5 | A target host exists, because a freeze isolates a host (decision D3) | `find_targets` | `no_target_host` |
 
-A failed analysis never freezes: it takes T05 and writes `analysis.failed`.
+A failed analysis never freezes: it takes T05 (to `Escalated` since 29 Dec 2026), writes `analysis.failed` and notifies.
+
+A window that opens does not mean an automatic isolation. The isolation, and the system's selection at the deadline, also need the safety gate of the spec's section 7a: a protected, critical (tier 1 or 2), unknown or ambiguous target is never touched automatically, and its expired window goes to `Escalated` (T17).
 
 ## 3. Targets (decision D3)
 

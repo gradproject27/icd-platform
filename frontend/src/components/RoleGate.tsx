@@ -6,8 +6,8 @@ import { ROLE_LABELS } from "../labels";
 import { PageState } from "./PageState";
 
 /**
- * Shows its children only to the allowed roles (auth A3). It hides; it does not protect: the reads
- * behind these views check no role yet (gap: login, C5 T2-15). `what` completes "… can view …".
+ * Shows its children only to the allowed roles. It hides and explains; the server protects, by
+ * checking the permission of every request. `what` completes "… can view …".
  */
 export function RoleGate({
   current,

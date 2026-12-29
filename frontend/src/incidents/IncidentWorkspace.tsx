@@ -11,7 +11,7 @@ import { IncidentHeader } from "./IncidentHeader";
 // the explanation, the graph and the audit trail keeps the incident in view. The routes and deep
 // links are the same as before; each tab is an ordinary link to its own page.
 
-export type WorkspaceTab = "detail" | "report" | "explanation" | "graph" | "audit";
+export type WorkspaceTab = "detail" | "report" | "explanation" | "graph" | "audit" | "case-report";
 
 const TABS: { tab: WorkspaceTab; path: string; label: string }[] = [
   { tab: "detail", path: "", label: INCIDENT_DETAILS_TAB_LABEL },
@@ -19,6 +19,7 @@ const TABS: { tab: WorkspaceTab; path: string; label: string }[] = [
   { tab: "explanation", path: "/explanation", label: INCIDENT_SUBPAGE_LABELS.explanation },
   { tab: "graph", path: "/graph", label: INCIDENT_SUBPAGE_LABELS.graph },
   { tab: "audit", path: "/audit", label: INCIDENT_SUBPAGE_LABELS.audit },
+  { tab: "case-report", path: "/case-report", label: INCIDENT_SUBPAGE_LABELS["case-report"] },
 ];
 
 /** The states in which a human decision is open, so the workspace links to the decision page. */

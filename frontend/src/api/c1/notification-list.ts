@@ -1,12 +1,15 @@
 /* GENERATED from docs/api/schemas by scripts/gen-contract-types.mjs. Do not edit by hand. */
 
 /**
- * The four roles (D7.1).
+ * The five roles (P0-03). The first three stored values keep their older names, because
+ * audit records are never rewritten; security_engineer is only read from old records and
+ * cannot be given to an account any more.
  *
  * This interface was referenced by `NotificationList`'s JSON-Schema
  * via the `definition` "UserRole".
  */
-export type UserRole = "soc_analyst" | "soc_manager" | "security_engineer" | "system_administrator";
+export type UserRole =
+  "soc_analyst" | "soc_manager" | "system_administrator" | "risk_owner" | "auditor" | "security_engineer";
 /**
  * Audit event types (response spec section 11, auth doc; incident.* proposed by C3).
  *
@@ -34,7 +37,20 @@ export type AuditEventType =
   | "auth.lockout"
   | "access.refused"
   | "incident.created"
-  | "incident.updated";
+  | "incident.updated"
+  | "response.safety_escalated"
+  | "asset.created"
+  | "asset.updated"
+  | "asset.imported"
+  | "user.created"
+  | "user.updated"
+  | "dataset.uploaded"
+  | "analysis.requested"
+  | "raw_record.viewed"
+  | "case.assigned"
+  | "case.note_added"
+  | "case.verdict_recorded"
+  | "incident.report_exported";
 /**
  * Outcome of the audited operation.
  *

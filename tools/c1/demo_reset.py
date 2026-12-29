@@ -6,11 +6,16 @@ Standard library only; run from the repo root with the stack up (docker compose 
     python tools/c1/demo_reset.py --file <slice.csv> --dataset-id unsw-nb15   C2's demo slice
     python tools/c1/demo_reset.py --no-upload             only empty the platform
 
-Steps: stop the worker (no job half-runs during the reset), empty every app table and the
-stored uploads in a one-off worker container (app/demo/reset.py; the schema stays), start the
-worker, upload the demo file, and wait until it is ingested, correlated and every incident is
-analysed. Then it prints each incident's risk level, analysis and lifecycle status, and the
-response windows that opened, which is where demo paths A and B start.
+Sign in first and put the cookie in the environment (tools/c1/login.py):
+
+    export ICD_COOKIE=$(ICD_USER=... ICD_PASSWORD=... python tools/c1/login.py)
+
+Steps: stop the workers (no job half-runs during the reset), empty every app table and the
+stored uploads in a one-off container with the owner's database account (app/demo/reset.py; the
+schema and the accounts stay), start the workers, upload the demo file, and wait until it is
+ingested, correlated and every incident is analysed. Then it prints each incident's risk level,
+analysis and lifecycle status, and the response windows that opened, which is where demo paths A
+and B start.
 
 The default file is the C3 correlation fixture: with the stub model it gives one High incident
 that freezes (a response window opens) and others that do not.
@@ -71,14 +76,14 @@ def main() -> int:
     base = args.base_url.rstrip("/")
 
     print("== 1. Empty the platform")
-    compose("stop", "worker")
+    compose("stop", "worker", "worker-ai")
     try:
         compose(
-            "run", "--rm", "--no-deps", "-e", "ICD_ALLOW_RESET=1", "worker",
+            "run", "--rm", "--no-deps", "-e", "ICD_ALLOW_RESET=1", "migrate",
             "python", "-m", "app.demo.reset",
         )  # fmt: skip
     finally:
-        compose("start", "worker")
+        compose("start", "worker", "worker-ai")
     if args.no_upload:
         return 0
 

@@ -1,0 +1,339 @@
+# ICD's detection rules. Read by rules.py; docs/detection-rules.md explains them.
+#
+# A rule reads only what a log says, never a dataset label. `sources` limits it to the log formats
+# it was written for, so the labelled evaluation datasets are never judged by these rules.
+# Every rule needs a test that fires and a test that stays silent (tests/detection/test_rules.py).
+# Any change here must change config_version; a changed rule also gets a new `version`.
+#
+# confidence: how far a hit is trusted (0 to 1), an engineering judgement, not a measured rate.
+# attack_type: the ATT&CK technique name; its kill-chain stage and tactic are in
+# app/correlation/correlation.toml and tactics.toml.
+config_version = "detection-v2"
+
+# Findings of other security tools. Wazuh's levels run from 0 to 15; below min_level a finding is
+# stored as an event but does not raise an alert.
+[source_findings.wazuh-alerts]
+min_level = 7
+confidence = 0.7
+severity = { 7 = "medium", 12 = "high", 15 = "critical" }  # from this level upwards
+
+# ATT&CK technique IDs of source tools -> the names used here. Any other ID gives no attack type.
+[techniques]
+T1595 = "Active Scanning"
+T1190 = "Exploit Public-Facing Application"
+T1110 = "Brute Force"
+T1078 = "Valid Accounts"
+T1059 = "Command and Scripting Interpreter"
+T1548 = "Abuse Elevation Control Mechanism"
+T1136 = "Create Account"
+T1098 = "Account Manipulation"
+T1543 = "Create or Modify System Process"
+T1003 = "OS Credential Dumping"
+T1070 = "Indicator Removal"
+
+# ---- sign-ins (Linux and Windows) ----------------------------------------------------------------
+
+[[rules]]
+id = "auth-brute-force"
+version = 1
+title = "Repeated failed sign-ins from one address"
+description = "At least 5 failed sign-ins on one host from one address within 10 minutes."
+sources = ["linux-auth", "windows-events", "otrf"]
+severity = "medium"
+confidence = 0.8
+technique = "T1110"
+match = [{ field = "event_type", op = "is", value = ["logon_failure"] }]
+group_by = ["host", "src_ip"]
+window_minutes = 10
+min_events = 5
+false_positives = "A service or script with an old password; a user who forgot theirs."
+advice = "Check whether any sign-in from this address succeeded, and block the address if it is not yours."
+
+[[rules]]
+id = "auth-password-spraying"
+version = 1
+title = "One address tried many accounts"
+description = "Failed sign-ins for at least 5 different accounts from one address within 10 minutes."
+sources = ["linux-auth", "windows-events", "otrf"]
+severity = "medium"
+confidence = 0.8
+technique = "T1110"
+match = [{ field = "event_type", op = "is", value = ["logon_failure"] }]
+group_by = ["src_ip"]
+window_minutes = 10
+min_events = 5
+distinct = "user"
+false_positives = "A gateway or proxy that many people share."
+advice = "List the accounts that were tried and look for a successful sign-in to any of them."
+
+[[rules]]
+id = "auth-success-after-failures"
+version = 1
+title = "Successful sign-in after repeated failures"
+description = "A sign-in succeeded from an address that failed at least 5 times on the same host in the 30 minutes before."
+sources = ["linux-auth", "windows-events", "otrf"]
+severity = "high"
+confidence = 0.8
+technique = "T1078"
+match = [{ field = "event_type", op = "is", value = ["logon_success"] }]
+group_by = ["host", "src_ip"]
+window_minutes = 30
+after = { match = [{ field = "event_type", op = "is", value = ["logon_failure"] }], min_events = 5 }
+false_positives = "A person who mistyped the password several times and then succeeded."
+advice = "Ask the account's owner about the sign-in. If it was not them, disable the account and check what it did."
+
+# ---- Linux hosts ---------------------------------------------------------------------------------
+
+[[rules]]
+id = "linux-sudo-sensitive"
+version = 1
+title = "Sensitive command run with sudo"
+description = "sudo ran a command that reads password hashes, opens a remote shell, sets the setuid bit, or downloads and runs a script."
+sources = ["linux-auth"]
+severity = "high"
+confidence = 0.7
+technique = "T1548"
+match = [
+  { field = "event_type", op = "is", value = ["privileged_command"] },
+  { field = "extra.command", op = "regex", value = ['/etc/shadow\b', '\bvisudo\b|/etc/sudoers\b', '\bchmod\s+(?:u\+s|[42467]\d{3})\b', '\b(?:nc|ncat|netcat)\b.{0,80}\s-e\b', '/dev/tcp/', '\b(?:curl|wget)\b[^|]{0,300}\|\s*(?:ba|da|z)?sh\b'] },
+]
+group_by = ["host", "user"]
+window_minutes = 15
+false_positives = "Planned administration, for example a password audit."
+advice = "Confirm the command with the account's owner. If it was not planned, treat the host as compromised."
+
+[[rules]]
+id = "linux-sudo-denied"
+version = 1
+title = "sudo refused"
+description = "An account that may not use sudo tried to, or gave wrong passwords to sudo."
+sources = ["linux-auth"]
+severity = "medium"
+confidence = 0.6
+technique = "T1548"
+match = [
+  { field = "event_type", op = "is", value = ["privileged_command"] },
+  { field = "extra.action", op = "is", value = ["failed"] },
+]
+group_by = ["host", "user"]
+window_minutes = 15
+false_positives = "A new administrator who does not have the right yet."
+advice = "Ask the account's owner what they tried to do."
+
+[[rules]]
+id = "account-created"
+version = 1
+title = "New local account created"
+description = "A new account was created on a host."
+sources = ["linux-auth", "windows-events", "otrf"]
+severity = "medium"
+confidence = 0.6
+technique = "T1136"
+match = [{ field = "event_type", op = "is", value = ["account_created"] }]
+group_by = ["host"]
+window_minutes = 15
+false_positives = "Normal account management; packages that create a service account."
+advice = "Check for a request that explains the account. If there is none, disable it."
+
+[[rules]]
+id = "privileged-group-change"
+version = 1
+title = "Account added to an administrators group"
+description = "An account was added to sudo, wheel, admin, root, Administrators or Domain Admins."
+sources = ["linux-auth", "windows-events", "otrf"]
+severity = "high"
+confidence = 0.7
+technique = "T1098"
+match = [
+  { field = "event_type", op = "is", value = ["account_change"] },
+  { field = "extra.group", op = "is", value = ["sudo", "wheel", "admin", "adm", "root", "administrators", "domain admins", "enterprise admins"] },
+]
+group_by = ["host"]
+window_minutes = 15
+false_positives = "An approved change of rights."
+advice = "Check for an approval. If there is none, remove the account from the group."
+
+# ---- web servers ---------------------------------------------------------------------------------
+
+[[rules]]
+id = "web-scan"
+version = 1
+title = "Web server scanned for hidden pages"
+description = "One address asked for at least 15 different paths that failed (4xx) within 5 minutes."
+sources = ["web-access"]
+severity = "low"
+confidence = 0.8
+technique = "T1595"
+match = [
+  { field = "event_type", op = "is", value = ["http_request"] },
+  { field = "extra.status", op = "between", value = [400, 499] },
+]
+group_by = ["host", "src_ip"]
+window_minutes = 5
+min_events = 15
+distinct = "extra.path"
+false_positives = "A broken site with many dead links; your own vulnerability scanner."
+advice = "Look for requests from this address that did not fail."
+
+[[rules]]
+id = "web-sql-injection"
+version = 2
+title = "SQL injection attempt"
+description = "The address of a request holds typical SQL injection text."
+sources = ["web-access"]
+severity = "medium"
+confidence = 0.8
+technique = "T1190"
+match = [
+  { field = "event_type", op = "is", value = ["http_request"] },
+  { field = "extra.url_decoded", op = "regex", value = ['\bunion\b(?:[\s(]|/\*(?!!).{0,60}?\*/|/\*!\d*|\*/|(?:--|#)[^\n]{0,60}\n)++(?:(?:all|distinct)\b(?:[\s(]|/\*(?!!).{0,60}?\*/|/\*!\d*|\*/|(?:--|#)[^\n]{0,60}\n)++)?select\b', '''['"]\s*(?:or|and)\s+['"\d][^=]{0,20}=''', '\b(?:sleep|pg_sleep)\s*\(', '\bbenchmark\s*\(\s*\d+\s*,', '\binformation_schema`?\s*\.\s*`?(?!html?\b|php\b|aspx?\b|md\b)\w', ';\s*(?:drop(?:\s|/\*.{0,60}?\*/)++(?:table|database|schema|view|user)|insert(?:\s|/\*.{0,60}?\*/)++into|delete(?:\s|/\*.{0,60}?\*/)++from)\b', ';\s*update(?:\s|/\*.{0,60}?\*/)++\S{1,100}\s+set\b'] },
+]
+group_by = ["host", "src_ip"]
+window_minutes = 15
+false_positives = "A search for text that looks like SQL; a manual page such as sleep(3); a planned test."
+advice = "Check whether the server answered with success, and read the application's own log for that time."
+
+[[rules]]
+id = "web-path-traversal"
+version = 2
+title = "Attempt to read files outside the web site"
+description = "The address of a request tries to leave the web folder or names a system file."
+sources = ["web-access"]
+severity = "medium"
+confidence = 0.8
+technique = "T1190"
+match = [
+  { field = "event_type", op = "is", value = ["http_request"] },
+  { field = "extra.url_decoded", op = "regex", value = ['(?:\.\./|\.\.\\){2,}', '/etc/(?:passwd|shadow)(?!-?\w)', '\bwin\.ini(?!-?\w)'] },
+]
+group_by = ["host", "src_ip"]
+window_minutes = 15
+false_positives = "Rare: badly written links with many parent folders."
+advice = "Check the status and size of the answer. A success means that a file may have been read."
+
+[[rules]]
+id = "web-command-injection"
+version = 2
+title = "Attempt to run a command through the web site"
+description = "The address of a request holds a shell command, or a known remote code execution pattern."
+sources = ["web-access"]
+severity = "high"
+confidence = 0.8
+technique = "T1190"
+match = [
+  { field = "event_type", op = "is", value = ["http_request"] },
+  { field = "extra.url_decoded", op = "regex", value = ['(?:;|\||&&|`|\$\()\s*(?:(?:id|whoami|uname|bash|sh)\b(?![=-])|(?:cat|wget|curl|nc|ping)(?:\s+[^\s|]|\$|<))', '\$\{jndi:', '\b(?:cmd|exec|command)=(?:cat|id|whoami|uname|wget|curl|nc|bash|sh)\b(?![=-])'] },
+]
+group_by = ["host", "src_ip"]
+window_minutes = 15
+false_positives = "A list separated by | that ends in the word id; a page that legitimately takes such text."
+advice = "If the server answered with success, look for new processes and files on the host."
+
+[[rules]]
+id = "web-secret-file-read"
+version = 1
+title = "Configuration or secret file downloaded"
+description = "The server answered with success to a request for a file that should never be public."
+sources = ["web-access"]
+severity = "high"
+confidence = 0.8
+technique = "T1190"
+match = [
+  { field = "event_type", op = "is", value = ["http_request"] },
+  { field = "extra.status", op = "between", value = [200, 206] },
+  { field = "extra.path", op = "regex", value = ['/\.env$', '/\.git/(?:config|HEAD)$', '/\.aws/credentials$', '/wp-config\.php\.(?:bak|old|save|txt)$', '\.(?:sql|sql\.gz)$', '/id_rsa$'] },
+]
+group_by = ["host", "src_ip"]
+window_minutes = 15
+false_positives = "A server that answers every address with the same page (status 200)."
+advice = "Remove the file from the web folder and change every secret that was in it."
+
+# ---- Windows hosts (Security, Sysmon, PowerShell) ------------------------------------------------
+
+[[rules]]
+id = "windows-lsass-dump"
+version = 1
+title = "Password memory (LSASS) dumped"
+description = "A command line writes the memory of LSASS to a file."
+sources = ["windows-events", "otrf"]
+severity = "critical"
+confidence = 0.9
+technique = "T1003"
+match = [
+  { field = "event_type", op = "is", value = ["process_creation"] },
+  { field = "extra.CommandLine", op = "regex", value = ['''comsvcs(?:\.dll)?["']?\s*,?\s*(?:MiniDump|#\+?24)''', '\bprocdump(?:64)?(?:\.exe)?\b.{0,100}\blsass\b'] },
+]
+group_by = ["host"]
+window_minutes = 15
+false_positives = "A planned memory dump by support staff."
+advice = "Isolate the host and change the passwords of every account that signed in to it."
+
+[[rules]]
+id = "windows-lsass-access"
+version = 1
+title = "A process read the password memory (LSASS)"
+description = "A process opened LSASS with rights that allow reading its memory."
+sources = ["windows-events", "otrf"]
+severity = "high"
+confidence = 0.6
+technique = "T1003"
+match = [
+  { field = "event_type", op = "is", value = ["process_access"] },
+  { field = "extra.TargetImage", op = "regex", value = ['\\lsass\.exe$'] },
+  { field = "extra.GrantedAccess", op = "is", value = ["0x1010", "0x1410", "0x1438", "0x143a", "0x1f0fff", "0x1f1fff", "0x1f2fff", "0x1f3fff", "0x1fffff"] },
+]
+group_by = ["host"]
+window_minutes = 15
+false_positives = "Antivirus and monitoring agents."
+advice = "Identify the program. If it is not a known security product, isolate the host."
+
+[[rules]]
+id = "windows-log-cleared"
+version = 1
+title = "Security log cleared"
+description = "Someone erased the Windows security log."
+sources = ["windows-events", "otrf"]
+severity = "high"
+confidence = 0.9
+technique = "T1070"
+match = [{ field = "event_type", op = "is", value = ["audit_log_cleared"] }]
+group_by = ["host"]
+window_minutes = 15
+false_positives = "Rare: an administrator who clears logs by hand."
+advice = "Ask who cleared it, and use logs that were forwarded to another system."
+
+[[rules]]
+id = "windows-encoded-powershell"
+version = 1
+title = "PowerShell started with a hidden command"
+description = "PowerShell was started with an encoded command."
+sources = ["windows-events", "otrf"]
+severity = "medium"
+confidence = 0.6
+technique = "T1059"
+match = [
+  { field = "event_type", op = "is", value = ["process_creation"] },
+  { field = "extra.CommandLine", op = "regex", value = ['\b(?:powershell|pwsh)(?:\.exe)?\b.{0,300}\s-e(?:c|nc|ncodedcommand)?\s+[A-Za-z0-9+/=]{20,}'] },
+]
+group_by = ["host"]
+window_minutes = 15
+false_positives = "Management tools that encode their commands."
+advice = "Decode the command and check what it does."
+
+[[rules]]
+id = "windows-suspicious-service"
+version = 1
+title = "Service installed that runs a script or a temporary file"
+description = "A new Windows service starts a shell, PowerShell or a program from a temporary or administrative folder."
+sources = ["windows-events", "otrf"]
+severity = "high"
+confidence = 0.7
+technique = "T1543"
+match = [
+  { field = "event_type", op = "is", value = ["service_installation"] },
+  { field = "extra.ImagePath", op = "regex", value = ['\b(?:powershell|cmd|mshta|rundll32)(?:\.exe)?\b', '\\(?:temp|users\\public|admin\$)\\', '%comspec%'] },
+]
+group_by = ["host"]
+window_minutes = 15
+false_positives = "Some installers."
+advice = "Stop the service and examine the program that it starts."

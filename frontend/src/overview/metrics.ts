@@ -1,8 +1,8 @@
+import type { HourCount } from "../api/c1";
 import type { IncidentStatus, RiskLevel } from "../api/contracts";
-import type { IncidentSummary } from "../api/proposed";
 
-// Counts for the Overview page (SOC UI phase 3). They only count what GET /incidents returned;
-// no score, level or state is computed or changed here.
+// Order and time buckets of the Overview page (SOC UI phase 3). The database counts
+// (GET /incident-counts); no score, level or state is computed or changed here.
 
 export type LevelKey = RiskLevel | "none";
 
@@ -18,31 +18,6 @@ export const STATUS_ORDER: IncidentStatus[] = [
   "closed",
 ];
 
-/** The status the incident list filters on: a missing status reads as "new", as on that page. */
-export const statusOf = (item: IncidentSummary): IncidentStatus => item.incident.status ?? "new";
-
-export function countByLevel(items: IncidentSummary[]): Record<LevelKey, number> {
-  const counts: Record<LevelKey, number> = { high: 0, medium: 0, low: 0, none: 0 };
-  for (const { incident } of items) counts[incident.risk?.level ?? "none"] += 1;
-  return counts;
-}
-
-export function countByStatus(items: IncidentSummary[]): Record<IncidentStatus, number> {
-  const counts = Object.fromEntries(STATUS_ORDER.map((status) => [status, 0])) as Record<IncidentStatus, number>;
-  for (const item of items) counts[statusOf(item)] += 1;
-  return counts;
-}
-
-/** Incidents awaiting a human decision, newest first event first (the list's default order). */
-export function awaitingDecision(items: IncidentSummary[]): IncidentSummary[] {
-  return items
-    .filter((item) => statusOf(item) === "awaiting_human_decision")
-    .sort((a, b) => {
-      const diff = Date.parse(b.incident.first_event_at) - Date.parse(a.incident.first_event_at);
-      return diff !== 0 && !Number.isNaN(diff) ? diff : a.incident.incident_id.localeCompare(b.incident.incident_id);
-    });
-}
-
 export type TimeBucket = { start: number; count: number };
 export type TimeSeries = { unit: "hour" | "day"; buckets: TimeBucket[] };
 
@@ -52,11 +27,11 @@ export const MAX_HOUR_BUCKETS = 48;
 const HOUR_MS = 3_600_000;
 
 /**
- * Incidents per hour of their first event (dataset time, decision D10), in local time, with empty
+ * Incidents per hour of their first event, as counted by the API (dataset time, decision D10), in local time, with empty
  * hours filled in so gaps show. Per day when the span is longer than MAX_HOUR_BUCKETS hours.
  */
-export function perTimeBucket(items: IncidentSummary[]): TimeSeries {
-  const times = items.map(({ incident }) => Date.parse(incident.first_event_at)).filter((ms) => !Number.isNaN(ms));
+export function perTimeBucket(hours: HourCount[]): TimeSeries {
+  const times = hours.map(({ hour }) => Date.parse(hour));
   if (times.length === 0) return { unit: "hour", buckets: [] };
 
   const floorHour = (ms: number) => {
@@ -75,7 +50,10 @@ export function perTimeBucket(items: IncidentSummary[]): TimeSeries {
   const floor = unit === "hour" ? floorHour : floorDay;
 
   const counts = new Map<number, number>();
-  for (const ms of times) counts.set(floor(ms), (counts.get(floor(ms)) ?? 0) + 1);
+  for (const { hour, count } of hours) {
+    const start = floor(Date.parse(hour));
+    counts.set(start, (counts.get(start) ?? 0) + count);
+  }
 
   const buckets: TimeBucket[] = [];
   const end = floor(Math.max(...times));

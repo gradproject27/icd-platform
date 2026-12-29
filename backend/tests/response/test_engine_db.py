@@ -324,7 +324,7 @@ def test_failed_report_never_freezes(response, incident_a, events, analysed):
     response.start_analysis(incident_a.incident_id)
     outcome = response.record_analysis(analysed(incident_a, None), events)
     assert not outcome.froze and outcome.window is None
-    assert response.status_of(incident_a.incident_id) == S.UNDER_ANALYSIS
+    assert response.status_of(incident_a.incident_id) == S.ESCALATED  # T05 (P0-02): to a person
     assert response.window_of(incident_a.incident_id) is None
     assert types(response, incident_a.incident_id)[-1] == E.ANALYSIS_FAILED
 

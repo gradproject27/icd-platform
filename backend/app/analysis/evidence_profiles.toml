@@ -1,0 +1,31 @@
+# Which evidence fields each kind of source can supply (P0-01). Read by evidence_profile.py.
+#
+# Completeness asks "how much of what this source can record is present?". A network-flow record
+# never names a host or an account, so asking a flow for them measures the format, not the
+# evidence. A field a source CAN supply still counts against completeness when it is missing.
+# Nothing here changes the confidence formula or the 0.75 threshold (response.toml).
+#
+# `required` lists Event entity fields. Any change to a value must change config_version.
+config_version = "evidence-v2"  # v2: web-access
+
+[default]
+# Host and log sources, and any source without an entry below: the OD-16 key fields.
+kind = "host_log"
+required = ["host", "src_ip", "user"]
+
+[sources.unsw-nb15]
+kind = "network_flow"
+required = ["src_ip", "dst_ip"]
+
+[sources.nf-unsw-nb15-v3]
+kind = "network_flow"
+required = ["src_ip", "dst_ip"]
+
+[sources.nf-cse-cic-ids2018-v3]
+kind = "network_flow"
+required = ["src_ip", "dst_ip"]
+
+[sources.web-access]
+# An access log names the client; the server is given with the upload. An account is rare.
+kind = "web_log"
+required = ["host", "src_ip"]

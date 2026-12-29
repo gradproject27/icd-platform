@@ -2,12 +2,20 @@ import { useState } from "react";
 import { useLocation, useParams } from "react-router";
 import type { AnalysisReport, Incident } from "../api/contracts";
 import { ApiError } from "../api/errors";
-import { getIncidentEvents, getKeyFacts, getOriginalRecord, getReport } from "../api/incidents";
+import type { ConfidenceEvidence } from "../api/c1";
+import { getEvaluation, getIncidentEvents, getKeyFacts, getOriginalRecord, getReport } from "../api/incidents";
 import type { IncidentEventItem, IncidentKeyFacts, OriginalRecord } from "../api/proposed";
+import { can, useCurrentUser } from "../auth/useCurrentUser";
+import { EventId } from "../components/EventRef";
 import { PageState } from "../components/PageState";
 import { formatLocalDateTime } from "../countdown/clock";
+import { Assessment } from "../incidents/Assessment";
+import { AttackStory } from "../incidents/AttackStory";
+import { CasePanel } from "../incidents/CasePanel";
+import { CloseIncident } from "../incidents/CloseIncident";
 import { IncidentWorkspace, WorkspaceContext } from "../incidents/IncidentWorkspace";
 import { KeyFacts } from "../incidents/KeyFacts";
+import { RelatedIncidents } from "../incidents/RelatedIncidents";
 import { RiskAndConfidence } from "../incidents/RiskAndConfidence";
 import { useIncident } from "../incidents/useIncident";
 
@@ -15,21 +23,30 @@ import { useIncident } from "../incidents/useIncident";
 // Everything is read from the API as stored: C3's correlation and risk, C1's events, the
 // uploaded line for each event. Nothing is computed here.
 
+/** An incident can hold 500 events: the page reads them 100 at a time. */
+const EVENTS_PAGE = 100;
+
 interface Detail {
   events: IncidentEventItem[];
+  eventTotal: number;
+  evaluation: ConfidenceEvidence | null;
   report: AnalysisReport | null;
   facts: IncidentKeyFacts | null;
 }
 
-async function loadDetail(incidentId: string, signal: AbortSignal): Promise<Detail> {
-  const [events, report, facts] = await Promise.all([
-    getIncidentEvents(incidentId, signal),
+/** `cited`: an event the link points at, which has to be on the page wherever it is in the list. */
+async function loadDetail(incidentId: string, cited: string | null, signal: AbortSignal): Promise<Detail> {
+  const [first, report, facts, evaluation] = await Promise.all([
+    getIncidentEvents(incidentId, signal, { limit: EVENTS_PAGE, offset: 0 }),
     // The report only adds the risk justification here; a failed read must not hide the incident.
     getReport(incidentId, signal).catch(() => null),
     // Key facts (P1) are a summary of the events below; without them the page still works.
     getKeyFacts(incidentId, signal).catch(() => null),
+    getEvaluation(incidentId, signal).catch(() => null),
   ]);
-  return { events: events.items, report, facts };
+  const found = cited === null || first.items.some(({ event }) => event.event_id === cited);
+  const events = found || first.items.length >= first.total ? first : await getIncidentEvents(incidentId, signal);
+  return { events: events.items, eventTotal: events.total, report, facts, evaluation };
 }
 
 const dash = (value: string | null | undefined) => (value === null || value === undefined || value === "" ? "-" : value);
@@ -40,9 +57,9 @@ export function IncidentDetailPage() {
 }
 
 function IncidentDetail({ incidentId }: { incidentId: string }) {
-  const { load, retry } = useIncident(incidentId, (signal) => loadDetail(incidentId, signal));
   const { hash } = useLocation();
   const highlighted = hash.startsWith("#event-") ? decodeURIComponent(hash.slice("#event-".length)) : null;
+  const { load, retry, refresh } = useIncident(incidentId, (signal) => loadDetail(incidentId, highlighted, signal));
   const title = `Incident ${incidentId}`;
 
   if (load.kind !== "ready") {
@@ -65,14 +82,19 @@ function IncidentDetail({ incidentId }: { incidentId: string }) {
   return (
     <IncidentWorkspace incidentId={incidentId} title={title} current="detail" status={incident.status}>
       <WorkspaceContext summary={summary} stub={stub} />
+      <CloseIncident incidentId={incidentId} status={incident.status} verdict={summary.verdict} onChanged={retry} />
       <RiskAndConfidence incident={incident} confidence={incident.confidence} />
       <div className="workspace__grid">
         <div className="workspace__aside">
+          <CasePanel incidentId={incidentId} status={incident.status} onChanged={refresh} />
           <KeyFacts incidentId={incidentId} facts={extra.facts} />
+          <RelatedIncidents incidentId={incidentId} />
         </div>
         <div className="workspace__main">
+          <AttackStory incidentId={incidentId} labelled={summary.detected_by.includes("dataset_label")} />
           <RiskBox incident={incident} justification={extra.report?.risk_justification ?? null} />
-          <EventTimeline incidentId={incidentId} events={extra.events} highlighted={highlighted} onRetry={retry} />
+          <Assessment evidence={extra.evaluation} />
+          <EventTimeline incidentId={incidentId} firstEvents={extra.events} total={extra.eventTotal} highlighted={highlighted} onRetry={retry} />
         </div>
       </div>
     </IncidentWorkspace>
@@ -118,7 +140,7 @@ function RiskBox({ incident, justification }: { incident: Incident; justificatio
               <ul>
                 {risk.top_contributors.map((item) => (
                   <li key={item.event_id}>
-                    {item.technique} ({item.event_id}): {item.reason}
+                    {item.technique} (<EventId id={item.event_id} />): {item.reason}
                   </li>
                 ))}
               </ul>
@@ -138,13 +160,28 @@ function RiskBox({ incident, justification }: { incident: Incident; justificatio
 
 interface TimelineProps {
   incidentId: string;
-  events: IncidentEventItem[];
+  firstEvents: IncidentEventItem[];
+  total: number;
   highlighted: string | null;
   onRetry: () => void;
 }
 
 /** Related events as a timeline, oldest first, each with its original record on request. */
-function EventTimeline({ incidentId, events, highlighted, onRetry }: TimelineProps) {
+function EventTimeline({ incidentId, firstEvents, total, highlighted, onRetry }: TimelineProps) {
+  const [more, setMore] = useState<IncidentEventItem[]>([]);
+  const [reading, setReading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const events = [...firstEvents, ...more];
+  const readMore = () => {
+    setReading(true);
+    setError(null);
+    getIncidentEvents(incidentId, undefined, { limit: EVENTS_PAGE, offset: events.length })
+      .then(
+        (page) => setMore((before) => [...before, ...page.items]),
+        (cause: unknown) => setError(cause instanceof ApiError ? cause.message : "Unexpected error."),
+      )
+      .finally(() => setReading(false));
+  };
   if (events.length === 0) {
     return (
       <section className="box" aria-labelledby="events-heading">
@@ -156,7 +193,7 @@ function EventTimeline({ incidentId, events, highlighted, onRetry }: TimelinePro
   const start = Date.parse(events[0]?.event.timestamp ?? "");
   return (
     <section className="box" aria-labelledby="events-heading">
-      <h2 id="events-heading">Related events ({events.length})</h2>
+      <h2 id="events-heading">Related events ({total})</h2>
       <p className="muted">Oldest first. Context events share an entity in the window and are never treated as flagged.</p>
       <ol className="timeline" aria-label="Event timeline">
         {events.map((item) => (
@@ -169,6 +206,15 @@ function EventTimeline({ incidentId, events, highlighted, onRetry }: TimelinePro
           />
         ))}
       </ol>
+      {events.length < total && (
+        <p>
+          Showing {events.length} of {total}.{" "}
+          <button type="button" onClick={readMore} disabled={reading}>
+            {reading ? "Loading…" : `Show ${Math.min(EVENTS_PAGE, total - events.length)} more`}
+          </button>
+        </p>
+      )}
+      {error && <p role="alert">Could not read more events. {error}</p>}
     </section>
   );
 }
@@ -194,6 +240,9 @@ function TimelineEvent({
   highlighted: boolean;
 }) {
   const { event, role, link_keys } = item;
+  const detections = event.detections ?? [];
+  const current = useCurrentUser();
+  const mayReadRaw = current.kind !== "known" || can(current, "incidents.read_raw");
   const [original, setOriginal] = useState<Original>({ kind: "closed" });
   const label = event.label.attack_type ? `${event.label.status}, ${event.label.attack_type}` : event.label.status;
 
@@ -222,7 +271,7 @@ function TimelineEvent({
       </div>
       <div className="timeline__body">
         <p>
-          <strong className="role">{role === "flagged" ? "FLAGGED" : "context"}</strong> {event.event_id} ·{" "}
+          <strong className="role">{role === "flagged" ? "FLAGGED" : "context"}</strong> <EventId id={event.event_id} /> ·{" "}
           {event.event_type} · Linked by {link_keys.length > 0 ? link_keys.join(", ") : "(first)"}
         </p>
         <p>{event.summary}</p>
@@ -243,18 +292,28 @@ function TimelineEvent({
             <dt>User</dt>
             <dd>{dash(event.user)}</dd>
           </div>
-          <div>
-            <dt>Label</dt>
-            <dd>{label}</dd>
-          </div>
+          {detections.length > 0 && (
+            <div>
+              <dt>Detected by</dt>
+              <dd>{detections.map((found) => found.title).join("; ")}</dd>
+            </div>
+          )}
+          {event.label.status !== "unlabelled" && (
+            <div>
+              <dt>Dataset label</dt>
+              <dd>{label}</dd>
+            </div>
+          )}
           <div>
             <dt>Record</dt>
             <dd>{event.provenance.record_ref}</dd>
           </div>
         </dl>
-        <button type="button" className="link-button" onClick={toggleOriginal} aria-expanded={original.kind === "shown"}>
-          {original.kind === "shown" ? "Hide original record" : "Show original record"}
-        </button>
+        {mayReadRaw && (
+          <button type="button" className="link-button" onClick={toggleOriginal} aria-expanded={original.kind === "shown"}>
+            {original.kind === "shown" ? "Hide original record" : "Show original record"}
+          </button>
+        )}
         {original.kind === "loading" && <p role="status">Reading the original record…</p>}
         {original.kind === "error" && <p role="alert">{original.message}</p>}
         {original.kind === "shown" && (

@@ -140,7 +140,7 @@ def test_a_silent_model_is_retried_then_fails_and_never_freezes(
         assert job.error_code == "hpc_timeout"  # the backend's own code, not a generic one
     for incident in incidents(engine):
         assert incident.analysis_status == AnalysisStatus.FAILED and incident.confidence is None
-        assert lifecycle(engine, incident.incident_id) == IncidentStatus.UNDER_ANALYSIS
+        assert lifecycle(engine, incident.incident_id) == IncidentStatus.ESCALATED
     with Session(engine) as session:
         audited = session.scalars(
             select(AuditRow.incident_id).where(
@@ -164,7 +164,7 @@ def test_a_report_that_fails_the_checks_is_a_result_not_a_job_failure(
         assert api.analysis.report_id is None and api.analysis.confidence is None
     for incident in incidents(engine):
         assert incident.analysis_status == AnalysisStatus.FAILED
-        assert lifecycle(engine, incident.incident_id) == IncidentStatus.UNDER_ANALYSIS  # T05
+        assert lifecycle(engine, incident.incident_id) == IncidentStatus.ESCALATED  # T05
 
 
 def test_rerun_endpoint_queues_one_job_and_a_double_click_gets_the_same(

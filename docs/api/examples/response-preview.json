@@ -1,0 +1,91 @@
+{
+  "incident_id": "inc-351739ba4cd0cb3f",
+  "policy_version": "response-v2",
+  "automatic_allowed": false,
+  "safety_reasons": [
+    "asset_unknown"
+  ],
+  "asset_explanation": "web-01 is not in the asset register",
+  "scenarios": [
+    {
+      "scenario_id": "S1",
+      "title": "Keep the host isolated and flag it for investigation",
+      "recommended": false,
+      "possible": true,
+      "missing": null,
+      "target": {
+        "host": "web-01",
+        "ip": null,
+        "account": null
+      },
+      "parameters": {
+        "label": "SIMULATED",
+        "isolation": "applied",
+        "investigation_flag": true
+      },
+      "impact": "medium",
+      "revert": "Only an analyst ends the isolation (S4, response spec section 9).",
+      "comment_required": false
+    },
+    {
+      "scenario_id": "S2",
+      "title": "Isolate the host and block the source IP",
+      "recommended": true,
+      "possible": true,
+      "missing": null,
+      "target": {
+        "host": "web-01",
+        "ip": "203.0.113.50",
+        "account": null
+      },
+      "parameters": {
+        "label": "SIMULATED",
+        "isolation": "applied",
+        "block_ip": "203.0.113.50"
+      },
+      "impact": "high",
+      "revert": "The simulated IP block ends on its own after 60, 120 or 240 minutes (containment.toml); only an analyst ends the isolation (S4).",
+      "comment_required": false
+    },
+    {
+      "scenario_id": "S3",
+      "title": "Isolate the host and disable the involved account",
+      "recommended": false,
+      "possible": true,
+      "missing": null,
+      "target": {
+        "host": "web-01",
+        "ip": null,
+        "account": "deploy"
+      },
+      "parameters": {
+        "label": "SIMULATED",
+        "isolation": "applied",
+        "disable_account": "deploy"
+      },
+      "impact": "high",
+      "revert": "Only an analyst ends the isolation (S4) and re-enables the account; nothing ends on its own.",
+      "comment_required": false
+    },
+    {
+      "scenario_id": "S4",
+      "title": "Release isolation and raise monitoring",
+      "recommended": false,
+      "possible": true,
+      "missing": null,
+      "target": {
+        "host": "web-01",
+        "ip": null,
+        "account": null
+      },
+      "parameters": {
+        "label": "SIMULATED",
+        "isolation": "released",
+        "monitoring": "raised"
+      },
+      "impact": "low",
+      "revert": "An analyst can isolate the host again with S1, S2 or S3.",
+      "comment_required": false
+    }
+  ]
+}

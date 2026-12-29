@@ -12,15 +12,26 @@ locks the job row, so they cannot land after the job was taken back.
 """
 
 import uuid
+from collections.abc import Iterable, Iterator
+from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import Connection, Engine, delete, select, update
+from sqlalchemy import Connection, Engine, Select, delete, func, or_, select, update
 from sqlalchemy.orm import Session
 
-from app.api.schemas import ApiError, ErrorCode, Job, JobKind, JobStage, JobState
+from app.api.schemas import (
+    LIVE_SOURCES,
+    ApiError,
+    ErrorCode,
+    Job,
+    JobKind,
+    JobStage,
+    JobState,
+)
+from app.detection.models import AlertRow
 from app.incidents.models import IncidentRow
-from app.models import EventRow, JobRow, QuarantineRow
+from app.models import EventRow, JobRow, QuarantineRow, UploadRow
 
 
 def new_id(prefix: str) -> str:
@@ -51,12 +62,26 @@ def new_job(
     )
 
 
-def claim_next(engine: Engine, worker_id: str, now: datetime) -> JobRow | None:
-    """Take the oldest queued job, or return None when there is none."""
+def retry_delay(attempts: int, base: float, limit: float) -> timedelta:
+    """The wait before the next attempt: base, 2 x base, 4 x base ... never more than limit."""
+    return timedelta(seconds=min(base * 2 ** max(attempts - 1, 0), limit))
+
+
+def claim_next(
+    engine: Engine, worker_id: str, now: datetime, kinds: Iterable[JobKind] | None = None
+) -> JobRow | None:
+    """Take the oldest queued job that is due, or return None when there is none.
+
+    `kinds` limits a worker to its lane (P0-04), so a long analysis never blocks an upload."""
+    lane = [] if kinds is None else [JobRow.kind.in_([k.value for k in kinds])]
     with Session(engine, expire_on_commit=False) as session, session.begin():
         job = session.scalars(
             select(JobRow)
-            .where(JobRow.state == JobState.QUEUED.value)
+            .where(
+                JobRow.state == JobState.QUEUED.value,
+                or_(JobRow.not_before.is_(None), JobRow.not_before <= now),
+                *lane,
+            )
             .order_by(JobRow.created_at, JobRow.job_id)
             .limit(1)
             .with_for_update(skip_locked=True)
@@ -68,6 +93,7 @@ def claim_next(engine: Engine, worker_id: str, now: datetime) -> JobRow | None:
         job.attempts += 1
         job.started_at = job.started_at or now
         job.worker_id = worker_id
+        job.not_before = None
         job.heartbeat_at = now
         job.counts = None
         return job
@@ -100,6 +126,38 @@ def holds(connection: Connection, job_id: str, owner: str) -> bool:
         .with_for_update()
     )
     return held is not None
+
+
+def unfinished_uploads() -> Select[tuple[str | None]]:
+    """Uploads that are not read completely: waiting for another attempt, or their worker died.
+    What they hold may disappear, so no other upload may rely on it."""
+    return select(JobRow.upload_id).where(
+        JobRow.kind == JobKind.INGEST.value,
+        JobRow.state != JobState.DONE.value,
+        JobRow.upload_id.is_not(None),
+    )
+
+
+@contextmanager
+def source_turn(engine: Engine, job: JobRow) -> Iterator[None]:
+    """One upload of a live source at a time, whatever the number of workers: each one compares
+    itself with the uploads before it, for replays and for attacks that span two files. The lock
+    belongs to the connection, so a worker that dies gives it back. The caller marks the job as
+    done or failed inside it."""
+    with Session(engine) as session:
+        dataset = session.scalar(
+            select(UploadRow.dataset_id).where(UploadRow.upload_id == job.upload_id)
+        )
+    if job.kind != JobKind.INGEST.value or dataset not in {s.value for s in LIVE_SOURCES}:
+        yield
+        return
+    key = func.hashtext(f"icd-ingest:{dataset}")
+    with engine.connect().execution_options(isolation_level="AUTOCOMMIT") as connection:
+        connection.execute(select(func.pg_advisory_lock(key)))
+        try:
+            yield
+        finally:
+            connection.execute(select(func.pg_advisory_unlock(key)))
 
 
 def heartbeat(engine: Engine, job_id: str, worker_id: str, now: datetime) -> bool:
@@ -151,40 +209,61 @@ def finish(
     return True
 
 
-def requeue(engine: Engine, job_id: str, worker_id: str) -> bool:
-    """Put a running job back in the queue for another attempt (a model that did not answer).
-    The caller checks attempts < max_attempts first."""
-    return _update_owned(
-        engine,
-        job_id,
-        worker_id,
-        {"state": JobState.QUEUED.value, "stage": None, "worker_id": None, "counts": None},
-    )
-
-
-def fail(
-    engine: Engine, job_id: str, worker_id: str, now: datetime, code: ErrorCode, message: str
+def requeue(
+    engine: Engine, job_id: str, worker_id: str, not_before: datetime | None = None
 ) -> bool:
+    """Put a running job back in the queue for another attempt (a model that did not answer),
+    not to be taken before `not_before`. The caller checks attempts < max_attempts first."""
     return _update_owned(
         engine,
         job_id,
         worker_id,
         {
-            "state": JobState.FAILED.value,
+            "state": JobState.QUEUED.value,
             "stage": None,
-            "finished_at": now,
             "worker_id": None,
-            "error_code": code.value,
-            "error_message": message,
             "counts": None,
+            "not_before": not_before,
         },
     )
 
 
+def fail(
+    engine: Engine,
+    job_id: str,
+    worker_id: str,
+    now: datetime,
+    code: ErrorCode,
+    message: str,
+    upload_id: str | None = None,
+) -> bool:
+    """Mark the job failed. What it stored of `upload_id` is deleted in the same transaction, so
+    a worker that stops here cannot leave rows of a failed job behind."""
+    with engine.begin() as connection:
+        if not holds(connection, job_id, worker_id):
+            return False
+        connection.execute(
+            update(JobRow)
+            .where(JobRow.job_id == job_id)
+            .values(
+                state=JobState.FAILED.value,
+                stage=None,
+                finished_at=now,
+                worker_id=None,
+                error_code=code.value,
+                error_message=message,
+                counts=None,
+            )
+        )
+        if upload_id is not None:
+            delete_upload_rows(connection, upload_id)
+    return True
+
+
 def delete_upload_rows(connection: Connection | Session, upload_id: str) -> None:
-    """Delete everything stored from one upload: its incidents (with their event links),
+    """Delete everything stored from one upload: its alerts, incidents (with their event links),
     events and quarantined records."""
-    for model in (IncidentRow, EventRow, QuarantineRow):
+    for model in (AlertRow, IncidentRow, EventRow, QuarantineRow):
         connection.execute(delete(model).where(model.upload_id == upload_id))
 
 

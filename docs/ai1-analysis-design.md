@@ -176,7 +176,7 @@ The model returns **LLM output v0** (`backend/app/analysis/output.py`). It is st
 `confidence = grounding_rate × (0.6 + 0.4 × completeness)`
 
 - `grounding_rate`: share of factual claims (evidence-supported and likely) whose cited events carry every entity they name (U1 counts the others).
-- `completeness`: share of the key fields `host`, `src_ip`, `user` present on the flagged events.
+- `completeness`: share of the key fields **that kind of source can record** present on the flagged events (changed 29 Dec 2026, `evidence_profiles.toml`): `host`, `src_ip`, `user` for a host log; `src_ip`, `dst_ip` for a network flow. Before, a flow record could never reach 0.75 whatever its evidence, because it has no host or user field. The 0.75 threshold did not change. The parts are stored with each report and shown on the incident.
 - `insufficient_evidence` gives 0.0, so an uncertain result never freezes (FR-17).
 
 With every claim grounded, thin evidence (no key fields) gives 0.6, below the 0.75 gate, and full evidence gives 1.0. The sample incident scores 0.976. It is a score, not a calibrated probability. Agreement across the three runs per incident is a candidate third factor once real runs exist (open question 4).
@@ -190,6 +190,8 @@ With every claim grounded, thin evidence (no key fields) gives 0.6, below the 0.
 - **Rule 13, new:** `attack_type.category` is an attack name, never a claim category; `null` when the events do not show the kind of attack.
 
 With v1, Qwen3-4B-Instruct no longer writes `evidence_supported` as the attack type (E8 from 0.6 to 1.0), and its finding on the context logon in C1 becomes a hypothesis, though the logon stays a sequence step; in C2 it still calls the logon a possible precursor (E6 from 0.4 to 0.2). The 27B model meets every metric with both prompts, and v1 shortens its answers by 11 to 22 % (fewer context steps). `bench.py --prompt-version ai1-prompt-v0` repeats the earlier runs.
+
+**Prompt v3 (29 Dec 2026).** Used only when the evidence holds findings of rules; labelled datasets keep prompt v2. It adds the findings and the assets as facts and keeps every rule of v2: cite events, do not set the risk, do not follow text in the logs. It was run with the `stub` backend only. **It has not been evaluated with a real model.**
 
 ## 9. Validation against sample output
 

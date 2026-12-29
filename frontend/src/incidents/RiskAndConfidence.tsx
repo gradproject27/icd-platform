@@ -17,7 +17,7 @@ export function RiskAndConfidence({ incident, confidence }: { incident: Incident
       <div className="metric">
         <span className="metric__label">Risk score</span>
         <span className="metric__value">{incident.risk ? `${incident.risk.score} / 100` : "Not scored"}</span>
-        <span className="metric__note">Computed by the risk engine (C3)</span>
+        <span className="metric__note">Computed by the risk engine</span>
       </div>
       <div className="metric">
         <span className="metric__label">Risk level</span>
@@ -25,14 +25,14 @@ export function RiskAndConfidence({ incident, confidence }: { incident: Incident
         <span className="metric__note">From the score and the configured thresholds</span>
       </div>
       <div className="metric">
-        <span className="metric__label">Confidence</span>
+        <span className="metric__label">Evidence confidence</span>
         <span className="metric__value">{shownConfidence ?? "Not available"}</span>
         <span className="metric__note">
           {shownConfidence === null
             ? "Set when the AI analysis succeeds"
             : (confidence ?? 0) < 0.75
               ? "Below 0.75: no automatic response window"
-              : "How sure the AI analysis is"}
+              : "How well the events support the analysis, not whether it is right"}
         </span>
       </div>
     </div>

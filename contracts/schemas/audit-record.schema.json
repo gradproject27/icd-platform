@@ -23,7 +23,20 @@
         "auth.lockout",
         "access.refused",
         "incident.created",
-        "incident.updated"
+        "incident.updated",
+        "response.safety_escalated",
+        "asset.created",
+        "asset.updated",
+        "asset.imported",
+        "user.created",
+        "user.updated",
+        "dataset.uploaded",
+        "analysis.requested",
+        "raw_record.viewed",
+        "case.assigned",
+        "case.note_added",
+        "case.verdict_recorded",
+        "incident.report_exported"
       ],
       "title": "AuditEventType",
       "type": "string"
@@ -40,12 +53,14 @@
       "type": "string"
     },
     "UserRole": {
-      "description": "The four roles (D7.1).",
+      "description": "The five roles (P0-03). The first three stored values keep their older names, because\naudit records are never rewritten; security_engineer is only read from old records and\ncannot be given to an account any more.",
       "enum": [
         "soc_analyst",
         "soc_manager",
-        "security_engineer",
-        "system_administrator"
+        "system_administrator",
+        "risk_owner",
+        "auditor",
+        "security_engineer"
       ],
       "title": "UserRole",
       "type": "string"

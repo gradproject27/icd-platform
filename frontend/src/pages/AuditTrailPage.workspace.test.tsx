@@ -34,7 +34,7 @@ function show() {
 
 describe("AuditTrailPage in the workspace", () => {
   it("keeps the heading and the tabs for a role that may not view audit records, and reads no audit", async () => {
-    const fetchMock = serve("soc_manager");
+    const fetchMock = serve("risk_owner");
     show();
     expect(await screen.findByRole("note")).toHaveTextContent("can view audit records");
     expect(screen.getByRole("heading", { level: 1, name: `Audit trail of incident ${ID}` })).toBeInTheDocument();

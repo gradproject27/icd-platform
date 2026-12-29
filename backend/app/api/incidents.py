@@ -4,38 +4,41 @@ Thin wiring only: the incidents come from C1's store (migration 0005, C3's corre
 as stored), the status, window, decisions and audit from C5's response engine. Nothing here
 computes a risk score, picks a scenario or changes the engine's rules.
 
-Until login exists (C5, T2-15), a decision is made as the development identity in ICD_DEV_USER
-and ICD_DEV_ROLE (decision S8-D4); without them every decision is refused with 403.
+Who may call what is decided in front of every route (app/auth/access.py, P0-03). A decision is
+recorded as the signed-in user; nothing in a request can name another one.
 """
 
 import asyncio
-import os
+import time
 from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import asdict
-from datetime import timedelta
-from typing import Annotated
+from datetime import UTC, datetime, timedelta
+from enum import StrEnum
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query, Response, WebSocket, WebSocketDisconnect
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
-from sqlalchemy import Engine, select
+from sqlalchemy import Engine, func, or_, select
 from sqlalchemy.orm import Session
 
+from app.analysis.confidence import ConfidenceBasis
 from app.analysis.grounding import MASKED_TOKEN
-from app.analysis.store import latest_report
+from app.analysis.store import latest_report, load_confidence_basis
 from app.api.errors import ApiException
 from app.api.schemas import (
     AuditTrail,
     ContainmentList,
-    CurrentUser,
     DecisionRecord,
     DecisionRequest,
     EntityRiskIncident,
     EntityRiskItem,
     EntityRiskList,
     ErrorCode,
+    HourCount,
+    IncidentCounts,
     IncidentEntities,
     IncidentEventItem,
     IncidentEventList,
@@ -48,19 +51,34 @@ from app.api.schemas import (
     RecentDecision,
     RecentDecisionList,
     ResponseWindow,
+    RiskLevelFilter,
     ScenarioCatalogue,
     ScenarioItem,
     SimulatedContainment,
 )
+from app.assets.schemas import RatedAsset
+from app.audit.log import append_audit
+from app.auth.access import (
+    POLICY_VIOLATION,
+    CurrentIdentity,
+    RawReader,
+    audit_raw_view,
+    still_allowed,
+)
+from app.auth.permissions import Permission
+from app.cases.models import IncidentCaseRow
+from app.cases.store import Verdict, write_verdict
 from app.contracts import (
     AnalysisReport,
+    AnalysisStatus,
     AuditEventType,
     AuditRecord,
     Event,
     Incident,
     IncidentStatus,
+    LabelStatus,
     ScenarioId,
-    UserRole,
+    Severity,
 )
 from app.correlation.entity_risk import (
     EntityRiskConfig,
@@ -69,9 +87,11 @@ from app.correlation.entity_risk import (
     load_entity_risk_config,
 )
 from app.db import get_engine
+from app.detection.models import AlertEventRow, AlertRow
 from app.evidence.store import load_masking_map, unmask_report
 from app.incidents.key_facts import key_facts
 from app.incidents.models import IncidentEventRow, IncidentRow
+from app.incidents.store import load_assessments
 from app.ingest.lines import read_original
 from app.jobs.analysis import queue_analysis
 from app.jobs.queue import utcnow
@@ -86,8 +106,9 @@ from app.settings import get_settings
 
 router = APIRouter()
 
-# Incidents per list answer. Filters and sort run in the browser (decision D8).
+# Largest page of each list, and the default, so older callers still get what they got.
 MAX_INCIDENTS = 1000
+MAX_INCIDENT_EVENTS = 1000
 
 
 def response_engine() -> ResponseEngine:
@@ -128,6 +149,7 @@ def _summaries(engine: Engine, rows: list[IncidentRow]) -> list[IncidentSummary]
                 EventRow.src_ip,
                 EventRow.dst_ip,
             )
+            .distinct()  # an incident has up to 500 events and few entities
             .join(
                 EventRow,
                 (EventRow.upload_id == IncidentEventRow.upload_id)
@@ -141,6 +163,43 @@ def _summaries(engine: Engine, rows: list[IncidentRow]) -> list[IncidentSummary]
                 select(IncidentLifecycleRow).where(IncidentLifecycleRow.incident_id.in_(ids))
             )
         }
+        evidence = (
+            select(
+                IncidentEventRow.incident_id,
+                func.bool_or(EventRow.label_status == LabelStatus.FLAGGED.value),
+            )
+            .join(
+                EventRow,
+                (EventRow.upload_id == IncidentEventRow.upload_id)
+                & (EventRow.event_id == IncidentEventRow.event_id),
+            )
+            .where(IncidentEventRow.incident_id.in_(ids), IncidentEventRow.role == "flagged")
+            .group_by(IncidentEventRow.incident_id)
+        )
+        labelled = dict(session.execute(evidence).all())
+        raised: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
+        for incident_id, source, alert_id in session.execute(
+            select(IncidentEventRow.incident_id, AlertRow.source, AlertRow.alert_id)
+            .join(
+                AlertEventRow,
+                (AlertEventRow.upload_id == IncidentEventRow.upload_id)
+                & (AlertEventRow.event_id == IncidentEventRow.event_id),
+            )
+            .join(AlertRow, AlertRow.alert_id == AlertEventRow.alert_id)
+            .where(
+                IncidentEventRow.incident_id.in_(ids),
+                AlertRow.upload_id == IncidentEventRow.upload_id,  # as alerts_of_incident
+                AlertEventRow.role == "match",
+            )
+            .distinct()
+        ):
+            raised[incident_id][source].add(alert_id)
+        cases = {
+            row.incident_id: row
+            for row in session.scalars(
+                select(IncidentCaseRow).where(IncidentCaseRow.incident_id.in_(ids))
+            )
+        }
     by_incident = defaultdict(list)
     for incident_id, *values in entity_rows:
         by_incident[incident_id].append(tuple(values))
@@ -151,8 +210,16 @@ def _summaries(engine: Engine, rows: list[IncidentRow]) -> list[IncidentSummary]
         if tracked is not None:
             # C5's engine owns the status once it tracks the incident (response-engine.md 6).
             incident = incident.model_copy(update={"status": IncidentStatus(tracked.status)})
+        alerts, case = raised[row.incident_id], cases.get(row.incident_id)
         items.append(
             IncidentSummary(
+                detected_by=[
+                    *sorted(alerts),
+                    *(["dataset_label"] if labelled.get(row.incident_id) else []),
+                ],
+                alert_count=sum(len(found) for found in alerts.values()),
+                assignee=case.assignee if case else None,
+                verdict=case.verdict if case else None,
                 incident=incident,
                 entities=_entities(by_incident[row.incident_id]),
                 recommended_scenario_id=(
@@ -172,19 +239,162 @@ def _incident_row(session: Session, incident_id: str) -> IncidentRow:
     return row
 
 
+class IncidentSort(StrEnum):
+    """`-` is descending. Ties go to the incident ID, so pages never overlap."""
+
+    NEWEST = "-first_event_at"
+    OLDEST = "first_event_at"
+    LAST_ACTIVITY = "-last_event_at"
+    HIGHEST_RISK = "-risk_score"
+    LOWEST_RISK = "risk_score"
+
+
+_SORTS = {
+    IncidentSort.NEWEST: IncidentRow.first_event_at.desc(),
+    IncidentSort.OLDEST: IncidentRow.first_event_at,
+    IncidentSort.LAST_ACTIVITY: IncidentRow.last_event_at.desc(),
+    IncidentSort.HIGHEST_RISK: IncidentRow.risk_score.desc().nulls_last(),
+    IncidentSort.LOWEST_RISK: IncidentRow.risk_score.asc().nulls_last(),
+}
+
+
+# The engine owns the status; an incident it does not track yet is new.
+_STATUS = func.coalesce(IncidentLifecycleRow.status, IncidentStatus.NEW.value)
+_FINISHED = (IncidentStatus.RESOLVED.value, IncidentStatus.CLOSED.value)
+_ANALYSIS = func.coalesce(
+    IncidentRow.data["analysis_status"].as_string(), AnalysisStatus.NOT_STARTED.value
+)
+_LEVEL = func.coalesce(IncidentRow.risk_level, RiskLevelFilter.NOT_SCORED.value)
+
+
 @router.get("/incidents", response_model=IncidentList)
 def list_incidents(
+    who: CurrentIdentity,
     upload_id: Annotated[str | None, Query(max_length=128)] = None,
+    status: Annotated[list[IncidentStatus] | None, Query()] = None,
+    risk_level: Annotated[list[RiskLevelFilter] | None, Query()] = None,
+    q: Annotated[
+        str | None,
+        Query(max_length=200, description="Part of the ID or type, or an exact host, IP or user."),
+    ] = None,
+    owner: Annotated[
+        Literal["mine", "nobody"] | None, Query(description="Whose work it is; default all.")
+    ] = None,
+    assignee: Annotated[str | None, Query(max_length=64)] = None,
+    verdict: Annotated[list[Verdict] | None, Query()] = None,
+    open_only: Annotated[bool, Query(description="Leave out resolved and closed.")] = False,
+    analysis_status: Annotated[list[AnalysisStatus] | None, Query()] = None,
+    sort: IncidentSort = IncidentSort.NEWEST,
+    limit: Annotated[int, Query(ge=1, le=MAX_INCIDENTS)] = MAX_INCIDENTS,
+    offset: Annotated[int, Query(ge=0)] = 0,
 ) -> IncidentList:
+    """Filters, order, total and page are done by the database (P0-11)."""
     engine = get_engine()
-    with Session(engine) as session:
-        query = select(IncidentRow).order_by(
-            IncidentRow.first_event_at.desc(), IncidentRow.incident_id
+    query = (
+        select(IncidentRow)
+        .outerjoin(
+            IncidentLifecycleRow, IncidentLifecycleRow.incident_id == IncidentRow.incident_id
         )
-        if upload_id is not None:
-            query = query.where(IncidentRow.upload_id == upload_id)
-        rows = list(session.scalars(query.limit(MAX_INCIDENTS)))
-    return IncidentList(items=_summaries(engine, rows))
+        .outerjoin(IncidentCaseRow, IncidentCaseRow.incident_id == IncidentRow.incident_id)
+    )
+    if owner == "mine":
+        query = query.where(IncidentCaseRow.assignee == who.user)
+    elif owner == "nobody":
+        query = query.where(IncidentCaseRow.assignee.is_(None))
+    if assignee is not None:
+        query = query.where(IncidentCaseRow.assignee == assignee)
+    if verdict:
+        query = query.where(IncidentCaseRow.verdict.in_([v.value for v in verdict]))
+    if open_only:
+        query = query.where(_STATUS.not_in(_FINISHED))
+    if analysis_status:
+        query = query.where(_ANALYSIS.in_([s.value for s in analysis_status]))
+    if upload_id is not None:
+        query = query.where(IncidentRow.upload_id == upload_id)
+    if status:
+        query = query.where(_STATUS.in_([s.value for s in status]))
+    if risk_level:
+        query = query.where(_LEVEL.in_([v.value for v in risk_level]))
+    if q and (wanted := q.strip()):
+        names = or_(
+            *(column == wanted for column in (EventRow.host, EventRow.src_ip, EventRow.user))
+        )
+        about = (
+            select(IncidentEventRow.incident_id)
+            .join(
+                EventRow,
+                (EventRow.upload_id == IncidentEventRow.upload_id)
+                & (EventRow.event_id == IncidentEventRow.event_id),
+            )
+            .where(EventRow.suspicious, names)
+        )
+        query = query.where(
+            or_(
+                IncidentRow.incident_id.icontains(wanted, autoescape=True),
+                IncidentRow.incident_type.icontains(wanted, autoescape=True),
+                IncidentRow.incident_id.in_(about),
+            )
+        )
+    with Session(engine) as session:
+        total = session.scalar(select(func.count()).select_from(query.subquery())) or 0
+        page = query.order_by(_SORTS[sort], IncidentRow.incident_id).limit(limit).offset(offset)
+        rows = list(session.scalars(page))
+    return IncidentList(items=_summaries(engine, rows), total=total, limit=limit, offset=offset)
+
+
+@router.get("/incident-counts", response_model=IncidentCounts)
+def incident_counts() -> IncidentCounts:
+    """The numbers of the overview and configuration pages, right however many there are."""
+    hour = func.date_trunc("hour", IncidentRow.first_event_at, "UTC")
+    risk_version = IncidentRow.data[("risk", "config_version")].as_string()
+    correlation_version = IncidentRow.data["correlation_config_version"].as_string()
+    with Session(get_engine()) as session:
+
+        def counts(key) -> list[tuple]:
+            query = (
+                select(key, func.count())
+                .select_from(IncidentRow)
+                .outerjoin(
+                    IncidentLifecycleRow,
+                    IncidentLifecycleRow.incident_id == IncidentRow.incident_id,
+                )
+                .group_by(key)
+                .order_by(key)
+            )
+            return [(value, n) for value, n in session.execute(query) if value is not None]
+
+        by_status, by_level = counts(_STATUS), counts(_LEVEL)
+        by_hour, by_analysis = counts(hour), counts(_ANALYSIS)
+        risk_versions, correlation_versions = counts(risk_version), counts(correlation_version)
+        unassigned = session.scalar(
+            select(func.count())
+            .select_from(IncidentRow)
+            .outerjoin(
+                IncidentLifecycleRow, IncidentLifecycleRow.incident_id == IncidentRow.incident_id
+            )
+            .outerjoin(IncidentCaseRow, IncidentCaseRow.incident_id == IncidentRow.incident_id)
+            .where(_STATUS.not_in(_FINISHED), IncidentCaseRow.assignee.is_(None))
+        )
+        verdicts = session.execute(
+            select(IncidentCaseRow.verdict, func.count())
+            .where(IncidentCaseRow.verdict.is_not(None))
+            .group_by(IncidentCaseRow.verdict)
+        ).all()
+        severities = session.execute(
+            select(AlertRow.severity, func.count()).group_by(AlertRow.severity)
+        ).all()
+    return IncidentCounts(
+        total=sum(n for _, n in by_status),
+        by_status={**dict.fromkeys(IncidentStatus, 0), **dict(by_status)},
+        by_risk_level={**dict.fromkeys(RiskLevelFilter, 0), **dict(by_level)},
+        by_hour=[HourCount(hour=start.astimezone(UTC), count=n) for start, n in by_hour],
+        risk_config_versions=dict(risk_versions),
+        correlation_config_versions=dict(correlation_versions),
+        by_analysis_status={**dict.fromkeys(AnalysisStatus, 0), **dict(by_analysis)},
+        unassigned_open=unassigned or 0,
+        by_verdict={**dict.fromkeys([v.value for v in Verdict], 0), **dict(verdicts)},
+        alerts_by_severity={**dict.fromkeys(Severity, 0), **dict(severities)},
+    )
 
 
 @router.get("/entity-risk", response_model=EntityRiskList)
@@ -198,19 +408,25 @@ def entity_risk_list(
         if upload_id is not None:
             query = query.where(IncidentRow.upload_id == upload_id)
         rows = list(session.scalars(query.limit(MAX_INCIDENTS)))
-        events = [
-            Event.model_validate(data)
-            for data in session.scalars(
-                select(EventRow.data)
-                .join(
-                    IncidentEventRow,
-                    (EventRow.upload_id == IncidentEventRow.upload_id)
-                    & (EventRow.event_id == IncidentEventRow.event_id),
-                )
-                .where(IncidentEventRow.incident_id.in_([r.incident_id for r in rows]))
+        # Only flagged events count, and they are read one batch at a time (P0-11).
+        flagged = session.scalars(
+            select(EventRow.data)
+            .join(
+                IncidentEventRow,
+                (EventRow.upload_id == IncidentEventRow.upload_id)
+                & (EventRow.event_id == IncidentEventRow.event_id),
             )
-        ]
-    report = entity_risk([Incident.model_validate(r.data) for r in rows], events, config)
+            .where(
+                IncidentEventRow.incident_id.in_([r.incident_id for r in rows]),
+                IncidentEventRow.role == "flagged",
+            )
+            .execution_options(yield_per=1000)
+        )
+        report = entity_risk(
+            [Incident.model_validate(r.data) for r in rows],
+            (Event.model_validate(data) for data in flagged),
+            config,
+        )
     return entity_risk_answer(report, config)
 
 
@@ -247,33 +463,72 @@ def get_incident(incident_id: str) -> IncidentSummary:
 
 
 @router.get("/incidents/{incident_id}/events", response_model=IncidentEventList)
-def incident_events(incident_id: str) -> IncidentEventList:
+def incident_events(
+    incident_id: str,
+    raw_reader: RawReader,
+    limit: Annotated[int, Query(ge=1, le=MAX_INCIDENT_EVENTS)] = MAX_INCIDENT_EVENTS,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> IncidentEventList:
+    """The linked events by time, one page. Only the page is read from the database. They come
+    without the raw text of the log, unless a reader who may see it asks."""
+    linked = (EventRow.upload_id == IncidentEventRow.upload_id) & (
+        EventRow.event_id == IncidentEventRow.event_id
+    )
+    of_incident = IncidentEventRow.incident_id == incident_id
     with Session(get_engine()) as session:
-        row = _incident_row(session, incident_id)
-        incident = Incident.model_validate(row.data)
-        stored = {
-            event_id: data
-            for event_id, data in session.execute(
-                select(EventRow.event_id, EventRow.data)
-                .join(
-                    IncidentEventRow,
-                    (EventRow.upload_id == IncidentEventRow.upload_id)
-                    & (EventRow.event_id == IncidentEventRow.event_id),
-                )
-                .where(IncidentEventRow.incident_id == incident_id)
-            )
-        }
-    items = [
-        IncidentEventItem(
-            event=Event.model_validate(stored[link.event_id]),
-            role=link.role,
-            link_keys=link.link_keys,
+        _incident_row(session, incident_id)
+        total = session.scalar(
+            select(func.count()).select_from(IncidentEventRow).where(of_incident)
         )
-        for link in incident.events
-        if link.event_id in stored
-    ]
-    items.sort(key=lambda item: (item.event.timestamp, item.event.event_id))
-    return IncidentEventList(items=items)
+        rows = session.execute(
+            select(EventRow.data, IncidentEventRow.role, IncidentEventRow.link_keys)
+            .join(IncidentEventRow, linked)
+            .where(of_incident)
+            .order_by(EventRow.timestamp, EventRow.event_id)
+            .limit(limit)
+            .offset(offset)
+        ).all()
+    events = [Event.model_validate(data) for data, _, _ in rows]
+    if raw_reader is None:
+        events = [event.without_raw_text() for event in events]
+    elif events:
+        audit_raw_view(raw_reader, {"events": len(events), "offset": offset}, incident_id)
+    return IncidentEventList(
+        items=[
+            IncidentEventItem(event=event, role=role, link_keys=keys)
+            for event, (_, role, keys) in zip(events, rows, strict=True)
+        ],
+        total=total or 0,
+        limit=limit,
+        offset=offset,
+    )
+
+
+class ConfidenceEvidence(BaseModel):
+    """How the analysis confidence was reached (P0-01). Three separate judgements, never one
+    number: how sure the detection is, how far the evidence supports the report, and the business
+    risk, which is in the incident's risk and does not use the other two."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    confidence: float | None
+    basis: ConfidenceBasis | None = Field(
+        description="Parts of the evidence confidence; null for reports stored before evidence-v1."
+    )
+    assets: list[RatedAsset] | None = Field(description="Register entries behind the latest score.")
+
+
+@router.get("/incidents/{incident_id}/evaluation", response_model=ConfidenceEvidence)
+def incident_evaluation(incident_id: str) -> ConfidenceEvidence:
+    engine = get_engine()
+    with Session(engine) as session:
+        incident = Incident.model_validate(_incident_row(session, incident_id).data)
+    scored = load_assessments(engine, incident_id)
+    return ConfidenceEvidence(
+        confidence=incident.confidence,
+        basis=load_confidence_basis(engine, incident_id),
+        assets=scored[-1]["assets"] if scored else None,
+    )
 
 
 @router.get("/incidents/{incident_id}/key-facts", response_model=IncidentKeyFacts)
@@ -300,8 +555,9 @@ def incident_key_facts(incident_id: str, response: EngineDep) -> IncidentKeyFact
 
 
 @router.get("/incidents/{incident_id}/events/{event_id}/original", response_model=OriginalRecord)
-def original_record(incident_id: str, event_id: str) -> OriginalRecord:
-    """The uploaded line an event came from (FR-05). It is the raw record, not masked."""
+def original_record(incident_id: str, event_id: str, who: CurrentIdentity) -> OriginalRecord:
+    """The uploaded line an event came from (FR-05). It is the raw record, not masked, so reading
+    it is audited."""
     with Session(get_engine()) as session:
         row = _incident_row(session, incident_id)
         linked = session.get(IncidentEventRow, (incident_id, event_id))
@@ -331,6 +587,7 @@ def original_record(incident_id: str, event_id: str) -> OriginalRecord:
             ErrorCode.ORIGINAL_NOT_AVAILABLE,
             "The uploaded file for this event is no longer stored.",
         ) from None
+    audit_raw_view(who, {"event_id": event_id}, incident_id)
     return OriginalRecord(
         event_id=event.event_id,
         record_ref=event.provenance.record_ref,
@@ -480,31 +737,6 @@ def recent_decisions(
 # ---- decisions -------------------------------------------------------------------------------
 
 
-def dev_identity() -> tuple[str, UserRole] | None:
-    """The development identity until login exists (S8-D4), or None."""
-    user = os.environ.get("ICD_DEV_USER", "").strip()
-    role = os.environ.get("ICD_DEV_ROLE", "").strip()
-    if not user or role not in {r.value for r in UserRole}:
-        return None
-    return user, UserRole(role)
-
-
-@router.get("/me", response_model=CurrentUser)
-def current_user() -> CurrentUser:
-    """Who the API acts as, so the dashboard can apply its role rules (S8-D9). The dashboard
-    only hides or explains with it; every permission that exists is checked on the server."""
-    identity = dev_identity()
-    if identity is None:
-        raise ApiException(
-            401,
-            ErrorCode.NOT_AUTHENTICATED,
-            "No signed-in user. Login comes with T2-15; for local development set "
-            "ICD_DEV_USER and ICD_DEV_ROLE.",
-        )
-    user, role = identity
-    return CurrentUser(user=user, role=role)
-
-
 # ---- notifications (S8-D8) -------------------------------------------------------------------
 
 
@@ -594,26 +826,19 @@ def get_decision(incident_id: str, response: EngineDep) -> DecisionRecord:
 
 
 @router.post("/incidents/{incident_id}/decisions", status_code=201, response_model=DecisionRecord)
-def post_decision(incident_id: str, body: DecisionRequest, response: EngineDep) -> DecisionRecord:
+def post_decision(
+    incident_id: str, body: DecisionRequest, response: EngineDep, who: CurrentIdentity
+) -> DecisionRecord:
     with Session(get_engine()) as session:
         _incident_row(session, incident_id)
-    identity = dev_identity()
-    if identity is None:
-        raise ApiException(
-            403,
-            ErrorCode.NOT_AUTHORIZED,
-            "No signed-in user. Login comes with T2-15; for local development set "
-            "ICD_DEV_USER and ICD_DEV_ROLE.",
-        )
-    actor, role = identity
     if body.decision.value == "reject" and body.scenario_id is not None:
         raise ApiException(422, ErrorCode.VALIDATION_ERROR, "A reject takes no scenario_id.")
     try:
         response.decide(
             incident_id,
             EngineDecision(body.decision.value),
-            actor=actor,
-            role=role,
+            actor=who.user,
+            role=who.role,
             scenario_id=body.scenario_id,
             comment=body.comment,
             window_id=body.window_id,
@@ -639,11 +864,61 @@ def post_decision(incident_id: str, body: DecisionRequest, response: EngineDep) 
     return decision
 
 
+class CloseRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    comment: Annotated[str, Field(max_length=2000)] | None = None
+    verdict: Verdict | None = Field(
+        default=None,
+        description="Needed when none is recorded yet; the comment is then its reason.",
+    )
+
+
+@router.post("/incidents/{incident_id}/close", response_model=IncidentSummary)
+def close_incident(
+    incident_id: str,
+    response: EngineDep,
+    who: CurrentIdentity,
+    body: CloseRequest | None = None,
+) -> IncidentSummary:
+    """T13: a person confirms that a resolved incident is finished, and says what it was."""
+    engine = get_engine()
+    comment = (body.comment or "").strip() if body else ""
+    verdict = body.verdict if body else None
+    with Session(engine) as session:
+        row = _incident_row(session, incident_id)
+        case = session.get(IncidentCaseRow, incident_id)
+    if response.status_of(incident_id) == IncidentStatus.RESOLVED:
+        if verdict is None and (case is None or case.verdict is None):
+            raise ApiException(
+                422, ErrorCode.VERDICT_REQUIRED, "Record a verdict before closing the incident."
+            )
+        if verdict is not None and not comment:
+            raise ApiException(
+                422, ErrorCode.VALIDATION_ERROR, "Say in the comment why you chose the verdict."
+            )
+
+    def record(session: Session, now: datetime) -> None:
+        if verdict is not None:
+            write_verdict(session, incident_id, verdict, comment, now, who)
+
+    try:
+        response.close(
+            incident_id, actor=who.user, role=who.role, comment=comment or None, also=record
+        )
+    except (TransitionRefused, KeyError):
+        raise ApiException(
+            409, ErrorCode.NOT_RESOLVED, "Only a resolved incident can be closed."
+        ) from None
+    return _summaries(engine, [row])[0]
+
+
 # ---- WebSocket: response-window events for the countdown (spec section 7, S8-D3) -----------
 
 # How often the server reads the window. The countdown itself runs from deadline_at and
 # server_time, so this only sets how soon a decision or an expiry reaches the page.
 POLL_SECONDS = 0.5
+SESSION_CHECK_SECONDS = 5.0  # a socket is closed this soon after its session ends
 
 
 def _window_events(previous: WindowView | None, current: WindowView | None) -> list[dict]:
@@ -684,6 +959,7 @@ async def window_socket(
     if previous is not None and previous.status == "open":
         for event in _window_events(None, previous):
             await websocket.send_json(event)
+    checked = time.monotonic()
     try:
         while True:
             try:
@@ -691,6 +967,11 @@ async def window_socket(
                 await asyncio.wait_for(websocket.receive_text(), timeout=POLL_SECONDS)
             except TimeoutError:
                 pass
+            if time.monotonic() - checked >= SESSION_CHECK_SECONDS:
+                checked = time.monotonic()
+                if not await run_in_threadpool(still_allowed, websocket, Permission.READ_INCIDENTS):
+                    await websocket.close(POLICY_VIOLATION, "The session ended.")
+                    return
             current = await run_in_threadpool(response.window_of, incident_id)
             for event in _window_events(previous, current):
                 await websocket.send_json(event)
@@ -713,7 +994,10 @@ class AnalysisRequest(BaseModel):
 
 @router.post("/incidents/{incident_id}/analysis", status_code=202, response_model=JobAccepted)
 def queue_incident_analysis(
-    incident_id: str, http_response: Response, body: AnalysisRequest | None = None
+    incident_id: str,
+    http_response: Response,
+    who: CurrentIdentity,
+    body: AnalysisRequest | None = None,
 ) -> JobAccepted:
     """Queue an AI analysis of a stored incident. The ingest job already queues one for every
     incident; this is for a re-run (for example after the model became reachable again).
@@ -721,13 +1005,24 @@ def queue_incident_analysis(
     engine = get_engine()
     with Session(engine) as session:
         _incident_row(session, incident_id)
-    job, _ = queue_analysis(
+    job, created = queue_analysis(
         engine,
         incident_id,
         force=bool(body and body.force),
         now=utcnow(),
         max_attempts=get_settings().job_max_attempts,
     )
+    if created:
+        with Session(engine) as session, session.begin():
+            append_audit(
+                session,
+                utcnow(),
+                AuditEventType.ANALYSIS_REQUESTED,
+                {"job_id": job.job_id, "force": bool(body and body.force)},
+                incident_id=incident_id,
+                actor=who.user,
+                role=who.role,
+            )
     status_url = f"/jobs/{job.job_id}"
     http_response.headers["Location"] = status_url
     return JobAccepted(job_id=job.job_id, status_url=status_url)

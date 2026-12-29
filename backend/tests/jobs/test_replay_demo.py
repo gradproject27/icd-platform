@@ -55,7 +55,10 @@ def test_offline_recording_is_replayed_by_the_platform(upload, fixture_events, e
     assert all(i.analysis_status == AnalysisStatus.SUCCEEDED for i in stored)
     models, windows = _models_and_windows(engine)
     assert models == {MODEL_PREFIX + "fake-27b"}
-    assert len(windows) == 1  # the fixture's High incident, as with a live model
+    # Only High incidents open a window, the highest one included, as with a live model.
+    high = {i.incident_id for i in stored if i.risk.level == "high"}
+    opened = {w.incident_id for w in windows}
+    assert max(stored, key=lambda i: i.risk.score).incident_id in opened and opened <= high
 
 
 def test_export_from_the_platform_matches_after_reset(upload, fixture_events, engine, settings):

@@ -1,5 +1,6 @@
 """Event: one normalized security event, built by C2 (FR-02, FR-04, FR-05, FR-40, FR-41)."""
 
+from enum import StrEnum
 from typing import Annotated, Literal, Self
 
 from pydantic import Field, IPvAnyAddress, StringConstraints, model_validator
@@ -39,6 +40,38 @@ class EventLabel(_Contract):
         if (self.status == LabelStatus.UNLABELLED) != (self.raw_value is None):
             raise ValueError("status must be unlabelled exactly when raw_value is null")
         return self
+
+
+class Severity(StrEnum):
+    """How serious a detection is by itself, before the asset is known (contracts 1.6)."""
+
+    CRITICAL = "critical"
+    HIGH = "high"
+    MEDIUM = "medium"
+    LOW = "low"
+    INFO = "info"
+
+
+SEVERITY_ORDER = tuple(Severity)  # most serious first
+
+
+class Detection(_Contract):
+    """Why an event is suspicious: an ICD rule, or the source tool's own finding (contracts 1.6).
+
+    It is never made from a dataset label, and a dataset label is never made from it."""
+
+    rule_id: Id = Field(description="The ICD rule, or the source tool's rule number.")
+    rule_version: NonEmptyStr = Field(description="Version of the rule or its rule set.")
+    source: Literal["icd_rule", "source_tool"] = Field(description="Who decided.")
+    title: NonEmptyStr = Field(description="What was detected, in plain words.")
+    severity: Severity
+    confidence: float = Field(
+        ge=0, le=1, description="How far the rule is trusted, from its definition."
+    )
+    attack_type: NonEmptyStr | None = Field(
+        default=None, description="MITRE ATT&CK technique name; null when none is certain."
+    )
+    technique_id: NonEmptyStr | None = Field(default=None, description="For example T1110.")
 
 
 class Provenance(_Contract):
@@ -92,3 +125,37 @@ class Event(_Contract):
         default_factory=dict,
         description="Source fields that were not mapped (FR-02). Never columns listed in CON-20.",
     )
+    detections: list[Detection] = Field(
+        default_factory=list,
+        exclude_if=lambda value: not value,
+        description="Rule and source-tool findings about this event (contracts 1.6); left out of "
+        "the JSON when there are none.",
+    )
+
+    def without_raw_text(self) -> "Event":
+        """For a reader who did not ask for, or may not see, log lines. extra_fields are the
+        source's own values: the message, the command, the address of a request."""
+        return self.model_copy(update={"extra_fields": {}})
+
+    @property
+    def suspicious(self) -> bool:
+        """A detection found it, or its dataset labels it as an attack."""
+        return bool(self.detections) or self.label.status == LabelStatus.FLAGGED
+
+    @property
+    def detection(self) -> Detection | None:
+        """The most serious detection; ties go to the first rule ID."""
+        return min(
+            self.detections,
+            key=lambda d: (SEVERITY_ORDER.index(d.severity), d.rule_id),
+            default=None,
+        )
+
+    @property
+    def attack_type(self) -> str | None:
+        """The dataset's attack type, else that of the most serious detection that names one."""
+        if self.label.attack_type is not None:
+            return self.label.attack_type
+        named = [d for d in self.detections if d.attack_type is not None]
+        best = min(named, key=lambda d: (SEVERITY_ORDER.index(d.severity), d.rule_id), default=None)
+        return best.attack_type if best else None

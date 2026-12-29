@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "package_id": "pkg-inc-4ae151291ae09c7d-ddd00c39edb1",
+  "package_id": "pkg-inc-4ae151291ae09c7d-1443e96e489f",
   "incident_id": "inc-4ae151291ae09c7d",
   "created_at": "2026-01-15T23:00:00Z",
   "incident": {
@@ -26,7 +26,7 @@
       "dst_ip": null,
       "user": null,
       "summary": "Scan of host-01, 40 minutes after its last flagged event",
-      "source": "fx-042"
+      "source": "record-01"
     }
   ],
   "total_event_count": 1,

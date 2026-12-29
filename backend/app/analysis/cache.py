@@ -20,6 +20,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Protocol
 
+from app.analysis.evidence_profile import DEFAULT_PROFILE, EvidenceProfile
 from app.contracts import AnalysisReport, EvidencePackage
 
 CACHE_KEY_VERSION = "ai1-cache-v1"
@@ -27,7 +28,12 @@ CACHE_KEY_VERSION = "ai1-cache-v1"
 VOLATILE_PACKAGE_FIELDS = {"created_at"}
 
 
-def cache_document(evidence: EvidencePackage, prompt_version: str, model_id: str) -> str:
+def cache_document(
+    evidence: EvidencePackage,
+    prompt_version: str,
+    model_id: str,
+    profile: EvidenceProfile = DEFAULT_PROFILE,
+) -> str:
     """The exact text that is hashed. Sorted keys and no spaces, so it is the same everywhere."""
     if not evidence.masked:
         raise ValueError("only masked evidence packages are cached (NFR-S-07)")
@@ -37,12 +43,20 @@ def cache_document(evidence: EvidencePackage, prompt_version: str, model_id: str
         "prompt_version": prompt_version,
         "model": model_id,
     }
+    if profile.required != DEFAULT_PROFILE.required:
+        # The stored confidence depends on it; a default-profile key stays what it always was.
+        document["evidence_profile"] = [profile.config_version, *profile.required]
     return json.dumps(document, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
 
 
-def cache_key(evidence: EvidencePackage, prompt_version: str, model_id: str) -> str:
+def cache_key(
+    evidence: EvidencePackage,
+    prompt_version: str,
+    model_id: str,
+    profile: EvidenceProfile = DEFAULT_PROFILE,
+) -> str:
     """SHA-256 of the masked package, the prompt version and the model pin, lower-case hex."""
-    text = cache_document(evidence, prompt_version, model_id)
+    text = cache_document(evidence, prompt_version, model_id, profile)
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 

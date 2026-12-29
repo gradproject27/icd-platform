@@ -960,3 +960,106 @@
   font-family: var(--font-mono);
   font-size: var(--fs-xs);
 }
+
+/* Forms, pagers and row buttons */
+
+.form-error {
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--divider);
+  border-left: 4px solid var(--bad);
+  border-radius: var(--r-md);
+}
+
+.form--narrow {
+  max-width: 28rem;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 0 var(--sp-5);
+}
+
+.form-grid > h2,
+.form-grid > .form-error,
+.form-grid > .field--check,
+.form-grid > .row-actions {
+  grid-column: 1 / -1;
+}
+
+.field--check {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.row-actions {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3);
+  margin: var(--sp-4) 0;
+}
+
+.plain-list {
+  margin: var(--sp-3) 0;
+  padding-left: var(--sp-5);
+}
+
+.plain-list li + li {
+  margin-top: var(--sp-2);
+}
+
+.topbar__tools button,
+.row-actions button,
+.data-table time {
+  white-space: nowrap;
+}
+
+/* Alert severity: a second scale next to risk, so it has bars instead of the risk shapes. */
+
+.chip--alert-critical { color: var(--surface); background: var(--sev-high); border-color: var(--sev-high); }
+.chip--alert-high { color: var(--sev-high); }
+.chip--alert-medium { color: var(--sev-medium); }
+.chip--alert-low { color: var(--sev-low); }
+.chip--alert-info { color: var(--muted); }
+
+.tone--alert-critical,
+.tone--alert-high { --tone: var(--sev-high); }
+.tone--alert-medium { --tone: var(--sev-medium); }
+.tone--alert-low { --tone: var(--sev-low); }
+.tone--alert-info { --tone: var(--idle); }
+
+.cell-note {
+  display: block;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: 400;
+}
+
+.verdict {
+  font-weight: 600;
+}
+
+/* A description list with the term above its text, for prose. */
+
+.stacked-list {
+  margin: 0;
+}
+
+.stacked-list dt {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+
+.stacked-list dd {
+  margin: 0 0 var(--sp-3);
+  overflow-wrap: anywhere;
+}

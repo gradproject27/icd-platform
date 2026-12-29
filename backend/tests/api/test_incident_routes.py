@@ -102,7 +102,9 @@ def response(clock):
 
 
 @pytest.fixture
-def client(stored, response):
+def client(stored, response, register_asset):
+    for host in sorted({e.host for e in EVENTS if e.host}):
+        register_asset(host)  # tier 3: the safety gate lets the system act (P0-08)
     app.dependency_overrides[response_engine] = lambda: response
     yield TestClient(app)
     app.dependency_overrides.clear()
@@ -159,7 +161,12 @@ def test_list_by_upload(client, stored):
     assert len(client.get("/incidents", params={"upload_id": stored}).json()["items"]) == len(
         INCIDENTS
     )
-    assert client.get("/incidents", params={"upload_id": "upl-none"}).json() == {"items": []}
+    assert client.get("/incidents", params={"upload_id": "upl-none"}).json() == {
+        "items": [],
+        "total": 0,
+        "limit": 1000,
+        "offset": 0,
+    }
 
 
 def test_unknown_incident_is_404_in_the_error_shape(client):
@@ -229,7 +236,7 @@ def test_key_facts_of_incident_a(client):
     assert facts["origin_ip"] == "203.0.113.10"
     attack_types = [i["value"] for i in facts["attack_types"]]
     assert attack_types == ["Reconnaissance", "Exploits", "Backdoors"]
-    assert facts["network_config_version"] == "response-v1"
+    assert facts["network_config_version"] == "response-v2"
     # Only flagged events: context fx-003 (10.10.5.5, port 80) is not an indicator.
     assert "10.10.5.5" not in [i["value"] for i in facts["internal_ips"]]
     assert "fx-003" not in {e for i in facts["destination_ports"] for e in i["event_ids"]}
@@ -349,8 +356,8 @@ def test_decision_needs_an_identity(client, response, monkeypatch):
     monkeypatch.delenv("ICD_DEV_USER", raising=False)
     freeze(response)
     answer = client.post(f"/incidents/{A.incident_id}/decisions", json={"decision": "reject"})
-    assert answer.status_code == 403
-    assert error_code(answer) == "not_authorized"
+    assert answer.status_code == 401
+    assert error_code(answer) == "not_authenticated"
 
 
 def test_approve_records_the_decision_and_the_simulated_action(client, response, analyst):
@@ -410,7 +417,7 @@ def test_containments_show_the_simulated_ip_block_and_its_end(client, response, 
 def test_scenarios_carry_impact_and_how_they_are_reverted(client):
     # P6: display metadata beside response.toml's catalogue; nothing selects from it.
     answer = client.get("/scenarios").json()
-    assert (answer["config_version"], answer["meta_version"]) == ("response-v1", "scenario-meta-v1")
+    assert (answer["config_version"], answer["meta_version"]) == ("response-v2", "scenario-meta-v1")
     items = {item["scenario_id"]: item for item in answer["items"]}
     assert list(items) == ["S1", "S2", "S3", "S4"]
     assert (items["S2"]["impact"], items["S2"]["needs"], items["S2"]["automatic"]) == (
@@ -527,9 +534,13 @@ def test_notifications_after_a_record_and_limit(client, response):
 # ---- WebSocket -------------------------------------------------------------------------------
 
 
+WINDOW_SOCKET = f"/ws/response-windows?incident_id={A.incident_id}"
+OUR_ORIGIN = {"Origin": "http://testserver"}
+
+
 def test_socket_sends_opened_then_decided(client, response):
     freeze(response)
-    with client.websocket_connect(f"/ws/response-windows?incident_id={A.incident_id}") as ws:
+    with client.websocket_connect(WINDOW_SOCKET, headers=OUR_ORIGIN) as ws:
         opened = ws.receive_json()
         assert opened["type"] == "response_window.opened"
         assert opened["deadline_at"] == "2026-11-17T09:01:00.000Z"
@@ -544,7 +555,7 @@ def test_socket_sends_opened_then_decided(client, response):
 
 
 def test_socket_sends_opened_when_a_window_opens_later(client, response):
-    with client.websocket_connect(f"/ws/response-windows?incident_id={A.incident_id}") as ws:
+    with client.websocket_connect(WINDOW_SOCKET, headers=OUR_ORIGIN) as ws:
         freeze(response)
         assert ws.receive_json()["type"] == "response_window.opened"
 
@@ -560,3 +571,85 @@ def test_window_events_between_two_reads(stored, response, clock):
     response_engine_.expire_due()
     expired = response_engine_.window_of(A.incident_id)
     assert [e["type"] for e in _window_events(opened, expired)] == ["response_window.expired"]
+
+
+# ---- pages, filters and order (P0-11) --------------------------------------------------------
+
+
+def listed(client, **params):
+    answer = client.get("/incidents", params=params)
+    assert answer.status_code == 200, answer.text
+    body = answer.json()
+    return [i["incident"]["incident_id"] for i in body["items"]], body["total"]
+
+
+@pytest.mark.parametrize("sort", ["-first_event_at", "first_event_at", "-risk_score", "risk_score"])
+def test_pages_cover_every_incident_once(client, sort):
+    everything, total = listed(client, sort=sort)
+    assert total == len(everything) == len(INCIDENTS)
+    paged = []
+    for offset in range(0, total, 2):
+        page, of = listed(client, sort=sort, limit=2, offset=offset)
+        assert of == total
+        paged += page
+    assert paged == everything
+
+
+def test_filters_and_total_agree(client, response):
+    high = {i.incident_id for i in INCIDENTS if i.risk.level == "high"}
+    found, total = listed(client, risk_level="high", limit=1)
+    assert total == len(high) and set(found) <= high
+    assert listed(client, status="new")[1] == len(INCIDENTS)
+    freeze(response)
+    assert listed(client, status="awaiting_human_decision") == ([A.incident_id], 1)
+    assert listed(client, status="new")[1] == len(INCIDENTS) - 1
+    assert listed(client, status=["new", "awaiting_human_decision"])[1] == len(INCIDENTS)
+    assert listed(client, q=A.incident_id[4:].upper()) == ([A.incident_id], 1)
+    assert listed(client, q="%")[1] == 0
+    assert client.get("/incidents", params={"sort": "actor"}).status_code == 422
+    assert client.get("/incidents", params={"limit": 1001}).status_code == 422
+
+
+def test_event_pages(client):
+    everything = client.get(f"/incidents/{A.incident_id}/events").json()
+    assert everything["total"] == len(everything["items"]) == len(A.events)
+    second = client.get(f"/incidents/{A.incident_id}/events", params={"limit": 1, "offset": 1})
+    assert second.json()["items"] == everything["items"][1:2]
+    assert second.json()["total"] == everything["total"]
+
+
+# ---- closure (T13) ---------------------------------------------------------------------------
+
+
+def test_only_a_resolved_incident_can_be_closed(client, response):
+    url = f"/incidents/{A.incident_id}/close"
+    assert error_code(client.post(url)) == "not_resolved"
+    freeze(response)
+    assert client.post(url).status_code == 409
+    client.post(f"/incidents/{A.incident_id}/decisions", json={"decision": "approve"})
+    assert error_code(client.post(url, json={"comment": "Host checked"})) == "verdict_required"
+    done = {"comment": "Host checked", "verdict": "true_positive"}
+    answer = client.post(url, json=done)
+    assert answer.status_code == 200
+    assert answer.json()["incident"]["status"] == "closed"
+    assert answer.json()["verdict"] == "true_positive"
+    *_, last, verdict = client.get(f"/incidents/{A.incident_id}/audit").json()["items"]
+    assert verdict["event_type"] == "case.verdict_recorded"
+    assert (last["actor"], last["details"]["transition_id"]) == ("analyst-dev", "T13")
+    assert last["details"]["comment"] == "Host checked"
+    assert client.post(url).status_code == 409
+
+
+def test_counts_cover_every_incident(client, response):
+    freeze(response)
+    counts = client.get("/incident-counts").json()
+    assert counts["total"] == len(INCIDENTS) == sum(counts["by_status"].values())
+    assert counts["by_status"]["awaiting_human_decision"] == 1
+    assert counts["by_status"]["closed"] == 0
+    for level, count in counts["by_risk_level"].items():
+        assert listed(client, risk_level=level)[1] == count
+    assert sum(h["count"] for h in counts["by_hour"]) == len(INCIDENTS)
+    assert sum(counts["risk_config_versions"].values()) == len(INCIDENTS)
+    assert set(counts["correlation_config_versions"]) <= {
+        i.correlation_config_version for i in INCIDENTS
+    }

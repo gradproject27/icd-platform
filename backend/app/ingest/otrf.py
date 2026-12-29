@@ -34,8 +34,12 @@ from app.ingest.event_types import EventTypes
 from app.ingest.interface import IntakeContext, ParseError, Quarantined
 from app.ingest.labels import LabelMap, LabelProblem
 from app.ingest.lines import Line, excerpt, read_lines
+from app.ingest.logs import LogBuilder
 
 DATASET_ID = "otrf"
+# The same reader for logs from the organisation's own Windows hosts. They have no dataset
+# metadata; an event ID comes from the line, as for every live log (app/ingest/logs.py).
+WINDOWS_ID = "windows-events"
 
 LOCAL_TIME_FIELDS = ("EventTime", "TimeCreated")
 OFFSET_STEP_MINUTES = 15
@@ -61,8 +65,13 @@ USER_FIELDS = ("SubjectUserName", "User")
 # 4672 "Special privileges assigned to new logon": the data itself says the account is
 # privileged. Every other event leaves privileged_user null (the data does not say).
 PRIVILEGED_LOGON_EVENT = 4672
+# "A member was added to a group": TargetUserName is the group.
+GROUP_CHANGES = frozenset({4728, 4732, 4756})
 
 MAX_TEXT = 4000  # longest string kept in extra_fields (script blocks can be much longer)
+# The detection rules read these, so they are kept up to the longest command line of Windows.
+MAX_COMMAND = 32767
+COMMAND_FIELDS = frozenset({"CommandLine", "ImagePath"})
 
 
 class _NoTime(ValueError):
@@ -83,6 +92,17 @@ def _naive_time(value: Any, field: str) -> datetime:
     if moment.tzinfo is not None:
         moment = moment.astimezone(UTC).replace(tzinfo=None)
     return moment
+
+
+def _aware(value: Any) -> datetime | None:
+    """A time that says its own zone, as naive UTC; None for anything else."""
+    try:
+        moment = datetime.fromisoformat(value.strip()) if isinstance(value, str) else None
+    except ValueError:
+        return None
+    if moment is None or moment.tzinfo is None:
+        return None
+    return moment.astimezone(UTC).replace(tzinfo=None)
 
 
 def _in_range(moment: datetime, field: str) -> datetime:
@@ -158,24 +178,25 @@ def _event_number(record: dict[str, Any]) -> int | None:
     return None
 
 
-def _scalar(value: Any) -> Any:
+def _scalar(value: Any, limit: int = MAX_TEXT) -> Any:
     """A JSON value for extra_fields: scalars kept (long text cut), lists and objects as JSON."""
     if value is None or isinstance(value, bool | int | float):
         return value
-    text = value if isinstance(value, str) else json.dumps(value, ensure_ascii=False)
-    return text if len(text) <= MAX_TEXT else text[: MAX_TEXT - 1] + "…"
+    text = norm.whole(value if isinstance(value, str) else json.dumps(value, ensure_ascii=False))
+    return text if len(text) <= limit else text[: limit - 1] + "…"
 
 
 def _text(value: Any) -> str | None:
     if value is None or isinstance(value, bool):
         return None
-    return norm.clean(str(value))
+    return norm.clean(norm.whole(str(value)))
 
 
 class _Builder:
     def __init__(self, context: IntakeContext, offset: int | None) -> None:
         self.context = context
         self.offset = offset
+        self.live = LogBuilder(context, "json") if context.dataset_id == WINDOWS_ID else None
         self.labels = LabelMap(DATASET_ID)
         self.types = EventTypes(DATASET_ID)
         self.stem = norm.id_part(Path(context.source_file).stem)
@@ -194,6 +215,9 @@ class _Builder:
     def time(self, record: dict[str, Any]) -> tuple[datetime, str]:
         if "UtcTime" in record:
             return _in_range(_naive_time(record["UtcTime"], "UtcTime"), "UtcTime"), "UtcTime"
+        for name in (*LOCAL_TIME_FIELDS, "@timestamp"):
+            if self.live is not None and (known := _aware(record.get(name))) is not None:
+                return _in_range(known, name), name
         local = _local_field(record)
         if local is None:
             raise _NoTime("missing_timestamp", "no UtcTime, EventTime or TimeCreated")
@@ -236,10 +260,12 @@ class _Builder:
         self, number: int, record: dict[str, Any], timestamp: datetime, time_source: str
     ) -> Event:
         extra: dict[str, Any] = {
-            str(key): _scalar(value) for key, value in record.items() if key not in ENTITY_FIELDS
+            str(key): _scalar(value, MAX_COMMAND if key in COMMAND_FIELDS else MAX_TEXT)
+            for key, value in record.items()
+            if key not in ENTITY_FIELDS
         }
         extra["timestamp_source"] = time_source
-        if time_source != "UtcTime":
+        if time_source != "UtcTime" and _aware(record.get(time_source)) is None:
             extra["utc_offset_minutes"] = self.offset
 
         def pick(fields: tuple[str, ...], convert: Any) -> Any:
@@ -255,6 +281,8 @@ class _Builder:
             return None
 
         event_number = _event_number(record)
+        if event_number in GROUP_CHANGES:
+            extra["group"] = _text(record.get("TargetUserName"))
         user_fields = (
             ("TargetUserName", *USER_FIELDS) if event_number in TARGET_USER_EVENTS else USER_FIELDS
         )
@@ -264,7 +292,9 @@ class _Builder:
         )
         label = self.labels.label(None)
         return Event(
-            event_id=f"{DATASET_ID}:{self.stem}:{number}",
+            event_id=f"{DATASET_ID}:{self.stem}:{number}"
+            if self.live is None
+            else self.live.event_id(json.dumps(record, sort_keys=True), timestamp),
             timestamp=timestamp,
             ingested_at=self.context.ingested_at,
             event_type=self.types.event_type(type_key(record)),
@@ -316,7 +346,7 @@ def _summary(record: dict[str, Any], event_type: str) -> str:
 
 def parse_otrf(path: Path, context: IntakeContext) -> Iterator[Event | Quarantined]:
     """Yield one Event or Quarantined per line, in file order (after the offset pass)."""
-    if context.dataset_id != DATASET_ID:
+    if context.dataset_id not in (DATASET_ID, WINDOWS_ID):
         raise ParseError(f"The OTRF parser does not read dataset {context.dataset_id}.")
     if not path.is_file():
         raise ParseError("The stored file is missing.")
