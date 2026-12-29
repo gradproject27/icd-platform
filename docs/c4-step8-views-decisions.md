@@ -9,6 +9,8 @@
 
 The Step 8 gaps document (`00-step8-gaps-and-decisions.md`) was not reachable from this machine. This document starts at S8-D8, as asked, and uses [api-incidents.md](api-incidents.md) section 3 as the list of known gaps.
 
+> **29 Dec 2026:** login and server-side role checks now exist, and the role names changed. Where this record says otherwise, [product/SECURITY_MODEL.md](product/SECURITY_MODEL.md) wins.
+
 ## 0. What the team lead approved (17 Nov 2026)
 
 | Decision | Outcome |

@@ -3,7 +3,7 @@
 | | |
 |---|---|
 | Owner | C3 (Detection & Correlation) |
-| Version | 1.4 (`SCHEMA_VERSION` = `"1.0"`: 1.1 to 1.4 are additive) |
+| Version | 1.5 (`SCHEMA_VERSION` = `"1.0"`: 1.1 to 1.5 are additive) |
 | Status | **Frozen at M1 (25 Nov 2026).** Agreed by the team (section 7, decision M1-D1). Later changes follow the change rule in [contracts/README.md](../contracts/README.md) |
 | Tasks | T1-07, and the contract side of T1-09 |
 | Reviewers | C2 (Event, EvidencePackage), AI1 (EvidencePackage, AnalysisReport), C5 (ResponseAction, AuditRecord, Incident), C1 (Incident) |
@@ -443,6 +443,8 @@ The provisional models in `backend/app/llm/contracts.py` are deleted. The adapte
 | Incident | C5, C1 | agreed, 25 Nov 2026 (team; recorded by AI1) |
 
 Frozen at version 1.4 on 26 Nov 2026 (M1 gate; agreed at 1.3 on 25 Nov 2026, then set to 1.4 by the user on 26 Nov 2026 so the freeze includes risk-v1's additive fields: `RiskFlag` values `confidence_fixed`, `needs_review`, `llm_pending`, `llm_unavailable` and `RiskAssessment.phase` / `confidence_versions`, RV1-D16 and RV1-D17). The agreement was reported by AI1 for the team; each owner can confirm on the PR that records it.
+
+**Contracts 1.5 (29 Dec 2026, additive, proposed).** Only `AuditRecord` changes: new `event_type` values (`response.safety_escalated`, `asset.created`, `asset.updated`, `asset.imported`, `user.created`, `user.updated`, `dataset.uploaded`, `analysis.requested`, `raw_record.viewed`) and two new `UserRole` values (`risk_owner`, `auditor`). `security_engineer` stays readable for old records and can no longer be given to an account. Every earlier record stays valid. By the change rule it needs C3's review with C5.
 
 ## 8. Review questions for AI1 (T1-09)
 

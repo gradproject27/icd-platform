@@ -59,7 +59,7 @@ Design choices, all **(proposed, needs C1/C3/C4 agreement)**:
 | T02 | `New` | The analysis job starts | Incident is in `New` | `Under Analysis` | `status_changed` (actor `system`, cause "analysis started") | Incident stays `New`; the error is recorded (rule TX) |
 | T03 | `Under Analysis` | Analysis finishes and the freeze preconditions hold | All of section 5: valid analysis, risk level High (score ≥ 70), confidence ≥ 0.75, no open window for this incident (FR-43, OD-05, OD-16, OD-17) | `Awaiting Human Decision`, with an open 60-second window | `status_changed`; `response_window.opened` (with `deadline_at` and recommended scenario ID); `action.simulated` for the isolation, labelled `SIMULATED`; `notification.sent` to SOC Analyst and SOC Manager (FR-26, FR-46) | No window, no isolation and no status change are committed; incident stays `Under Analysis`; the error is recorded (rule TX) |
 | T04 | `Under Analysis` | Analysis finishes and the freeze preconditions do not all hold | Valid analysis, and one of: High without confidence ≥ 0.75; Medium; Low (OD-18) | `Awaiting Human Decision`, no timer | `status_changed` (with risk level, confidence and the reason no freeze started) | Incident stays `Under Analysis`; the error is recorded (rule TX) |
-| T05 | `Under Analysis` | The analysis fails (report not schema-valid, or it fails the checks) | None | `Under Analysis` (analysis status `Analysis failed`) | `analysis.failed` (attempt number, reason) | One automatic retry runs. If the retry also fails, the incident stays in `Under Analysis` with `Analysis failed` and the analyst can press re-analyze. It never starts a freeze (OD-09) |
+| T05 | `Under Analysis` | The analysis fails for good (not schema-valid, not grounded, or the model cannot be reached after every retry) | None | `Escalated` (analysis status `Analysis failed`) **(changed 29 Dec 2026)** | `analysis.failed` (attempts, reason); `status_changed`; `notification.sent` | Before that, the job retries by itself with a growing wait. An incident never stays in `Under Analysis` with nobody told; a person decides or runs the analysis again. It never starts a freeze (OD-09) |
 | T06 | `Awaiting Human Decision` | SOC Analyst approves the recommended scenario, or selects a scenario S1 to S4 | Role SOC Analyst, checked on the server (FR-39, D1.2); scenario is in the catalogue (FR-44); if a window is open: database time (now()) < `deadline_at` and the conditional update to `decided` changes one row (section 7) | `Response in Progress` | `decision.recorded` (FR-28 fields); `status_changed` (actor = analyst) | Decision refused, state unchanged, `decision.refused` written (HTTP 403 if not authorized, HTTP 409 "window expired" if the window is no longer open) |
 | T07 | `Awaiting Human Decision` (window open) | SOC Analyst rejects the recommendation during a freeze | Role SOC Analyst (FR-39); database time (now()) < `deadline_at`; the conditional update to `decided` changes one row | `Awaiting Human Decision`, no timer (incident stays open) | `decision.recorded` (type reject); `isolation.released`, labelled `SIMULATED` | Decision refused, window and isolation unchanged, `decision.refused` written; if the deadline passed, the expiry path (T08 or T09) runs |
 | T08 | `Awaiting Human Decision` (window open) | The window expires and the catalogue lookup returns a scenario | Database time (now()) ≥ `deadline_at`; the conditional update from `open` to `expired` changes one row; the lookup (section 9) returns a catalogue scenario | `Response in Progress` | `response_window.expired`; `scenario.selected` (with lookup inputs); `status_changed` (actor `system`, cause "response window expired") (FR-27, FR-35) | If the conditional update changes no row, nothing happens and `expiry_duplicate_ignored` is written (AS-10). Otherwise rule TX applies and the worker retries the window |
@@ -71,6 +71,7 @@ Design choices, all **(proposed, needs C1/C3/C4 agreement)**:
 | T14 | `Resolved` | New related events arrive (FR-09, FR-16) | Events are linked to this incident by C3's correlation | `Under Analysis` | `status_changed` (actor `system`, cause "new related events") | Incident stays `Resolved`; the error is recorded (rule TX) |
 | T15 | any | A transition not listed in this table is requested | None | unchanged | `transition_refused` (requested from and to states, actor, cause) (FR-31) | Not applicable; the refusal itself is the outcome |
 | T16 **(proposed, needs C1/C3/C4 agreement)** | `Awaiting Human Decision` (no open window) or `Escalated` | SOC Analyst marks the incident "no response needed" with a mandatory comment | Role SOC Analyst (FR-39); no open window; comment not empty | `Resolved` | `decision.recorded` (type `no_action`, comment); `status_changed` | Refused, state unchanged, `decision.refused` written |
+| T17 **(added 29 Dec 2026)** | `Awaiting Human Decision` (window open) | The window expires, or expired while the worker was down, and the target is not safe for an automatic action | The asset register at that moment: the target is protected, of tier 1 or 2, unknown, ambiguous, or only matched by a changing address (section 7a) | `Escalated` | `response_window.expired`; `response.safety_escalated` (asset, tier, reasons, policy version); `isolation.released` if there was one; `notification.sent` | As T08. Nothing is executed |
 
 ## 4. Lifecycle diagram
 
@@ -120,7 +121,7 @@ Every other combination starts **no freeze and no automatic action** (OD-18). FR
 
 | Valid analysis | Risk level | Confidence | Outcome |
 |---|---|---|---|
-| No | any | any | Stays `Under Analysis` with `Analysis failed` (T05). No freeze (OD-09) |
+| No | any | any | `Escalated` with `Analysis failed` (T05). No freeze (OD-09) |
 | Yes | High | ≥ 0.75 | Freeze: `Awaiting Human Decision` with a 60-second window (T03), if no window is already open |
 | Yes | High | < 0.75 | `Awaiting Human Decision`, no timer, no automatic action (T04) |
 | Yes | Medium | any | `Awaiting Human Decision`, FR-25 review, no timeout (T04) |
@@ -182,6 +183,19 @@ WHERE id = :id AND status = 'open' AND deadline_at > now();
 - The client computes `offset = server_time − client_now` when it receives an event, and shows `remaining = deadline_at − (client_now + offset)`.
 - A REST read of the open window returns the same fields after a page refresh.
 - Target: the countdown shown is within 1 second of the server (C4 task T1-11).
+
+## 7a. Safety gate (added 29 Dec 2026)
+
+Silence is not consent. Before ICD does anything without a person, `app/response/safety.py` looks the target up in the asset register ([asset-register.md](asset-register.md)), and again at the moment of the action:
+
+| The target is | Isolation when the window opens | When the window expires | A person approves |
+|---|---|---|---|
+| tier 3 or 4, identified with certainty, not protected | automatic, simulated | T08: automatic, simulated | allowed |
+| tier 1 or 2 | none | T17: `Escalated` | allowed, with a written reason |
+| protected (asset, or a network in `protected_networks`) | none | T17: `Escalated` | allowed, with a written reason |
+| unknown, ambiguous, or matched only by an address that may change | none | T17: `Escalated` | allowed |
+
+The tiers that may be automatic are `[safety] automatic_tiers` in `response.toml` (`response-v2`). The window still opens in every case, so the analyst is called at once. The gate only ever removes automatic actions; it never adds one.
 
 ## 8. The three analyst options
 

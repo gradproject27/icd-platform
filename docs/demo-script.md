@@ -7,14 +7,14 @@
 | **Backed by** | `backend/tests/response/test_demo_paths_db.py` (Postgres): the same steps, from stored events to the simulated action, pass in CI |
 | **Depends on** | C1's analysis job and demo reset (PR #47: registers incidents with the response engine and runs the analysis after correlation; `tools/c1/demo_reset.py`). Until #47 is on `main`, steps 3 to 5 cannot be shown in the browser; the test above shows them. Checked 24 Nov: this branch merged with #47 passes all 1,025 backend tests |
 
-The demo shows the one thing that makes ICD different: a High, confidently analysed incident **freezes** (the host is isolated, simulated) and a **60-second response window** opens. Then either an analyst decides in time (path A) or nobody does and the system selects the recommended scenario at the deadline (path B). Every action is **simulated**; nothing reaches a real system.
+The demo shows the one thing that makes ICD different: a High, confidently analysed incident **freezes** and a **60-second response window** opens. Then either an analyst decides in time (path A) or nobody does and ICD escalates instead of acting on an asset it does not know (path B). Every action is **simulated**; nothing reaches a real system.
 
 ## 0. Before the audience arrives
 
-1. `cp .env.example .env` and check `ICD_DEV_USER=analyst-dev`, `ICD_DEV_ROLE=soc_analyst` (until login exists, decisions are made as this identity; without it every decision is refused with 403).
+1. `cp .env.example .env` and create a Security Analyst ([how-to-run-prototype.md](how-to-run-prototype.md), section 2) and sign in.
 2. Choose the model:
    - **HPC/cluster available:** `ICD_ANALYSIS_BACKEND=openai_http` and the variables the runbook names ([ai1-runbook.md](ai1-runbook.md) §2 and §3).
-   - **HPC fallback (default for the demo):** `ICD_ANALYSIS_BACKEND=replay`. Each incident is answered with the 27B model's answer recorded for it on the cluster, and the answer goes through the same checks (schema, grounding, confidence, freeze gate). The report page shows the model as `replay:<model>`. Say this out loud: the answers were written by the real model earlier and are replayed because the cluster is not reachable from the room. Only the recorded files (the fixture and C2's demo slice) have answers; any other file's analysis fails and nothing freezes ([ai1-demo-replay.md](ai1-demo-replay.md)).
+   - **HPC fallback (default for the demo):** `ICD_ANALYSIS_BACKEND=replay` with `ICD_RISK_CONFIG=risk-v0.toml`, because the answers were recorded with that risk configuration. Each incident is answered with the 27B model's answer recorded for it on the cluster, and the answer goes through the same checks (schema, grounding, confidence, freeze gate). The report page shows the model as `replay:<model>`. Say this out loud: the answers were written by the real model earlier and are replayed because the cluster is not reachable from the room. Only the recorded files (the fixture and C2's demo slice) have answers; any other file's analysis fails and nothing freezes ([ai1-demo-replay.md](ai1-demo-replay.md)).
    - **No recording either:** `ICD_ANALYSIS_BACKEND=stub` (the default): schema-valid `[STUB]` reports with computed confidence. The analysis is real code, the model is the stand-in.
    - The analysis model is set by `ICD_ANALYSIS_BACKEND`, not `LLM_BACKEND` (an older setting that stays `mock`). The report cache does **not** help here: the reset empties it and incident IDs change with every upload.
 3. Start the stack (`docker compose up -d --build --wait`), then reset with C1's command: `python tools/c1/demo_reset.py --no-upload` (empties every app table and stored upload; the schema stays). Use `--no-upload` for the live demo: without it the reset uploads the fixture itself and incident A's 60-second window opens at once, before the audience sees the upload. Without C1's tool (before PR #47 is merged): `docker compose down --volumes && docker compose up --build`.
@@ -22,7 +22,7 @@ The demo shows the one thing that makes ICD different: a High, confidently analy
 
 ## 1. Data used
 
-`fixtures/correlation/events.json` (dataset `fixture`). It gives 13 incidents. With the stub model, exactly one freezes, which is what the demo needs (output of the test's pipeline on 24 Nov):
+`fixtures/correlation/events.json` (dataset `fixture`). It gives 13 incidents. With the stub model, one froze in November and two do since evidence-v1 and risk-v0.1 (29 Dec 2026, both High). The table is the November output:
 
 | Incident starts at | Risk | Confidence | Freezes? | Why not |
 |---|---|---|---|---|
@@ -43,7 +43,7 @@ With a UNSW-NB15 file instead (`unsw-nb15`), incidents can freeze too since conf
 | 2 | `/upload?job=…` | Wait for `done` | The worker stored the events, then C3 correlated them into incidents and scored each one |
 | 3 | `/incidents` | Point at incident A (High) and at fx-038 (also High) | The risk score is explainable: open "why grouped" if asked |
 | 4 | `/incidents/<A>/report` | Show the AI report | Masked evidence went to the model; the report is checked against the evidence (grounding) and gets a confidence |
-| 5 | `/incidents/<A>/decision` | The countdown is running | High risk + valid report + confidence ≥ 0.75 → **freeze**. `web-01` is isolated `[SIMULATED]`. The deadline is held by the server, not the browser |
+| 5 | `/incidents/<A>/decision` | The countdown is running | High risk + valid report + confidence ≥ 0.75 → **freeze**. `web-01` is not isolated by itself, because it is not in the asset register. The deadline is held by the server, not the browser |
 
 Then show that fx-038 did **not** freeze (its decision page has no countdown): same High risk, but confidence 0.73 is under the threshold, so a human decides with no timer. This is the safety rule (FR-43, OD-16).
 
@@ -51,31 +51,33 @@ Then show that fx-038 did **not** freeze (its decision page has no countdown): s
 
 | Step | Screen | Do | Expected |
 |---|---|---|---|
-| A1 | `/incidents/<A>/decision` | Within 60 s, click **Approve recommended action (S2, SIMULATED)** | Status `resolved`; action S2 `simulated_succeeded`, trigger `analyst_decision`, decided by `analyst-dev` |
+| A1 | `/incidents/<A>/decision` | Within 60 s, click **Approve recommended action (S2, SIMULATED)** | Status `resolved`; action S2 `simulated_succeeded`, trigger `analyst_decision`, decided by you |
 | A2 | same | Wait past the deadline | Nothing else happens: the window is `decided`, expiry selects nothing |
-| A3 | `/incidents/<A>/audit` | Scroll the trail | `status_changed` (New, Under Analysis, Awaiting with cause "freeze started"), `action.simulated` (isolation), `response_window.opened`, `decision.recorded`, `action.simulated` (S2) with label `SIMULATED` |
+| A3 | `/incidents/<A>/audit` | Scroll the trail | `status_changed` (New, Under Analysis, Awaiting with cause "freeze started"), `response_window.opened`, `decision.recorded`, `action.simulated` (S2) with label `SIMULATED` |
 
-Variations if asked: **Reject** releases the isolation and keeps the incident open for a human; **Select** another scenario (S1, S3 or S4); a decision one millisecond after the deadline is refused (409).
+Variations if asked: **Reject** keeps the incident open for a human; **Select** another scenario (S1, S3 or S4); a decision one millisecond after the deadline is refused (409).
 
-## 4. Path B: nobody decides, the system selects (about 1.5 minutes)
+## 4. Path B: nobody decides, ICD escalates (about 1.5 minutes)
+
+Changed on 29 Dec 2026: silence never authorises an action on an asset that is critical, protected or not registered.
 
 Reset (step 0.3) and repeat steps 1 to 5. Then:
 
 | Step | Screen | Do | Expected |
 |---|---|---|---|
 | B1 | `/incidents/<A>/decision` | Do nothing; let the countdown reach 0 | Within about a second the page shows the window `expired` |
-| B2 | same | | Status `resolved`; action S2, trigger `window_expiry`, decided by `system`, `[SIMULATED]` |
-| B3 | `/incidents/<A>/audit` | | `response_window.expired` ("expired with no analyst decision"), `scenario.selected` with incident type, confidence band and targets, `action.simulated` |
-| B4 | terminal (optional) | `docker compose restart worker` while a window is open, then wait | After restart the overdue window is expired **once**: the expiry is safe across restarts and between two workers |
+| B2 | same | | Status `escalated`; nothing was executed |
+| B3 | `/incidents/<A>/audit` | | `response_window.expired`, `response.safety_escalated` with the reason (`asset_unknown`), `notification.sent` |
+| B4 | terminal (optional) | `docker compose restart worker` while a window is open, then wait | After restart the overdue window is expired **once** |
 
-Say: the system only selects automatically after the deadline, only from the approved catalogue, never S4 (release isolation), and if no scenario fits it escalates to a human and runs nothing.
+Say: `web-01` is not in the asset register, so ICD does not know what stopping it would cost, and it asks a person instead of guessing. Automatic selection exists only for registered tier 3 and 4 assets that are not protected.
 
 ## 5. If something goes wrong on stage
 
 | Problem | Fallback |
 |---|---|
 | Model/HPC unreachable | `ICD_ANALYSIS_BACKEND=replay` in `.env` (step 0.2), then `docker compose up -d worker` and reset. Without recordings, `stub`: incident A still freezes and the report says it came from the stub |
-| Decision refused with 403 | `ICD_DEV_USER`/`ICD_DEV_ROLE` missing in `.env`; restart `api` |
+| Decision refused with 403 | You are not signed in as a Security Analyst |
 | No countdown on incident A | In the incident's audit trail, the `status_changed` record with cause "analysed, no freeze" lists the failed preconditions in `reasons` (e.g. `analysis_not_valid`, `confidence_below_threshold`, `no_target_host`) |
 | Browser shows a stale countdown | Refresh: the page reads the deadline from the server again |
 | Nothing works in the browser | From `backend/` with Postgres reachable: `DATABASE_URL=… pytest -q tests/response/test_demo_paths_db.py` (the `api` image has no tests). It runs the same paths from stored events to the simulated action |
@@ -83,6 +85,5 @@ Say: the system only selects automatically after the deadline, only from the app
 ## 6. What the demo does not claim
 
 - No real system is touched: every action is labelled `SIMULATED` (response spec §10).
-- Login is not built yet (planned T2-15); the analyst is the development identity.
 - The 30-second reminder (OD-19) is not built (W5).
 - The response catalogue is v0 (OD-20, formal approval W7).

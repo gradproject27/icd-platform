@@ -4,7 +4,13 @@ ICD (Intelligent Cyber Defense) ingests security logs, normalizes them into even
 
 ## Project status
 
-**Initial prototype of the full ICD system, end to end (24 Nov 2026).** Upload, parsing, correlation, risk score, AI analysis (stub model until compute is available), the freeze gate, the 60-second response window, analyst decisions, the system selection at the deadline, simulated actions and the audit trail all run in one `docker compose` stack. **To run it and show demo paths A and B: [docs/how-to-run-prototype.md](docs/how-to-run-prototype.md).** The rehearsal of both paths on 24 Nov is recorded in [docs/demo-runs/2026-11-24-paths-a-b.md](docs/demo-runs/2026-11-24-paths-a-b.md).
+**The whole path runs in one `docker compose` stack:** upload, parsing, correlation, risk score, AI analysis, response window, analyst decision, simulated action, closure and a tamper-evident audit trail, behind a login with five roles. What is verified, partial or missing is listed in [docs/product/IMPLEMENTATION_STATUS.md](docs/product/IMPLEMENTATION_STATUS.md).
+
+- To install it for a team: [docs/product/ON_PREMISE_DEPLOYMENT.md](docs/product/ON_PREMISE_DEPLOYMENT.md).
+- To show it: [docs/how-to-run-prototype.md](docs/how-to-run-prototype.md).
+- What it is for, and what it is not: [docs/product/PRODUCT_STRATEGY.md](docs/product/PRODUCT_STRATEGY.md).
+
+ICD never acts on a real system, and it never acts, even simulated, on a critical, protected or unregistered asset without a person.
 
 | Workstream | On `main` |
 |---|---|
@@ -15,12 +21,13 @@ ICD (Intelligent Cyber Defense) ingests security logs, normalizes them into even
 | C5 | Response workflow spec and threat model (v1); response engine: freeze gate, 60-second window, decisions, expiry selection, simulated executor, audit; UNSW testbed ranges (`response-v1`); demo script ([docs/demo-script.md](docs/demo-script.md)) |
 | AI1 | Analysis layer for real LLM output: LLM output v0, prompts v0 and v1, grounding check, confidence, mapping onto AnalysisReport 1.0 (`backend/app/analysis/`); answers to the T1-09 review questions; HPC probe and model benchmark (`tools/ai1/`); design note (`docs/ai1-analysis-design.md`). Five local model runs on the fallback path (Ollama on a 4 GB laptop GPU), failures included (`docs/ai1-runs/`): `llama3.2:3b` reached 3 of 3 valid analyses with every flagged event covered but stays shallow; Qwen3-4B-Instruct gives the most complete analysis but 1 of 3 valid (it quoted the injection canary); none meets the 30 s target, which needs the HPC GPU. Week 2: the HPC handoff files and runner for C1 (`icd-hpc-output-v1`, `tools/ai1/icd_analyze.py`), the Incident fields for C5's freeze rule, five test incidents with hand-written expectations and reference answers (`fixtures/ai1/`), and evaluation metrics E1 to E11 (`docs/ai1-report-schema.md`). Local run of the five incidents (14 Nov 2026, `docs/ai1-runs/` runs 6 and 7): Qwen3-4B-Instruct 15 of 15 valid with nothing invented, llama3.2 3B 12 of 15, no wrong freeze decision from either; 27 real reports. Faculty cluster (19 Nov 2026, `docs/ai1-runs/` runs 8 to 10): HPC checks done on the CSIT Compute Pool; its 27B model service gave 36 of 36 valid analyses with every metric met (46 s median, so 30 s is met only for one-event incidents); prompt v1 (context events and attack names). The model's source and licence are asked of the cluster admin. Week 3 ([docs/ai1-week3-analysis.md](docs/ai1-week3-analysis.md)): prompt v2 (the five report parts, prompt-injection hardening) is the default; the analysis service with one schema retry, `stub` and `openai_http` backends and `analyze_incident` for C1's job; a failed analysis never freezes; grounding counts in every report (contracts 1.3, R2); a 20-incident grounding-validation set with 7 injection cases and its tool; the SHA-256 report cache and stored reports (`analysis_reports`, migration 0006); the runbook for C2 ([docs/ai1-runbook.md](docs/ai1-runbook.md)). Re-checking the 81 recorded real answers: the 27B model with prompt v1 had 138 of 138 factual claims supported |
 | Enhancements | From the competitor feature study ([docs/research/competitor-feature-study.md](docs/research/competitor-feature-study.md); supervisor note [docs/enhancement-note.md](docs/enhancement-note.md)): incident key facts computed by code with ATT&CK tactics from a reviewed table and count/order markers; simulated IP blocks that end on their own (migration 0007); entity risk roll-up across incidents (Entities page); scenario impact metadata and the decisions of the last 72 hours; ECS 9.5.0 export of an upload's events. None changes the risk score, the freeze gate, the 60-second window or what the model receives. MIT licence ([LICENSE](LICENSE), [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)) |
+| Trusted core (29 Dec 2026) | Login, five roles and a tested permission matrix (`backend/app/auth/`); asset register ([docs/asset-register.md](docs/asset-register.md)); response safety gate (`response-v2`); hash-chained audit trail with signed checkpoints (`backend/app/audit/`); separate workers for uploads and AI with growing retry waits; confidence judged on what the source can record; server-side paging and filters; backup and restore (`tools/ops/`) |
 
 Not built yet (later weeks of the roadmap):
 
 - real-model reports inside the app: the analysis job runs with the deterministic `stub` model until compute is available (`openai_http` and `hpc_batch` are built; `hpc_batch` is tested on a fake cluster only);
-- dataset parsers beyond UNSW-NB15 (Precinct6, OTRF: Week 5);
-- login and authentication (T2-15); until then decisions are made as the development identity `ICD_DEV_USER` / `ICD_DEV_ROLE`;
+- live log collection and connectors to a SIEM or an EDR: ICD reads uploaded files;
+- detection rules of its own: only events already flagged by their source open incidents;
 - the 30-second reminder (OD-19).
 
 ## Prerequisites
@@ -36,19 +43,22 @@ Not built yet (later weeks of the roadmap):
 git clone https://github.com/gradproject27/icd-platform.git
 cd icd-platform
 Copy-Item .env.example .env      # Linux/macOS: cp .env.example .env
-docker compose up --build
+docker compose up --build --detach --wait
+docker compose exec api python -m app.auth create-user admin --role system_administrator
 ```
 
-Edit `.env` if you want different local credentials or ports. Never commit `.env`.
+Change both database passwords in `.env` first. Never commit `.env`. The last command prints a first password once; sign in at http://localhost:8080, choose your own, and create the other accounts on the Users page.
 
 | Service | What it is | URL |
 |---|---|---|
-| `api` | FastAPI backend | http://localhost:8000/health, docs at http://localhost:8000/docs |
-| `worker` | background worker: runs upload (ingest) and AI analysis jobs from the Postgres queue, and expires 60-second response windows on its own thread (C5) | none |
+| `migrate` | runs once at each start: applies the migrations as the database owner and gives the application its limited account | none |
+| `api` | FastAPI backend | http://localhost:8000/health (`/docs` only with `ICD_AUTH_MODE=dev`) |
+| `worker` | runs upload (ingest) jobs from the Postgres queue and expires response windows on its own thread; no way out to the internet | none |
+| `worker-ai` | runs the AI analysis jobs, so a slow model never delays an upload | none |
 | `db` | PostgreSQL 17 | internal only (`docker compose exec db psql -U icd icd`) |
 | `web` | React dashboard on the real API (the dev-only stub is optional, see [Frontend](#frontend)); nginx also proxies `/api` and `/ws` to `api` | http://localhost:8080 |
 
-Startup order is enforced by healthchecks: `db` becomes healthy, then `api` starts and applies the migrations, then `worker` and `web` start once `api` is healthy. `api` and `worker` share the `uploads` volume. Check the state with `docker compose ps`. Every service should show `(healthy)`.
+Startup order is enforced by healthchecks: `db` becomes healthy, then `migrate` applies the migrations and ends, then `api` starts, then `worker`, `worker-ai` and `web` once `api` is healthy. `api` and the workers share the `uploads` volume. Check the state with `docker compose ps`. Every running service should show `(healthy)`.
 
 Stop with `Ctrl+C`, then `docker compose down`. Add `--volumes` to wipe the database.
 
@@ -66,7 +76,7 @@ cd backend
 pytest -q
 ```
 
-Expected result without a database: **990 passed, 160 skipped**. The skipped tests need PostgreSQL (`/health` against a real database, the upload API and the worker); they need `DATABASE_URL` with the migrations applied (`alembic upgrade head`) and run in CI, where the result is **1150 passed**. The frontend suite (`npm test`) has **246** tests.
+Expected result without a database: **1299 passed, 261 skipped**. The skipped tests need PostgreSQL (`/health` against a real database, the upload API and the worker); they need `DATABASE_URL` with the migrations applied (`alembic upgrade head`) and run in CI, where the result is **1560 passed** (29 Dec 2026). The frontend suite (`npm test`) has **361** tests.
 
 The tests cover:
 
@@ -78,7 +88,8 @@ The tests cover:
 - the dataset label mapping (`contracts/label-mapping.json`): every value maps to a valid `EventLabel` status, and every source is in the licence register;
 - the API shapes in `docs/api/` (schema drift, one valid example per state, consistency rules);
 - the upload API (202 at once, refused files store nothing, file names never used as paths) and the worker (end-to-end ingest, quarantine and counts, every failure reason, a crashed worker's job retried from scratch, `worker_lost` after 3 attempts);
-- the response engine (C5): every transition of the lifecycle table, each freeze precondition, targets and catalogue lookup, the simulated executor (no import that can reach a network), and with PostgreSQL and a fake clock: early decision, expiry, decision at the deadline, failed report, low confidence, reject, no match, simulated failure, double and concurrent expiry, worker restart, authorization and the append-only audit trail.
+- the response engine (C5): every transition of the lifecycle table, each freeze precondition, targets and catalogue lookup, the simulated executor (no import that can reach a network), and with PostgreSQL and a fake clock: early decision, expiry, decision at the deadline, failed report, low confidence, reject, no match, simulated failure, double and concurrent expiry, worker restart, authorization and the append-only audit trail;
+- login, sessions, lockout, Origin check and the whole permission matrix, every route against every role; the asset register; the safety gate; the audit chain, with tampering; and one upload followed to closure through the API (`tests/e2e`).
 
 CI (`.github/workflows/ci.yml`) runs five jobs on every pull request and every push to `main`:
 
@@ -124,21 +135,22 @@ The TypeScript types of the six contracts in `frontend/src/api/contracts/` are g
 
 - `/incidents`: every stored incident from `GET /incidents`, with its entities and the status C5's engine tracks.
 - `/incidents/:id`: the incident detail (wireframes 4.4): header, risk score, risk level and confidence in three separate boxes, C3's factor table with each factor's reason and the strongest evidence, and the related events as a timeline (oldest first, offset from the first event, FLAGGED or context, linked by which keys, host, IPs, user, label). "Show original record" reads the uploaded line the event came from.
-- `/incidents/:id/report`: the AI report panel (wireframes 4.5): summary, attack sequence, findings by category, cited event IDs (each a link to the event on the detail page), explanation (`risk_justification`), weaknesses, impact, mitigations (advice only, never buttons) and uncertainty, with risk score, risk level and confidence in separate boxes. No report is stored on the server yet, so it says "No AI report yet" until C1/AI1 store reports.
-- `/incidents/:id/decision`: the countdown on the real WebSocket and the server's `deadline_at`, and the decisions sent to C5's engine (`decided_by` is the development identity until login). Without an open window it also offers "No response needed" (`no_action`, comment required); on an escalated incident it offers approve, select and no response needed, never reject. Roles other than SOC Analyst see it read-only.
+- `/incidents/:id/report`: the AI report panel (wireframes 4.5): summary, attack sequence, findings by category, cited event IDs (each a link to the event on the detail page), explanation (`risk_justification`), weaknesses, impact, mitigations (advice only, never buttons) and uncertainty, with risk score, risk level and confidence in separate boxes. It says "No AI report yet" until the analysis job has stored one.
+- `/incidents/:id/decision`: the countdown on the real WebSocket and the server's `deadline_at`, and the decisions sent to C5's engine (`decided_by` is the signed-in user). Without an open window it also offers "No response needed" (`no_action`, comment required); on an escalated incident it offers approve, select and no response needed, never reject. Other roles see it read-only.
 
-**Step 8 views ([docs/c4-step8-views-decisions.md](docs/c4-step8-views-decisions.md), S8-D8 to S8-D16).** Every view reads the API; none has example data of its own. The role comes from `GET /me` (the development identity `ICD_DEV_USER` / `ICD_DEV_ROLE` until login) and only hides or explains: the reads behind the views check no role yet.
+**Step 8 views ([docs/c4-step8-views-decisions.md](docs/c4-step8-views-decisions.md), S8-D8 to S8-D16).** Every view reads the API; none has example data of its own. The role comes from `GET /me`. The dashboard hides what a role may not use; the server checks every request against the same matrix.
 
 | View | Path | Reads | Who sees it |
 |---|---|---|---|
 | Notifications | header button, toasts | `GET /notifications` every 3 s (C5's `notification.sent` records); the "read up to" marker in `localStorage` | everyone, filtered to the recipient roles |
-| Review queue | `/review` | `GET /incidents`: Medium, High below 0.75 and Low incidents awaiting a decision with no timer, oldest first; Escalated as a fourth group | everyone; Escalated for SOC Analyst and SOC Manager |
-| Audit trail | `/incidents/:id/audit` | `GET /incidents/{id}/audit`, filters by event group, actor and result in the URL; `[SIMULATED]` on simulated actions | SOC Analyst and System Administrator |
+| Review queue | `/review` | `GET /incidents`: Medium, High below 0.75 and Low incidents awaiting a decision with no timer, oldest first; Escalated as a fourth group | everyone who may read incidents; Escalated for Security Analyst and Security Manager |
+| Audit trail | `/incidents/:id/audit` | `GET /incidents/{id}/audit`, filters by event group, actor and result in the URL; `[SIMULATED]` on simulated actions | Security Analyst, Security Manager, Auditor, Platform Administrator |
 | Explanation | `/incidents/:id/explanation` | the incident, its events, its audit trail (C5's freeze-gate record) and the report: why this score, why these events, why a window or none | everyone |
-| Configuration | `/configuration` | `GET /incidents`: risk and correlation configuration versions in use; the fixed 60 s window and catalogue v0. No thresholds: the API does not serve them | Security Engineer and System Administrator |
+| Configuration | `/configuration` | `GET /incidents`: risk and correlation configuration versions in use; the fixed 60 s window and catalogue v0. No thresholds: the API does not serve them | every role |
+| Assets | `/assets` | `GET /assets` and its history; edit and CSV import | every role; Risk Owner and Platform Administrator edit |
+| Audit log | `/audit` | `GET /audit/records`, `GET /audit/verification` | Auditor and Platform Administrator |
+| Users | `/users` | `GET /users` | Platform Administrator |
 | Entity graph | `/incidents/:id/graph` | `GET /incidents/{id}/events`: events against the hosts, users and IPs they name, in plain SVG, with a table of every line | everyone |
-
-Real incidents stay `new` with no response window until C1/C5 register them with the response engine and the analysis runs, so a live countdown needs an incident taken through the engine (as the backend tests do).
 
 | Page | Backend | Run |
 |---|---|---|
@@ -162,17 +174,18 @@ The engine is created on first use, so the app starts even when `DATABASE_URL` i
 
 `POST /uploads` stores the file, queues a job and answers **202** with a job ID at once; the worker processes it. With the stack running:
 
-```powershell
-curl.exe -F dataset_id=fixture -F file=@fixtures/correlation/events.json http://localhost:8080/api/uploads
-curl.exe http://localhost:8080/api/jobs/<job_id>
-curl.exe "http://localhost:8080/api/uploads/<upload_id>/events?label_status=flagged"
+```bash
+export ICD_COOKIE=$(ICD_USER=analyst ICD_PASSWORD=... python tools/c1/login.py)
+curl -H "Cookie: $ICD_COOKIE" -H "Origin: http://localhost:8080" -F dataset_id=fixture -F file=@fixtures/correlation/events.json http://localhost:8080/api/uploads
+curl -H "Cookie: $ICD_COOKIE" http://localhost:8080/api/jobs/<job_id>
+curl -H "Cookie: $ICD_COOKIE" "http://localhost:8080/api/uploads/<upload_id>/events?label_status=flagged"
 ```
 
 The job goes `queued`, `running` (with a `stage`), then `done` with the intake counts (records read, flagged, unflagged, unlabelled, quarantined), or `failed` with a reason code. The last stage, `correlating`, runs C3's correlation over the stored events and stores the upload's incidents ([docs/incident-storage.md](docs/incident-storage.md)); the job is `done` only once they are stored. A job never stays `running`: if the worker dies, the job is retried, and after 3 attempts it fails with `worker_lost`. Every endpoint, state and error code, with examples, is in [docs/api-upload-jobs.md](docs/api-upload-jobs.md).
 
 **Demo.** With the stack running, `python tools/c1/week2_demo.py` (standard library only) uploads the fixture and C2's UNSW-NB15 sample and watches their jobs, lists quarantined records, shows a dataset without a parser failing with a reason, and shows refused files. It ends with `every step behaved as expected` (exit code 0) or says what failed. CI runs the same script through nginx. To show a worker crash by hand: `docker compose stop worker`, upload a file (the job stays `queued`), `docker compose start worker`, and the job finishes `done` within a few seconds.
 
-Parsers exist for `fixture` and `unsw-nb15` (C2, [docs/ingestion.md](docs/ingestion.md)); an upload for another dataset is stored and its job fails with `no_parser` until its parser is registered in `backend/app/ingest/registry.py`. To run the UNSW-NB15 parser on a local file without the stack: `cd backend` then `python -m app.ingest.cli unsw-nb15 <path>/UNSW-NB15_1.csv`. Files are limited to 512 MB (`MAX_UPLOAD_MB`) and `.csv .json .jsonl .log .txt`.
+The parsers are registered in `backend/app/ingest/registry.py` and described in [docs/ingestion.md](docs/ingestion.md); an upload for another dataset is stored and its job fails with `no_parser`. To run the UNSW-NB15 parser on a local file without the stack: `cd backend` then `python -m app.ingest.cli unsw-nb15 <path>/UNSW-NB15_1.csv`. Files are limited to 512 MB (`MAX_UPLOAD_MB`) and `.csv .json .jsonl .log .txt`.
 
 **Correlation report (C3, Week 3).** `cd backend` then `python -m app.correlation.report unsw-nb15 <path>/UNSW-NB15_1.csv --out correlation-report` correlates a dataset file with the size cap (500 events per incident, larger groups cut at their largest time gap), scores every incident and writes `report.json` (size distribution, splits, over-merge markers, risk levels) and `incidents.csv`, counts only and no addresses. No database is needed. See [docs/correlation-and-risk-design.md](docs/correlation-and-risk-design.md), section 7.4.
 
@@ -180,7 +193,7 @@ Parsers exist for `fixture` and `unsw-nb15` (C2, [docs/ingestion.md](docs/ingest
 
 ## Shared contracts
 
-ICD's components exchange six contracts: **Event**, **Incident**, **EvidencePackage**, **AnalysisReport**, **ResponseAction** and **AuditRecord**. C3 owns them. They are **frozen at M1 (25 Nov 2026)** at version 1.3 (`SCHEMA_VERSION` `"1.0"` in `backend/app/contracts/common.py`; 1.1 to 1.3 only added optional fields). Changes follow the change rule in [contracts/README.md](contracts/README.md).
+ICD's components exchange six contracts: **Event**, **Incident**, **EvidencePackage**, **AnalysisReport**, **ResponseAction** and **AuditRecord**. C3 owns them. They were **frozen at M1 (25 Nov 2026)** and are now at version 1.5 (`SCHEMA_VERSION` `"1.0"` in `backend/app/contracts/common.py`; 1.1 to 1.5 only added optional fields and values). Changes follow the change rule in [contracts/README.md](contracts/README.md).
 
 | What | Where | Edited by hand |
 |---|---|---|
@@ -224,20 +237,21 @@ The response engine (C5, `backend/app/response/`) decides when an incident freez
 
 - **Freeze** only when the analysis is valid, the risk level is High (`is_high` from C3) and the confidence is at least 0.75 (`response.toml`). Otherwise the incident waits for a human with no timer, and the reasons are audited.
 - **Deadline** = database time + 60 s, stored in `response_windows`. The dashboard only displays it.
+- **Safety gate** (`safety.py`): a critical, protected, unknown or ambiguous target is never acted on without a person; its expired window escalates.
 - **Expiry** runs on its own thread in the `worker` container and closes each window exactly once (conditional update); a lost race writes `expiry_duplicate_ignored`.
 - **Executor**: S1 to S4 are simulations. Every action and its audit record carry `SIMULATED`, and the `audit_records` table refuses UPDATE and DELETE.
 
 ## Database migrations
 
-The schema is managed by [Alembic](https://alembic.sqlalchemy.org/) in `backend/migrations`. The URL always comes from `DATABASE_URL`; it is never written in `alembic.ini`. The `api` container runs `alembic upgrade head` before it starts uvicorn, so `docker compose up` always brings the schema up to date.
+The schema is managed by [Alembic](https://alembic.sqlalchemy.org/) in `backend/migrations`. The URL always comes from `DATABASE_URL`; it is never written in `alembic.ini`. The `migrate` service runs `alembic upgrade head` before the `api` starts, so `docker compose up` always brings the schema up to date.
 
-Revision `0001` is the empty baseline, `0002` adds uploads, jobs, stored events and quarantined records (C1), and `0003` adds the response engine's tables: lifecycle state, status history, response windows, simulated actions and the append-only audit trail (C5), `0004` adds C2's masking maps, `0005` adds stored incidents and their event links (C1, [docs/incident-storage.md](docs/incident-storage.md)), and `0006` adds the stored AI reports, which are also the report cache (AI1, [docs/ai1-week3-analysis.md](docs/ai1-week3-analysis.md) section 8).
+Revision `0001` is the empty baseline, `0002` adds uploads, jobs, stored events and quarantined records (C1), and `0003` adds the response engine's tables: lifecycle state, status history, response windows, simulated actions and the append-only audit trail (C5), `0004` adds C2's masking maps, `0005` adds stored incidents and their event links (C1, [docs/incident-storage.md](docs/incident-storage.md)), and `0006` adds the stored AI reports, which are also the report cache (AI1, [docs/ai1-week3-analysis.md](docs/ai1-week3-analysis.md) section 8). `0011` adds retry waits and the parts of the confidence, `0012` the asset register, `0013` the audit chain and `0014` accounts and sessions.
 
 Add ORM models as subclasses of `app.db.Base`, then create a revision:
 
 ```powershell
 docker compose exec api alembic revision --autogenerate -m "add incidents table"   # then review the file
-docker compose exec api alembic upgrade head
+docker compose run --rm migrate   # the application's own account may not change the schema
 docker compose exec db psql -U icd -d icd -tAc "SELECT version_num FROM alembic_version"
 ```
 
@@ -247,6 +261,8 @@ Files written inside the container are not on your disk, so you can also run Ale
 
 | File | Owner | Task | What it is |
 |---|---|---|---|
+| [docs/product/](docs/product/PRODUCT_STRATEGY.md) | All | Dec 2026 | Strategy, competitors, positioning, market validation, architecture, roadmap, status, security model, installation, tests |
+| [docs/asset-register.md](docs/asset-register.md) | All | Dec 2026 | The asset register: fields, CSV import, how an event finds its asset |
 | [docs/how-to-run-prototype.md](docs/how-to-run-prototype.md) | C1 | Week 4 | How to run the prototype: start the stack, reset, demo paths A and B, the UNSW demo slice, troubleshooting |
 | [docs/demo-runs/2026-11-24-paths-a-b.md](docs/demo-runs/2026-11-24-paths-a-b.md) | All | Week 4 (task 25) | Rehearsal record of demo paths A and B through the browser, with the audit rows |
 | [docs/demo-runs/2026-11-26-workstation-replay.md](docs/demo-runs/2026-11-26-workstation-replay.md) | AI1 | Week 4 (tasks 25, 31) | Prototype run on the faculty workstation (rootless Podman) with the 27B model's replayed answers: fixture 13 of 13 analysed, incident A freezes, path B completes; UNSW demo slice 6 of 6 analysed, none freezes |

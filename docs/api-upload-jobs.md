@@ -16,7 +16,7 @@ These are API shapes, not shared data contracts. Where a response carries a cont
 
 The browser calls the same origin with the prefix `/api`, which nginx (Docker) and the Vite dev server strip. So `POST /api/uploads` in the browser reaches `POST /uploads` on the API. The paths below are written without `/api`, as the API sees them. `status_url` in a response is also without `/api`.
 
-There is no login in Week 2 (login is Week 5), so no endpoint needs a session yet.
+Every endpoint needs a session (sign in with `POST /auth/login`; scripts use `tools/c1/login.py`). Reading uploads and jobs: Security Analyst, Security Manager, Auditor and Platform Administrator. Uploading: Security Analyst and Platform Administrator.
 
 ## 2. Endpoints
 

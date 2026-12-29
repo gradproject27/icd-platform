@@ -91,3 +91,15 @@ Owner-approved decisions, to be confirmed by the whole team in one meeting and t
 - **Measurements to acknowledge (3):** W3-D14 (C2 part), TD-5 measurement, and 1 unnumbered measurement row in the AI1 section.
 - **To decide first, still proposed (19):** TD-5 budget (C2, for team approval); AI1-W3-D4 (C3 to approve); AI1-W3-D6 (C1 to approve); AI1-W4-D1 to D5 (demo replay fallback and output cap, AI1); AI1-OP-D1 to D6 (LLM opinion for risk-v1, AI1 with C3); RV1-D14 to D18 (risk-v1 steps 4 to 7, Sara for C3).
 - **Open (1):** RV1-D7 (risk inputs R2 to R6).
+
+## Trusted core (29 Dec 2026)
+
+| ID | Date | Decision or measurement | Status | Evidence |
+|---|---|---|---|---|
+| TC-1 | 29 Dec 2026 | Completeness counts only the fields the kind of source can record (`evidence-v1`). The 0.75 threshold is unchanged. | **proposed**, implemented | [ai1-analysis-design.md](ai1-analysis-design.md) |
+| TC-2 | 29 Dec 2026 | A finally failed analysis goes to `Escalated` with a notification (T05), never stays in `Under Analysis`. | **proposed**, implemented | [response-workflow-spec.md](response-workflow-spec.md) |
+| TC-3 | 29 Dec 2026 | Decay runs on the incident's own latest flagged event (`risk-v0.1`); `risk-v0` is archived and selectable. | **proposed**, implemented | [correlation-and-risk-design.md](correlation-and-risk-design.md) |
+| TC-4 | 29 Dec 2026 | At the deadline ICD acts only on certain, unprotected tier 3 or 4 targets; all others escalate (T17). This narrows FR-27 and OD-20. | rule given by the project owner; needs the supervisor's agreement for FR-27 | [response-workflow-spec.md](response-workflow-spec.md) §7a |
+| TC-5 | 29 Dec 2026 | Tier 1 and 2 = FIPS 199 high, 3 = moderate, 4 = low. | **proposed**, for a risk owner | [asset-register.md](asset-register.md) |
+| TC-6 | 29 Dec 2026 | Five roles replace the four of D7.1; Security Engineer is retired. Only the Security Analyst decides. | roles given by the project owner; matrix **proposed** | [product/SECURITY_MODEL.md](product/SECURITY_MODEL.md) |
+| TC-7 | 29 Dec 2026 | Audit records form a SHA-256 chain, with checkpoints signed by a key kept off the server. | implemented | [product/SECURITY_MODEL.md](product/SECURITY_MODEL.md) |

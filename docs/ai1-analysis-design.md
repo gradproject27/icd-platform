@@ -176,7 +176,7 @@ The model returns **LLM output v0** (`backend/app/analysis/output.py`). It is st
 `confidence = grounding_rate × (0.6 + 0.4 × completeness)`
 
 - `grounding_rate`: share of factual claims (evidence-supported and likely) whose cited events carry every entity they name (U1 counts the others).
-- `completeness`: share of the key fields `host`, `src_ip`, `user` present on the flagged events.
+- `completeness`: share of the key fields **that kind of source can record** present on the flagged events (changed 29 Dec 2026, `evidence_profiles.toml`): `host`, `src_ip`, `user` for a host log; `src_ip`, `dst_ip` for a network flow. Before, a flow record could never reach 0.75 whatever its evidence, because it has no host or user field. The 0.75 threshold did not change. The parts are stored with each report and shown on the incident.
 - `insufficient_evidence` gives 0.0, so an uncertain result never freezes (FR-17).
 
 With every claim grounded, thin evidence (no key fields) gives 0.6, below the 0.75 gate, and full evidence gives 1.0. The sample incident scores 0.976. It is a score, not a calibrated probability. Agreement across the three runs per incident is a candidate third factor once real runs exist (open question 4).

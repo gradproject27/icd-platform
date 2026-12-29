@@ -4,7 +4,7 @@
 |---|---|
 | **Owner** | C1 (Platform and Integration) |
 | **Status** | 24 Nov 2026, checked on `main` after PRs #46 to #49 |
-| **What it is** | The initial prototype of the full ICD system: one `docker compose` stack that goes from an uploaded log file to a stored, analysed, risk-scored incident, a freeze with a 60-second response window, and a simulated response with a full audit trail |
+| **What it is** | The initial prototype of the full ICD system: one `docker compose` stack that goes from an uploaded log file to a stored, analysed, risk-scored incident, a freeze with a 60-second response window, and a simulated response with a full audit trail. For an installation that people will use, follow [product/ON_PREMISE_DEPLOYMENT.md](product/ON_PREMISE_DEPLOYMENT.md) |
 
 Every response action is **simulated** and labelled `SIMULATED`. Nothing touches a real host.
 
@@ -22,37 +22,44 @@ git clone https://github.com/gradproject27/icd-platform.git
 cd icd-platform
 Copy-Item .env.example .env          # Linux/macOS: cp .env.example .env
 docker compose up --build --detach --wait
-docker compose ps                    # db, api, worker and web all "(healthy)"
+docker compose ps                    # db, api, worker, worker-ai and web all "(healthy)"
+docker compose exec api python -m app.auth create-user admin --role system_administrator
+docker compose exec api python -m app.auth create-user analyst --role soc_analyst
 ```
 
-Open http://localhost:8080. The header shows **API online**. The API's own docs are at http://localhost:8000/docs.
+Each `create-user` prints a first password once. Sign in with it and choose your own.
 
-`.env.example` already holds what the demo needs: `ICD_ANALYSIS_BACKEND=stub` (no model needed) and the development analyst `ICD_DEV_USER=analyst-dev`, `ICD_DEV_ROLE=soc_analyst`. Without these two, every decision is refused with 403 because login is not built yet (T2-15).
+Open http://localhost:8080. The header shows **API online**. The API's own docs (http://localhost:8000/docs) exist only with `ICD_AUTH_MODE=dev`, which has no login and is for development only.
+
+`.env.example` already holds what the demo needs: `ICD_ANALYSIS_BACKEND=stub` (no model needed). Change both database passwords before any other use.
 
 ## 3. Reset to a clean demo state
 
-```powershell
+```bash
+export ICD_COOKIE=$(ICD_USER=analyst ICD_PASSWORD=... python tools/c1/login.py)
 python tools/c1/demo_reset.py --no-upload
 ```
 
-It stops the worker, empties every app table and stored upload (the schema stays), and starts the worker again. Use `--no-upload` before a live demo, so the High incident's 60-second window opens only when you upload in front of the audience.
+It stops the workers, empties every app table and stored upload (the schema and the accounts stay; the asset register and the audit trail are emptied, so never run it on a real installation), and starts the workers again. Use `--no-upload` before a live demo, so the High incident's 60-second window opens only when you upload in front of the audience.
 
-Without `--no-upload` the reset also uploads the C3 fixture and waits until every incident is analysed. Expected output (24 Nov 2026): `13 incidents, 1 with an open response window`.
+Without `--no-upload` the reset also uploads the C3 fixture and waits until every incident is analysed. Expected output with the stub model (29 Dec 2026): `13 incidents, 2 with an open response window`.
 
 ## 4. Demo path A: the analyst decides in time
 
 1. **Upload** (`/upload`): dataset source **Synthetic fixture (JSON list of Events)**, file `fixtures/correlation/events.json`, click Upload. The steps go Uploaded, Validating, Parsing, Correlating, Done; the intake summary shows 43 records read, 43 stored, 0 quarantined.
 2. **Incidents** (`/incidents`): 13 incidents. One Backdoors incident is **High 100** and is in **Awaiting Human Decision**.
 3. **AI report** (`/incidents/<id>/report`): risk 100/100, High, confidence 93%, the grounding line ("19 of 19 factual claims supported by their cited events"), and the report sections with cited event IDs. With the stub model the report says so (`[MOCK REPORT]`, `[STUB]`).
-4. **Pending decision** (`/incidents/<id>/decision`): the countdown runs from the server's deadline; "Simulated isolation is active [SIMULATED]"; recommended **S2** (isolate the host and block the source IP).
+4. **Pending decision** (`/incidents/<id>/decision`): the countdown runs from the server's deadline; recommended **S2** (isolate the host and block the source IP).
 5. Within 60 seconds choose **Approve recommended action (S2, SIMULATED)**, then **Review decision**, then **Submit decision**. The incident becomes **Resolved**, the action is simulated and succeeded.
-6. **Audit** (`/incidents/<id>/audit`): `Decision recorded` by `analyst-dev (SOC Analyst)`, then `Action simulated [SIMULATED]` with trigger `analyst_decision`. After the deadline nothing else is added (the window is `decided`).
+6. **Audit** (`/incidents/<id>/audit`): `Decision recorded` by `analyst (Security Analyst)`, then `Action simulated [SIMULATED]` with trigger `analyst_decision`. After the deadline nothing else is added (the window is `decided`).
 
-## 5. Demo path B: nobody decides, the system selects
+## 5. Demo path B: nobody decides, ICD escalates
 
 1. `python tools/c1/demo_reset.py --no-upload`, then repeat steps 1 to 4 of path A.
-2. Do nothing. When the countdown reaches 0 the page shows "Window expired … The system selects a scenario (SIMULATED)", then "Selected by the system at the deadline", **S2**, status **Resolved**.
-3. **Audit**: `Response window expired` ("the response window expired without an analyst decision"), `Scenario selected` by `system`, `Action simulated [SIMULATED]` with trigger `window_expiry`.
+2. Do nothing. When the countdown reaches 0 the incident becomes **Escalated** and nothing is executed: `web-01` is not in the asset register, so ICD does not know what stopping it would cost.
+3. **Audit**: `Response window expired`, then `Automatic response refused, escalated` with the reason, and a notification.
+
+An automatic action at the deadline needs a target of tier 3 or 4 that is not protected ([response-workflow-spec.md](response-workflow-spec.md), section 7a). Because the asset's tier also lowers the business impact, a High incident on tier 3 or 4 assets alone does not occur with `risk-v0.1`; it takes an incident that also touches a more important asset.
 
 The full talk track, the variations (Reject, Select another scenario, a late decision refused with 409) and the stage fallbacks are in [demo-script.md](demo-script.md). The rehearsal record with screenshots' content and audit rows is [demo-runs/2026-11-24-paths-a-b.md](demo-runs/2026-11-24-paths-a-b.md).
 
@@ -73,14 +80,14 @@ The slice gives 6 incidents: High 2, Medium 2, Low 2 (`fixtures/demo/unsw-nb15-d
 
 ## 7. Using a real model instead of the stub
 
-Set `ICD_ANALYSIS_BACKEND` in `.env` and restart the worker (`docker compose up -d worker`):
+Set `ICD_ANALYSIS_BACKEND` in `.env` and restart the AI worker (`docker compose up -d worker-ai`):
 
 | Backend | When | Variables |
 |---|---|---|
 | `stub` (default) | No compute; demos and CI | none |
 | `openai_http` | Ollama on a laptop, or the faculty cluster's model service through its SSH tunnel ([ai1-runbook.md](ai1-runbook.md) §3) | `ICD_LLM_ENDPOINT` (from the container use `host.docker.internal`), `ICD_LLM_MODEL`, `ICD_LLM_API_KEY` if needed |
 | `hpc_batch` | Slurm cluster over ssh (`tools/c1/icd_analyze.sbatch`) | `ICD_HPC_*`; built and tested against a fake cluster only, not yet run on a real HPC |
-| `replay` | The demo without the cluster: the 27B model's recorded answers for the fixture and the demo slice ([ai1-demo-replay.md](ai1-demo-replay.md)) | `ICD_REPLAY_FILES` (optional; default every file in `backend/app/analysis/replay_data/`) |
+| `replay` | The demo without the cluster: the 27B model's recorded answers for the fixture and the demo slice ([ai1-demo-replay.md](ai1-demo-replay.md)); also set `ICD_RISK_CONFIG=risk-v0.toml` | `ICD_REPLAY_FILES` (optional; default every file in `backend/app/analysis/replay_data/`) |
 
 Real-model runs have not been made inside the app yet because no compute is available; the AI1 model runs in `docs/ai1-runs/` were made with AI1's tools.
 
@@ -97,9 +104,9 @@ Tests (CI runs the same): see [README.md, Lint and tests](../README.md#lint-and-
 
 | Problem | What to do |
 |---|---|
-| A service is not `(healthy)` | `docker compose logs api worker` ; the api applies the migrations before it reports healthy |
+| A service is not `(healthy)` | `docker compose logs migrate api worker worker-ai`; the `migrate` service applies the migrations before the others start |
 | Port 8000 or 8080 in use | Change `API_PORT` / `WEB_PORT` in `.env` |
-| Decision refused with 403 | `ICD_DEV_USER` / `ICD_DEV_ROLE` missing in `.env`; then `docker compose up -d api` |
+| Decision refused with 403 | You are not signed in as a Security Analyst |
 | Upload refused with 409 `duplicate_upload` | The same file was already uploaded; run the reset first |
 | No countdown on the High incident | Open its audit trail: the last `Status changed` lists the failed freeze preconditions in `reasons` |
 | The window expired before the audience saw it | You ran the reset without `--no-upload`; reset with `--no-upload` and upload live |
