@@ -1,5 +1,16 @@
 {
   "$defs": {
+    "AnalysisStatus": {
+      "description": "Status of the AI analysis. Analysis failed is a status, not a lifecycle state (OD-09).",
+      "enum": [
+        "not_started",
+        "in_progress",
+        "succeeded",
+        "failed"
+      ],
+      "title": "AnalysisStatus",
+      "type": "string"
+    },
     "HourCount": {
       "additionalProperties": false,
       "properties": {
@@ -45,11 +56,45 @@
       ],
       "title": "RiskLevelFilter",
       "type": "string"
+    },
+    "Severity": {
+      "description": "How serious a detection is by itself, before the asset is known (contracts 1.6).",
+      "enum": [
+        "critical",
+        "high",
+        "medium",
+        "low",
+        "info"
+      ],
+      "title": "Severity",
+      "type": "string"
     }
   },
   "additionalProperties": false,
   "description": "GET /incident-counts: totals over every stored incident, counted by the database.",
   "properties": {
+    "alerts_by_severity": {
+      "additionalProperties": {
+        "minimum": 0,
+        "type": "integer"
+      },
+      "propertyNames": {
+        "$ref": "#/$defs/Severity"
+      },
+      "title": "Alerts By Severity",
+      "type": "object"
+    },
+    "by_analysis_status": {
+      "additionalProperties": {
+        "minimum": 0,
+        "type": "integer"
+      },
+      "propertyNames": {
+        "$ref": "#/$defs/AnalysisStatus"
+      },
+      "title": "By Analysis Status",
+      "type": "object"
+    },
     "by_hour": {
       "description": "By first event; hours with none are left out.",
       "items": {
@@ -80,6 +125,15 @@
       "title": "By Status",
       "type": "object"
     },
+    "by_verdict": {
+      "additionalProperties": {
+        "minimum": 0,
+        "type": "integer"
+      },
+      "description": "Incidents that have a verdict.",
+      "title": "By Verdict",
+      "type": "object"
+    },
     "correlation_config_versions": {
       "additionalProperties": {
         "minimum": 0,
@@ -102,6 +156,12 @@
       "minimum": 0,
       "title": "Total",
       "type": "integer"
+    },
+    "unassigned_open": {
+      "description": "Not resolved or closed, and nobody works on it.",
+      "minimum": 0,
+      "title": "Unassigned Open",
+      "type": "integer"
     }
   },
   "required": [
@@ -110,7 +170,11 @@
     "by_risk_level",
     "by_hour",
     "risk_config_versions",
-    "correlation_config_versions"
+    "correlation_config_versions",
+    "by_analysis_status",
+    "unassigned_open",
+    "by_verdict",
+    "alerts_by_severity"
   ],
   "title": "IncidentCounts",
   "type": "object"

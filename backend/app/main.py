@@ -2,9 +2,12 @@ from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from app.api import errors
+from app.api.alerts import router as alert_router
 from app.api.assets import router as asset_router
 from app.api.audit import router as audit_router
+from app.api.cases import router as case_router
 from app.api.incidents import router as incident_router
+from app.api.responses import router as response_router
 from app.api.routes import router
 from app.api.schemas import ErrorCode
 from app.auth.access import auth_mode, authorize, warn_about_mode
@@ -21,6 +24,9 @@ errors.install(app)
 app.include_router(router)
 app.include_router(incident_router)
 app.include_router(auth_router)
+app.include_router(alert_router)
+app.include_router(case_router)
+app.include_router(response_router)
 app.include_router(asset_router)
 app.include_router(audit_router)
 

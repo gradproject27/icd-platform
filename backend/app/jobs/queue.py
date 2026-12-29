@@ -20,6 +20,7 @@ from sqlalchemy import Connection, Engine, delete, or_, select, update
 from sqlalchemy.orm import Session
 
 from app.api.schemas import ApiError, ErrorCode, Job, JobKind, JobStage, JobState
+from app.detection.models import AlertRow
 from app.incidents.models import IncidentRow
 from app.models import EventRow, JobRow, QuarantineRow
 
@@ -206,9 +207,9 @@ def fail(
 
 
 def delete_upload_rows(connection: Connection | Session, upload_id: str) -> None:
-    """Delete everything stored from one upload: its incidents (with their event links),
+    """Delete everything stored from one upload: its alerts, incidents (with their event links),
     events and quarantined records."""
-    for model in (IncidentRow, EventRow, QuarantineRow):
+    for model in (AlertRow, IncidentRow, EventRow, QuarantineRow):
         connection.execute(delete(model).where(model.upload_id == upload_id))
 
 

@@ -43,7 +43,7 @@ def cache_document(
         "prompt_version": prompt_version,
         "model": model_id,
     }
-    if profile != DEFAULT_PROFILE:
+    if profile.required != DEFAULT_PROFILE.required:
         # The stored confidence depends on it; a default-profile key stays what it always was.
         document["evidence_profile"] = [profile.config_version, *profile.required]
     return json.dumps(document, sort_keys=True, separators=(",", ":"), ensure_ascii=False)

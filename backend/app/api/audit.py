@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import Annotated
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Path, Query
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -72,6 +72,31 @@ def records(
         ],
         next_before=page[-1].seq if len(rows) > limit else None,
     )
+
+
+class ExportCheck(BaseModel):
+    """Whether an incident report with this SHA-256 was exported from here, and by whom."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    known: bool
+    record: AuditRecord | None
+
+
+@router.get("/exports/{sha256}", response_model=ExportCheck)
+def check_export(sha256: Annotated[str, Path(pattern=r"^[0-9a-f]{64}$")]) -> ExportCheck:
+    with Session(get_engine()) as session:
+        row = session.scalars(
+            select(AuditRow)
+            .where(
+                AuditRow.event_type == AuditEventType.INCIDENT_REPORT_EXPORTED.value,
+                AuditRow.details["sha256"].astext == sha256,
+            )
+            .order_by(AuditRow.seq)
+            .limit(1)
+        ).first()
+    record = AuditRecord.model_validate(record_of(row)) if row is not None else None
+    return ExportCheck(known=record is not None, record=record)
 
 
 @router.get("/verification", response_model=AuditVerification)

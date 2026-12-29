@@ -170,7 +170,7 @@ def test_missing_event_is_an_error():
 
 def test_config_version_is_recorded(facts_a):
     assert facts_a.network_config_version == CONFIG.config_version
-    assert facts_a.tactics_config_version == "tactics-v1"
+    assert facts_a.tactics_config_version == "tactics-v2"
 
 
 def test_tactics_come_from_the_table_with_their_events(facts_a):

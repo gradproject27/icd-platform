@@ -13,9 +13,9 @@ import time
 from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import asdict
-from datetime import UTC, timedelta
+from datetime import UTC, datetime, timedelta
 from enum import StrEnum
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query, Response, WebSocket, WebSocketDisconnect
 from fastapi.concurrency import run_in_threadpool
@@ -60,14 +60,19 @@ from app.assets.schemas import RatedAsset
 from app.audit.log import append_audit
 from app.auth.access import POLICY_VIOLATION, CurrentIdentity, still_allowed
 from app.auth.permissions import Permission
+from app.cases.models import IncidentCaseRow
+from app.cases.store import Verdict, write_verdict
 from app.contracts import (
     AnalysisReport,
+    AnalysisStatus,
     AuditEventType,
     AuditRecord,
     Event,
     Incident,
     IncidentStatus,
+    LabelStatus,
     ScenarioId,
+    Severity,
 )
 from app.correlation.entity_risk import (
     EntityRiskConfig,
@@ -76,6 +81,7 @@ from app.correlation.entity_risk import (
     load_entity_risk_config,
 )
 from app.db import get_engine
+from app.detection.models import AlertEventRow, AlertRow
 from app.evidence.store import load_masking_map, unmask_report
 from app.incidents.key_facts import key_facts
 from app.incidents.models import IncidentEventRow, IncidentRow
@@ -151,6 +157,43 @@ def _summaries(engine: Engine, rows: list[IncidentRow]) -> list[IncidentSummary]
                 select(IncidentLifecycleRow).where(IncidentLifecycleRow.incident_id.in_(ids))
             )
         }
+        evidence = (
+            select(
+                IncidentEventRow.incident_id,
+                func.bool_or(EventRow.label_status == LabelStatus.FLAGGED.value),
+            )
+            .join(
+                EventRow,
+                (EventRow.upload_id == IncidentEventRow.upload_id)
+                & (EventRow.event_id == IncidentEventRow.event_id),
+            )
+            .where(IncidentEventRow.incident_id.in_(ids), IncidentEventRow.role == "flagged")
+            .group_by(IncidentEventRow.incident_id)
+        )
+        labelled = dict(session.execute(evidence).all())
+        raised: dict[str, dict[str, set[str]]] = defaultdict(lambda: defaultdict(set))
+        for incident_id, source, alert_id in session.execute(
+            select(IncidentEventRow.incident_id, AlertRow.source, AlertRow.alert_id)
+            .join(
+                AlertEventRow,
+                (AlertEventRow.upload_id == IncidentEventRow.upload_id)
+                & (AlertEventRow.event_id == IncidentEventRow.event_id),
+            )
+            .join(AlertRow, AlertRow.alert_id == AlertEventRow.alert_id)
+            .where(
+                IncidentEventRow.incident_id.in_(ids),
+                AlertRow.upload_id == IncidentEventRow.upload_id,  # as alerts_of_incident
+                AlertEventRow.role == "match",
+            )
+            .distinct()
+        ):
+            raised[incident_id][source].add(alert_id)
+        cases = {
+            row.incident_id: row
+            for row in session.scalars(
+                select(IncidentCaseRow).where(IncidentCaseRow.incident_id.in_(ids))
+            )
+        }
     by_incident = defaultdict(list)
     for incident_id, *values in entity_rows:
         by_incident[incident_id].append(tuple(values))
@@ -161,8 +204,16 @@ def _summaries(engine: Engine, rows: list[IncidentRow]) -> list[IncidentSummary]
         if tracked is not None:
             # C5's engine owns the status once it tracks the incident (response-engine.md 6).
             incident = incident.model_copy(update={"status": IncidentStatus(tracked.status)})
+        alerts, case = raised[row.incident_id], cases.get(row.incident_id)
         items.append(
             IncidentSummary(
+                detected_by=[
+                    *sorted(alerts),
+                    *(["dataset_label"] if labelled.get(row.incident_id) else []),
+                ],
+                alert_count=sum(len(found) for found in alerts.values()),
+                assignee=case.assignee if case else None,
+                verdict=case.verdict if case else None,
                 incident=incident,
                 entities=_entities(by_incident[row.incident_id]),
                 recommended_scenario_id=(
@@ -203,35 +254,79 @@ _SORTS = {
 
 # The engine owns the status; an incident it does not track yet is new.
 _STATUS = func.coalesce(IncidentLifecycleRow.status, IncidentStatus.NEW.value)
+_FINISHED = (IncidentStatus.RESOLVED.value, IncidentStatus.CLOSED.value)
+_ANALYSIS = func.coalesce(
+    IncidentRow.data["analysis_status"].as_string(), AnalysisStatus.NOT_STARTED.value
+)
 _LEVEL = func.coalesce(IncidentRow.risk_level, RiskLevelFilter.NOT_SCORED.value)
 
 
 @router.get("/incidents", response_model=IncidentList)
 def list_incidents(
+    who: CurrentIdentity,
     upload_id: Annotated[str | None, Query(max_length=128)] = None,
     status: Annotated[list[IncidentStatus] | None, Query()] = None,
     risk_level: Annotated[list[RiskLevelFilter] | None, Query()] = None,
-    q: Annotated[str | None, Query(max_length=200, description="Part of the ID or type.")] = None,
+    q: Annotated[
+        str | None,
+        Query(max_length=200, description="Part of the ID or type, or an exact host, IP or user."),
+    ] = None,
+    owner: Annotated[
+        Literal["mine", "nobody"] | None, Query(description="Whose work it is; default all.")
+    ] = None,
+    assignee: Annotated[str | None, Query(max_length=64)] = None,
+    verdict: Annotated[list[Verdict] | None, Query()] = None,
+    open_only: Annotated[bool, Query(description="Leave out resolved and closed.")] = False,
+    analysis_status: Annotated[list[AnalysisStatus] | None, Query()] = None,
     sort: IncidentSort = IncidentSort.NEWEST,
     limit: Annotated[int, Query(ge=1, le=MAX_INCIDENTS)] = MAX_INCIDENTS,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> IncidentList:
     """Filters, order, total and page are done by the database (P0-11)."""
     engine = get_engine()
-    query = select(IncidentRow).outerjoin(
-        IncidentLifecycleRow, IncidentLifecycleRow.incident_id == IncidentRow.incident_id
+    query = (
+        select(IncidentRow)
+        .outerjoin(
+            IncidentLifecycleRow, IncidentLifecycleRow.incident_id == IncidentRow.incident_id
+        )
+        .outerjoin(IncidentCaseRow, IncidentCaseRow.incident_id == IncidentRow.incident_id)
     )
+    if owner == "mine":
+        query = query.where(IncidentCaseRow.assignee == who.user)
+    elif owner == "nobody":
+        query = query.where(IncidentCaseRow.assignee.is_(None))
+    if assignee is not None:
+        query = query.where(IncidentCaseRow.assignee == assignee)
+    if verdict:
+        query = query.where(IncidentCaseRow.verdict.in_([v.value for v in verdict]))
+    if open_only:
+        query = query.where(_STATUS.not_in(_FINISHED))
+    if analysis_status:
+        query = query.where(_ANALYSIS.in_([s.value for s in analysis_status]))
     if upload_id is not None:
         query = query.where(IncidentRow.upload_id == upload_id)
     if status:
         query = query.where(_STATUS.in_([s.value for s in status]))
     if risk_level:
         query = query.where(_LEVEL.in_([v.value for v in risk_level]))
-    if q and q.strip():
+    if q and (wanted := q.strip()):
+        names = or_(
+            *(column == wanted for column in (EventRow.host, EventRow.src_ip, EventRow.user))
+        )
+        about = (
+            select(IncidentEventRow.incident_id)
+            .join(
+                EventRow,
+                (EventRow.upload_id == IncidentEventRow.upload_id)
+                & (EventRow.event_id == IncidentEventRow.event_id),
+            )
+            .where(EventRow.suspicious, names)
+        )
         query = query.where(
             or_(
-                IncidentRow.incident_id.icontains(q.strip(), autoescape=True),
-                IncidentRow.incident_type.icontains(q.strip(), autoescape=True),
+                IncidentRow.incident_id.icontains(wanted, autoescape=True),
+                IncidentRow.incident_type.icontains(wanted, autoescape=True),
+                IncidentRow.incident_id.in_(about),
             )
         )
     with Session(engine) as session:
@@ -263,8 +358,25 @@ def incident_counts() -> IncidentCounts:
             return [(value, n) for value, n in session.execute(query) if value is not None]
 
         by_status, by_level = counts(_STATUS), counts(_LEVEL)
-        by_hour = counts(hour)
+        by_hour, by_analysis = counts(hour), counts(_ANALYSIS)
         risk_versions, correlation_versions = counts(risk_version), counts(correlation_version)
+        unassigned = session.scalar(
+            select(func.count())
+            .select_from(IncidentRow)
+            .outerjoin(
+                IncidentLifecycleRow, IncidentLifecycleRow.incident_id == IncidentRow.incident_id
+            )
+            .outerjoin(IncidentCaseRow, IncidentCaseRow.incident_id == IncidentRow.incident_id)
+            .where(_STATUS.not_in(_FINISHED), IncidentCaseRow.assignee.is_(None))
+        )
+        verdicts = session.execute(
+            select(IncidentCaseRow.verdict, func.count())
+            .where(IncidentCaseRow.verdict.is_not(None))
+            .group_by(IncidentCaseRow.verdict)
+        ).all()
+        severities = session.execute(
+            select(AlertRow.severity, func.count()).group_by(AlertRow.severity)
+        ).all()
     return IncidentCounts(
         total=sum(n for _, n in by_status),
         by_status={**dict.fromkeys(IncidentStatus, 0), **dict(by_status)},
@@ -272,6 +384,10 @@ def incident_counts() -> IncidentCounts:
         by_hour=[HourCount(hour=start.astimezone(UTC), count=n) for start, n in by_hour],
         risk_config_versions=dict(risk_versions),
         correlation_config_versions=dict(correlation_versions),
+        by_analysis_status={**dict.fromkeys(AnalysisStatus, 0), **dict(by_analysis)},
+        unassigned_open=unassigned or 0,
+        by_verdict={**dict.fromkeys([v.value for v in Verdict], 0), **dict(verdicts)},
+        alerts_by_severity={**dict.fromkeys(Severity, 0), **dict(severities)},
     )
 
 
@@ -748,6 +864,10 @@ class CloseRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     comment: Annotated[str, Field(max_length=2000)] | None = None
+    verdict: Verdict | None = Field(
+        default=None,
+        description="Needed when none is recorded yet; the comment is then its reason.",
+    )
 
 
 @router.post("/incidents/{incident_id}/close", response_model=IncidentSummary)
@@ -757,13 +877,30 @@ def close_incident(
     who: CurrentIdentity,
     body: CloseRequest | None = None,
 ) -> IncidentSummary:
-    """T13: a person confirms that a resolved incident is finished."""
+    """T13: a person confirms that a resolved incident is finished, and says what it was."""
     engine = get_engine()
+    comment = (body.comment or "").strip() if body else ""
+    verdict = body.verdict if body else None
     with Session(engine) as session:
         row = _incident_row(session, incident_id)
+        case = session.get(IncidentCaseRow, incident_id)
+    if response.status_of(incident_id) == IncidentStatus.RESOLVED:
+        if verdict is None and (case is None or case.verdict is None):
+            raise ApiException(
+                422, ErrorCode.VERDICT_REQUIRED, "Record a verdict before closing the incident."
+            )
+        if verdict is not None and not comment:
+            raise ApiException(
+                422, ErrorCode.VALIDATION_ERROR, "Say in the comment why you chose the verdict."
+            )
+
+    def record(session: Session, now: datetime) -> None:
+        if verdict is not None:
+            write_verdict(session, incident_id, verdict, comment, now, who)
+
     try:
         response.close(
-            incident_id, actor=who.user, role=who.role, comment=body.comment if body else None
+            incident_id, actor=who.user, role=who.role, comment=comment or None, also=record
         )
     except (TransitionRefused, KeyError):
         raise ApiException(

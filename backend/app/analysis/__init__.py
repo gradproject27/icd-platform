@@ -18,7 +18,7 @@ from app.analysis.output import (
     Uncertainty,
 )
 from app.analysis.pipeline import AnalysisResult, ReportMeta, parse_output, run_analysis
-from app.analysis.prompt import PROMPT_VERSION, build_messages
+from app.analysis.prompt import PROMPT_VERSION, build_messages, prompt_version_for
 
 __all__ = [
     "OUTPUT_VERSION",
@@ -35,6 +35,7 @@ __all__ = [
     "ReportMeta",
     "Uncertainty",
     "build_messages",
+    "prompt_version_for",
     "check_output",
     "compute_confidence",
     "evidence_completeness",

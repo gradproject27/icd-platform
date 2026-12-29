@@ -154,7 +154,7 @@ def test_demo_path_b_nobody_decides_and_the_system_selects_at_expiry(frozen, clo
     clock.advance(59.999)
     assert response.expire_due() == []
     clock.advance(0.001)
-    # Two High incidents froze (risk-v0.1); this is the demo's one.
+    # Two High incidents froze (risk-v0.2); this is the demo's one.
     window_id = response.window_of(incident_id).window_id
     [outcome] = [o for o in response.expire_due() if o.window_id == window_id]
     assert outcome.result == ExpiryResult.SELECTED

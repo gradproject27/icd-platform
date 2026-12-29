@@ -338,6 +338,36 @@
       "additionalProperties": false,
       "description": "GET /incidents/{incident_id}, and one item of GET /incidents.",
       "properties": {
+        "alert_count": {
+          "minimum": 0,
+          "title": "Alert Count",
+          "type": "integer"
+        },
+        "assignee": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Who works on it; null = nobody.",
+          "title": "Assignee"
+        },
+        "detected_by": {
+          "description": "What made its events suspicious. dataset_label: the answer key of a test dataset, not a detection.",
+          "items": {
+            "enum": [
+              "icd_rule",
+              "source_tool",
+              "dataset_label"
+            ],
+            "type": "string"
+          },
+          "title": "Detected By",
+          "type": "array"
+        },
         "entities": {
           "$ref": "#/$defs/IncidentEntities"
         },
@@ -354,12 +384,32 @@
             }
           ],
           "description": "C5's catalogue recommendation once the analysis is recorded; else null."
+        },
+        "verdict": {
+          "anyOf": [
+            {
+              "enum": [
+                "true_positive",
+                "benign_true_positive",
+                "false_positive"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Verdict"
         }
       },
       "required": [
         "incident",
         "entities",
-        "recommended_scenario_id"
+        "recommended_scenario_id",
+        "detected_by",
+        "alert_count",
+        "assignee",
+        "verdict"
       ],
       "title": "IncidentSummary",
       "type": "object"

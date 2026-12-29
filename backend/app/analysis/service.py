@@ -28,7 +28,7 @@ from app.analysis.cache import CacheEntry, ReportCache, cache_key
 from app.analysis.evidence_profile import DEFAULT_PROFILE, EvidenceProfile
 from app.analysis.grounding import Problem
 from app.analysis.pipeline import AnalysisResult, ReportMeta, run_analysis
-from app.analysis.prompt import PROMPT_VERSION, build_messages, repair_messages
+from app.analysis.prompt import build_messages, prompt_version_for, repair_messages
 from app.contracts import EvidencePackage
 
 # Checks a second answer may fix: the format of the answer, not its content.
@@ -126,7 +126,7 @@ def analyze_package(
     report_id: str | None = None,
     cache: ReportCache | None = None,
     force: bool = False,
-    prompt_version: str = PROMPT_VERSION,
+    prompt_version: str | None = None,
     max_tries: int = MAX_TRIES,
     profile: EvidenceProfile = DEFAULT_PROFILE,
 ) -> AnalysisAttempt:
@@ -135,6 +135,7 @@ def analyze_package(
     max_tries=1 turns the schema retry off (replaying recorded answers, ablation X2).
     profile says which entity fields the source can supply (evidence_profile.py).
     """
+    prompt_version = prompt_version or prompt_version_for(evidence)
     if not evidence.masked:
         return _failed(
             evidence,

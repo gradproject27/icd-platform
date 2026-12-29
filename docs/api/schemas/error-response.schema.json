@@ -40,6 +40,7 @@
         "password_change_required",
         "conflict",
         "not_resolved",
+        "verdict_required",
         "not_awaiting_decision",
         "already_decided",
         "window_expired",

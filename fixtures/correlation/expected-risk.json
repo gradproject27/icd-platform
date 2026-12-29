@@ -1,6 +1,6 @@
 {
   "fixture_version": "c3-risk-fixtures-v1",
-  "risk_config_version": "risk-v0.1",
+  "risk_config_version": "risk-v0.2",
   "assets_file": "assets.toml",
   "note": "Expected risk per incident of expected-incidents.json, by start_event_id. Checked by an independent reference in backend/tests/test_correlation_fixtures.py.",
   "incidents": [

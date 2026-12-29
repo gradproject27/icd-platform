@@ -1,0 +1,455 @@
+{
+  "items": [
+    {
+      "summary": {
+        "incident": {
+          "schema_version": "1.0",
+          "incident_id": "inc-050eeef992dcf947",
+          "status": "awaiting_human_decision",
+          "incident_type": "Exploit Public-Facing Application",
+          "created_at": "2026-12-29T05:04:41.544970Z",
+          "updated_at": "2026-12-29T05:04:41.654712Z",
+          "first_event_at": "2026-12-28T02:51:01Z",
+          "last_event_at": "2026-12-28T03:24:58Z",
+          "events": [
+            {
+              "event_id": "web-access:f307fa0bd9d08c49c2ea446e:1",
+              "role": "flagged",
+              "link_keys": [],
+              "linked_at": "2026-12-29T05:04:41.544970Z"
+            },
+            {
+              "event_id": "web-access:1bc6ae9361d9bcc240866ffb:1",
+              "role": "flagged",
+              "link_keys": [
+                "host"
+              ],
+              "linked_at": "2026-12-29T05:04:41.544970Z"
+            },
+            {
+              "event_id": "web-access:abcf6c484a5ef6c6753399b2:1",
+              "role": "flagged",
+              "link_keys": [
+                "host"
+              ],
+              "linked_at": "2026-12-29T05:04:41.544970Z"
+            },
+            {
+              "event_id": "web-access:a5e10d72f7ff8595bfbed14b:1",
+              "role": "flagged",
+              "link_keys": [
+                "host"
+              ],
+              "linked_at": "2026-12-29T05:04:41.544970Z"
+            },
+            {
+              "event_id": "web-access:a4d667d3b882708451177333:1",
+              "role": "flagged",
+              "link_keys": [
+                "host"
+              ],
+              "linked_at": "2026-12-29T05:04:41.544970Z"
+            },
+            {
+              "event_id": "web-access:3207632eab0dac0eaa5395df:1",
+              "role": "flagged",
+              "link_keys": [
+                "host"
+              ],
+              "linked_at": "2026-12-29T05:04:41.544970Z"
+            },
+            {
+              "event_id": "web-access:e71e296fb9abe44e50146d5b:1",
+              "role": "flagged",
+              "link_keys": [
+                "host"
+              ],
+              "linked_at": "2026-12-29T05:04:41.544970Z"
+            },
+            {
+              "event_id": "web-access:75069e9ef8f0fbc16e3aa273:1",
+              "role": "flagged",
+              "link_keys": [
+                "host"
+              ],
+              "linked_at": "2026-12-29T05:04:41.544970Z"
+            },
+            {
+              "event_id": "web-access:cfe92a8d1306c1ec7877e4e2:1",
+              "role": "flagged",
+              "link_keys": [
+                "host"
+              ],
+              "linked_at": "2026-12-29T05:04:41.544970Z"
+            },
+            {
+              "event_id": "web-access:ac92d8d4d9d3438ff3475c43:1",
+              "role": "flagged",
+              "link_keys": [
+                "host"
+              ],
+              "linked_at": "2026-12-29T05:04:41.544970Z"
+            },
+            {
+              "event_id": "web-access:027b72617d083855c8d9555a:1",
+              "role": "flagged",
+              "link_keys": [
+                "host"
+              ],
+              "linked_at": "2026-12-29T05:04:41.544970Z"
+            },
+            {
+              "event_id": "web-access:22edab8b8ef8dc79576ab218:1",
+              "role": "flagged",
+              "link_keys": [
+                "host"
+              ],
+              "linked_at": "2026-12-29T05:04:41.544970Z"
+            },
+            {
+              "event_id": "web-access:3307813ded5ffed40d16e45f:1",
+              "role": "flagged",
+              "link_keys": [
+                "host"
+              ],
+              "linked_at": "2026-12-29T05:04:41.544970Z"
+            },
+            {
+              "event_id": "web-access:6284dc344885b8acbfbcebb6:1",
+              "role": "flagged",
+              "link_keys": [
+                "host"
+              ],
+              "linked_at": "2026-12-29T05:04:41.544970Z"
+            },
+            {
+              "event_id": "web-access:7e8b993268ff959545939655:1",
+              "role": "flagged",
+              "link_keys": [
+                "host"
+              ],
+              "linked_at": "2026-12-29T05:04:41.544970Z"
+            },
+            {
+              "event_id": "web-access:37a43fe89ccf8c0f94a72b29:1",
+              "role": "flagged",
+              "link_keys": [
+                "host"
+              ],
+              "linked_at": "2026-12-29T05:04:41.544970Z"
+            },
+            {
+              "event_id": "web-access:59ae65eba56f7bbe081a8992:1",
+              "role": "flagged",
+              "link_keys": [
+                "host"
+              ],
+              "linked_at": "2026-12-29T05:04:41.544970Z"
+            },
+            {
+              "event_id": "web-access:0c6076b6a33f9218e5b8f7e1:1",
+              "role": "flagged",
+              "link_keys": [
+                "host"
+              ],
+              "linked_at": "2026-12-29T05:04:41.544970Z"
+            },
+            {
+              "event_id": "web-access:c98e24d4d009dbafcb50b52a:1",
+              "role": "flagged",
+              "link_keys": [
+                "host"
+              ],
+              "linked_at": "2026-12-29T05:04:41.544970Z"
+            },
+            {
+              "event_id": "web-access:d00ff5d0c678e2459f490ba9:1",
+              "role": "flagged",
+              "link_keys": [
+                "host"
+              ],
+              "linked_at": "2026-12-29T05:04:41.544970Z"
+            },
+            {
+              "event_id": "web-access:0a219f6edbe1958202041de4:1",
+              "role": "flagged",
+              "link_keys": [
+                "host"
+              ],
+              "linked_at": "2026-12-29T05:04:41.544970Z"
+            },
+            {
+              "event_id": "web-access:76ea82592eef60afdf50679d:1",
+              "role": "flagged",
+              "link_keys": [
+                "host"
+              ],
+              "linked_at": "2026-12-29T05:04:41.544970Z"
+            },
+            {
+              "event_id": "web-access:621dde95dd0ad1d760ad8b30:1",
+              "role": "context",
+              "link_keys": [
+                "host"
+              ],
+              "linked_at": "2026-12-29T05:04:41.544970Z"
+            },
+            {
+              "event_id": "web-access:fdd0a5f97483853673f4340a:1",
+              "role": "context",
+              "link_keys": [
+                "host"
+              ],
+              "linked_at": "2026-12-29T05:04:41.544970Z"
+            },
+            {
+              "event_id": "web-access:9ad45f21d8f53f0a9780a308:1",
+              "role": "context",
+              "link_keys": [
+                "host"
+              ],
+              "linked_at": "2026-12-29T05:04:41.544970Z"
+            },
+            {
+              "event_id": "web-access:b40b74252fbbbdb024c4f491:1",
+              "role": "context",
+              "link_keys": [
+                "host"
+              ],
+              "linked_at": "2026-12-29T05:04:41.544970Z"
+            },
+            {
+              "event_id": "web-access:448abd32a956d78e885c42f7:1",
+              "role": "context",
+              "link_keys": [
+                "host"
+              ],
+              "linked_at": "2026-12-29T05:04:41.544970Z"
+            },
+            {
+              "event_id": "web-access:e74a9a9eb261c883d37e0c50:1",
+              "role": "context",
+              "link_keys": [
+                "host"
+              ],
+              "linked_at": "2026-12-29T05:04:41.544970Z"
+            },
+            {
+              "event_id": "web-access:83c420fc1eae69d4b3f7224a:1",
+              "role": "context",
+              "link_keys": [
+                "host"
+              ],
+              "linked_at": "2026-12-29T05:04:41.544970Z"
+            },
+            {
+              "event_id": "web-access:01ac09b74e1cf454391b4e14:1",
+              "role": "context",
+              "link_keys": [
+                "host"
+              ],
+              "linked_at": "2026-12-29T05:04:41.544970Z"
+            },
+            {
+              "event_id": "web-access:b9375251385a6cb7cebf7154:1",
+              "role": "context",
+              "link_keys": [
+                "host"
+              ],
+              "linked_at": "2026-12-29T05:04:41.544970Z"
+            },
+            {
+              "event_id": "web-access:d15ebb4e0c3599f4befc4c12:1",
+              "role": "context",
+              "link_keys": [
+                "host"
+              ],
+              "linked_at": "2026-12-29T05:04:41.544970Z"
+            },
+            {
+              "event_id": "web-access:8dceea4bd1d2aa7b4331d9d3:1",
+              "role": "context",
+              "link_keys": [
+                "host"
+              ],
+              "linked_at": "2026-12-29T05:04:41.544970Z"
+            },
+            {
+              "event_id": "web-access:312ad74a857e102c00e9ff9c:1",
+              "role": "context",
+              "link_keys": [
+                "host"
+              ],
+              "linked_at": "2026-12-29T05:04:41.544970Z"
+            },
+            {
+              "event_id": "web-access:5341ab5d04b50979f397b260:1",
+              "role": "context",
+              "link_keys": [
+                "host"
+              ],
+              "linked_at": "2026-12-29T05:04:41.544970Z"
+            },
+            {
+              "event_id": "web-access:7aa40b7e1e0dced5aa65167a:1",
+              "role": "context",
+              "link_keys": [
+                "host"
+              ],
+              "linked_at": "2026-12-29T05:04:41.544970Z"
+            },
+            {
+              "event_id": "web-access:81c7717a4bb8beecf1edc94a:1",
+              "role": "context",
+              "link_keys": [
+                "host"
+              ],
+              "linked_at": "2026-12-29T05:04:41.544970Z"
+            },
+            {
+              "event_id": "web-access:79d109017bd12b2e53013f7e:1",
+              "role": "context",
+              "link_keys": [
+                "host"
+              ],
+              "linked_at": "2026-12-29T05:04:41.544970Z"
+            },
+            {
+              "event_id": "web-access:10e99fc589e0fbf0c39b0eda:1",
+              "role": "context",
+              "link_keys": [
+                "host"
+              ],
+              "linked_at": "2026-12-29T05:04:41.544970Z"
+            },
+            {
+              "event_id": "web-access:a8ad56818867f0a0bd200edb:1",
+              "role": "context",
+              "link_keys": [
+                "host"
+              ],
+              "linked_at": "2026-12-29T05:04:41.544970Z"
+            },
+            {
+              "event_id": "web-access:8a9c7eb28000a45c1b8e4718:1",
+              "role": "context",
+              "link_keys": [
+                "host"
+              ],
+              "linked_at": "2026-12-29T05:04:41.544970Z"
+            },
+            {
+              "event_id": "web-access:5da451f33c6f38a3950ed00a:1",
+              "role": "context",
+              "link_keys": [
+                "host"
+              ],
+              "linked_at": "2026-12-29T05:04:41.544970Z"
+            },
+            {
+              "event_id": "web-access:5315ccc3a4509cd44f98ebd8:1",
+              "role": "context",
+              "link_keys": [
+                "host"
+              ],
+              "linked_at": "2026-12-29T05:04:41.544970Z"
+            },
+            {
+              "event_id": "web-access:dfca8aad07df708bbaf554ae:1",
+              "role": "context",
+              "link_keys": [
+                "host"
+              ],
+              "linked_at": "2026-12-29T05:04:41.544970Z"
+            },
+            {
+              "event_id": "web-access:97a464c28055f46016aaf897:1",
+              "role": "context",
+              "link_keys": [
+                "host"
+              ],
+              "linked_at": "2026-12-29T05:04:41.544970Z"
+            }
+          ],
+          "risk": {
+            "score": 68,
+            "level": "medium",
+            "factors": [
+              {
+                "name": "likelihood",
+                "value": 0.6831124058067775,
+                "weight": 1.0,
+                "contribution": 68.31124058067775,
+                "reason": "2 evidence groups from 22 flagged events, combined by noisy-OR; strongest: Exploit Public-Facing Application from 203.0.113.50 (0.64); age measured from 2026-12-28 03:10:04 UTC, this incident's latest flagged event"
+              },
+              {
+                "name": "impact",
+                "value": 1.0,
+                "weight": 1.0,
+                "contribution": 0.0,
+                "reason": "asset not rated (web-01): assumed 1.00 (CVSS v4.0: Not Defined = High, worst case)"
+              }
+            ],
+            "config_version": "risk-v0.2",
+            "computed_at": "2026-12-29T05:04:41.544970Z",
+            "likelihood": 0.6831124058067775,
+            "impact": 1.0,
+            "flags": [
+              "asset_unknown"
+            ],
+            "top_contributors": [
+              {
+                "technique": "Exploit Public-Facing Application",
+                "entity": "203.0.113.50",
+                "strength": 0.6400000000000001,
+                "event_id": "web-access:76ea82592eef60afdf50679d:1",
+                "reason": "severity 0.80 (high, rule web-secret-file-read) x confidence 0.80 x outcome 1.00 x decay 1.00"
+              },
+              {
+                "technique": "Active Scanning",
+                "entity": "203.0.113.50",
+                "strength": 0.11975668279660366,
+                "event_id": "web-access:0c6076b6a33f9218e5b8f7e1:1",
+                "reason": "severity 0.30 (low, rule web-scan) x confidence 0.80 x outcome 0.50 x decay 1.00"
+              }
+            ],
+            "phase": null,
+            "confidence_versions": {}
+          },
+          "analysis_status": "succeeded",
+          "analysis_attempts": 1,
+          "latest_report_id": "rep-5e40709148ea4e67afa3fedf50e41c05",
+          "confidence": 1.0,
+          "correlation_config_version": "correlation-v3",
+          "split": null
+        },
+        "entities": {
+          "hosts": [
+            "web-01"
+          ],
+          "users": [],
+          "ips": [
+            "198.51.100.10",
+            "198.51.100.11",
+            "198.51.100.12",
+            "198.51.100.13",
+            "198.51.100.14",
+            "198.51.100.15",
+            "203.0.113.50"
+          ]
+        },
+        "recommended_scenario_id": "S2",
+        "detected_by": [
+          "icd_rule"
+        ],
+        "alert_count": 4,
+        "assignee": null,
+        "verdict": null
+      },
+      "shared": [
+        "203.0.113.50",
+        "web-01"
+      ]
+    }
+  ]
+}

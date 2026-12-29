@@ -5,6 +5,7 @@ never waits for processing. The worker does the rest.
 """
 
 import json
+import re
 from pathlib import PurePosixPath
 from typing import Annotated
 
@@ -18,6 +19,7 @@ from app.api.duplicates import DuplicateUpload, lock_and_find_duplicate
 from app.api.errors import ApiException
 from app.api.schemas import (
     ACCEPTED_EXTENSIONS,
+    NEEDS_SOURCE_HOST,
     Dataset,
     DatasetList,
     DatasetSource,
@@ -45,6 +47,7 @@ from app.storage import TooLarge, delete_stored, save_stream
 router = APIRouter()
 
 MAX_PAGE = 500
+HOST_NAME = re.compile(r"[a-z0-9](?:[a-z0-9._:-]{0,251}[a-z0-9])?")
 
 
 def display_name(raw: str | None) -> str:
@@ -70,6 +73,7 @@ def list_datasets() -> DatasetList:
         ],
         accepted_extensions=list(ACCEPTED_EXTENSIONS),
         max_upload_bytes=get_settings().max_upload_bytes,
+        needs_source_host=sorted(NEEDS_SOURCE_HOST),
     )
 
 
@@ -79,6 +83,9 @@ async def create_upload(
     file: Annotated[UploadFile, File(description="The log or dataset file.")],
     who: CurrentIdentity,
     dataset_id: Annotated[str, Form(description="One of the dataset IDs from GET /datasets.")],
+    source_host: Annotated[
+        str | None, Form(description="The server that wrote the log, for logs that do not say.")
+    ] = None,
 ) -> UploadAccepted:
     settings = get_settings()
     try:
@@ -87,6 +94,17 @@ async def create_upload(
         raise ApiException(
             422, ErrorCode.DATASET_UNKNOWN, f'dataset_id "{dataset_id}" is not a known dataset.'
         ) from None
+    source_host = (source_host or "").strip().lower() or None
+    if source_host is None and dataset in NEEDS_SOURCE_HOST:
+        raise ApiException(
+            422,
+            ErrorCode.VALIDATION_ERROR,
+            "This log does not say which server wrote it. Give the server's name (source_host).",
+        )
+    if source_host is not None and not HOST_NAME.fullmatch(source_host):
+        raise ApiException(
+            422, ErrorCode.VALIDATION_ERROR, "source_host must be a host name or an address."
+        )
     filename = display_name(file.filename)
     suffix = PurePosixPath(filename).suffix.lower()
     if suffix not in ACCEPTED_EXTENSIONS:
@@ -122,11 +140,12 @@ async def create_upload(
         size_bytes=size,
         sha256=sha256,
         received_at=now,
+        source_host=source_host,
     )
 
     def store() -> None:
         with Session(get_engine(), expire_on_commit=False) as session, session.begin():
-            earlier = lock_and_find_duplicate(session, sha256, dataset.value)
+            earlier = lock_and_find_duplicate(session, sha256, dataset.value, source_host)
             if earlier is not None:
                 raise DuplicateUpload(earlier)
             session.add(upload)
@@ -179,6 +198,7 @@ def get_upload(upload_id: str) -> Upload:
         size_bytes=upload.size_bytes,
         sha256=upload.sha256,
         received_at=upload.received_at,
+        source_host=upload.source_host,
         job_id=job_id,
     )
 
@@ -201,6 +221,7 @@ def _require_upload(session: Session, upload_id: str) -> None:
 def list_events(
     upload_id: str,
     label_status: LabelStatus | None = None,
+    suspicious: bool | None = None,
     limit: Annotated[int, Query(ge=1, le=MAX_PAGE)] = 100,
     after: str | None = None,
 ) -> EventPage:
@@ -209,6 +230,8 @@ def list_events(
         query = select(EventRow.event_id, EventRow.data).where(EventRow.upload_id == upload_id)
         if label_status is not None:
             query = query.where(EventRow.label_status == label_status.value)
+        if suspicious is not None:
+            query = query.where(EventRow.suspicious == suspicious)
         if after is not None:
             query = query.where(EventRow.event_id > after)
         rows = session.execute(query.order_by(EventRow.event_id).limit(limit + 1)).all()

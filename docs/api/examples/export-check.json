@@ -1,0 +1,18 @@
+{
+  "known": true,
+  "record": {
+    "schema_version": "1.0",
+    "record_id": "aud-439fa9c340d54e06ac2d6719b0e0cf03",
+    "occurred_at": "2026-12-29T05:04:42.189529Z",
+    "event_type": "incident.report_exported",
+    "actor": "soc-manager",
+    "actor_role": "soc_manager",
+    "incident_id": "inc-351739ba4cd0cb3f",
+    "result": "success",
+    "simulated": false,
+    "details": {
+      "bytes": 50150,
+      "sha256": "78168737d442e7b536825014c2c9caf5ce845a664653efd584b6344590d95162"
+    }
+  }
+}

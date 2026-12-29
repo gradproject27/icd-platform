@@ -127,7 +127,7 @@ def test_every_scored_incident_is_consistent_and_explained():
     for incident in scored_fixture():
         risk = incident.risk
         check_level(risk)
-        assert risk.config_version == "risk-v0.1" and risk.computed_at == NOW
+        assert risk.config_version == "risk-v0.2" and risk.computed_at == NOW
         assert [f.name for f in risk.factors] == ["likelihood", "impact"]
         assert all(f.reason for f in risk.factors)
         assert 1 <= len(risk.top_contributors) <= 3 and all(c.reason for c in risk.top_contributors)
@@ -301,7 +301,7 @@ def test_the_archived_config_still_gives_the_risk_v0_scores(monkeypatch):
     result = correlate(EVENTS, CORRELATION, NOW)
     scored = score_incidents(result.incidents, EVENTS, NOW, archived, CORRELATION)
     by_id = {i.incident_id: i.risk.score for i in scored}
-    assert by_id[incident_id_for("fx-005")] == 43  # 60 with risk-v0.1
+    assert by_id[incident_id_for("fx-005")] == 43  # 60 with risk-v0.2
     monkeypatch.setenv("ICD_RISK_CONFIG", "../risk.toml")
     with pytest.raises(ValueError, match="file name"):
         load_risk_config()

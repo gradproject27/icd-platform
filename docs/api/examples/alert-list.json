@@ -1,0 +1,85 @@
+{
+  "items": [
+    {
+      "alert_id": "alr-a751809447d22878",
+      "title": "Account added to an administrators group",
+      "severity": "high",
+      "confidence": 0.7,
+      "source": "icd_rule",
+      "rule_id": "privileged-group-change",
+      "rule_version": "1",
+      "rules_config_version": "detection-v1",
+      "attack_type": "Account Manipulation",
+      "technique_id": "T1098",
+      "entities": {
+        "host": "web-01"
+      },
+      "event_count": 1,
+      "first_event_at": "2026-12-28T03:26:20Z",
+      "last_event_at": "2026-12-28T03:26:20Z",
+      "created_at": "2026-12-29T05:04:41.756310Z",
+      "upload_id": "upl-c0752a9a27514133b8c6137154045cf0",
+      "dataset_id": "linux-auth",
+      "incident_id": "inc-351739ba4cd0cb3f",
+      "incident_status": "awaiting_human_decision"
+    },
+    {
+      "alert_id": "alr-4b4cfea1e6730dc3",
+      "title": "Sensitive command run with sudo",
+      "severity": "high",
+      "confidence": 0.7,
+      "source": "icd_rule",
+      "rule_id": "linux-sudo-sensitive",
+      "rule_version": "1",
+      "rules_config_version": "detection-v1",
+      "attack_type": "Abuse Elevation Control Mechanism",
+      "technique_id": "T1548",
+      "entities": {
+        "host": "web-01",
+        "user": "deploy"
+      },
+      "event_count": 1,
+      "first_event_at": "2026-12-28T03:24:10Z",
+      "last_event_at": "2026-12-28T03:24:10Z",
+      "created_at": "2026-12-29T05:04:41.756310Z",
+      "upload_id": "upl-c0752a9a27514133b8c6137154045cf0",
+      "dataset_id": "linux-auth",
+      "incident_id": "inc-351739ba4cd0cb3f",
+      "incident_status": "awaiting_human_decision"
+    },
+    {
+      "alert_id": "alr-c489df5d28c62007",
+      "title": "Successful sign-in after repeated failures",
+      "severity": "high",
+      "confidence": 0.8,
+      "source": "icd_rule",
+      "rule_id": "auth-success-after-failures",
+      "rule_version": "1",
+      "rules_config_version": "detection-v1",
+      "attack_type": "Valid Accounts",
+      "technique_id": "T1078",
+      "entities": {
+        "host": "web-01",
+        "src_ip": "203.0.113.50"
+      },
+      "event_count": 1,
+      "first_event_at": "2026-12-28T03:22:31Z",
+      "last_event_at": "2026-12-28T03:22:31Z",
+      "created_at": "2026-12-29T05:04:41.756310Z",
+      "upload_id": "upl-c0752a9a27514133b8c6137154045cf0",
+      "dataset_id": "linux-auth",
+      "incident_id": "inc-351739ba4cd0cb3f",
+      "incident_status": "awaiting_human_decision"
+    }
+  ],
+  "total": 10,
+  "by_severity": {
+    "critical": 0,
+    "high": 4,
+    "medium": 5,
+    "low": 1,
+    "info": 0
+  },
+  "limit": 3,
+  "offset": 0
+}

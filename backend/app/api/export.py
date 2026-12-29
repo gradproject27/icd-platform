@@ -7,8 +7,20 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
-from app.api.audit import AuditPage, AuditVerification
+from app.api.alerts import AlertDetail, AlertList, RuleCatalogue
+from app.api.audit import AuditPage, AuditVerification, ExportCheck
+from app.api.cases import (
+    AssignRequest,
+    CaseFile,
+    CaseOwners,
+    NoteRequest,
+    RelatedIncidents,
+    ReopenRequest,
+    ReportExport,
+    VerdictRequest,
+)
 from app.api.incidents import ConfidenceEvidence
+from app.api.responses import ResponseActionList, ResponsePreview
 from app.api.schemas import (
     AuditTrail,
     ContainmentList,
@@ -71,6 +83,20 @@ SHAPES: dict[str, type[BaseModel]] = {
     "audit-page": AuditPage,
     "audit-verification": AuditVerification,
     "user-list": UserList,
+    "alert-list": AlertList,
+    "alert-detail": AlertDetail,
+    "rule-catalogue": RuleCatalogue,
+    "case-file": CaseFile,
+    "case-owners": CaseOwners,
+    "case-assign-request": AssignRequest,
+    "case-note-request": NoteRequest,
+    "case-verdict-request": VerdictRequest,
+    "incident-reopen-request": ReopenRequest,
+    "related-incidents": RelatedIncidents,
+    "report-export": ReportExport,
+    "export-check": ExportCheck,
+    "response-action-list": ResponseActionList,
+    "response-preview": ResponsePreview,
 }
 
 # The repo root's docs/api/schemas/ folder: works from a repo checkout only.

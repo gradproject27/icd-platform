@@ -27,7 +27,7 @@
       "type": "object"
     },
     "DatasetSource": {
-      "description": "Dataset an upload belongs to. Becomes Event.provenance.dataset_id.\n\nThe same IDs as the sources in contracts/label-mapping.json, plus `fixture` for\nsynthetic test files that are already a JSON list of Events.",
+      "description": "Dataset an upload belongs to. Becomes Event.provenance.dataset_id.\n\nThe same IDs as the sources in contracts/label-mapping.json, plus `fixture` for\nsynthetic test files that are already a JSON list of Events, and the LIVE_SOURCES.",
       "enum": [
         "fixture",
         "precinct6",
@@ -37,7 +37,11 @@
         "loghub-thunderbird",
         "otrf",
         "nf-unsw-nb15-v3",
-        "nf-cse-cic-ids2018-v3"
+        "nf-cse-cic-ids2018-v3",
+        "linux-auth",
+        "web-access",
+        "windows-events",
+        "wazuh-alerts"
       ],
       "title": "DatasetSource",
       "type": "string"
@@ -66,10 +70,19 @@
       "minimum": 1,
       "title": "Max Upload Bytes",
       "type": "integer"
+    },
+    "needs_source_host": {
+      "description": "Logs that do not say which server wrote them, so the upload must.",
+      "items": {
+        "$ref": "#/$defs/DatasetSource"
+      },
+      "title": "Needs Source Host",
+      "type": "array"
     }
   },
   "required": [
     "items",
+    "needs_source_host",
     "accepted_extensions",
     "max_upload_bytes"
   ],

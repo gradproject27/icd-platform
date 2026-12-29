@@ -22,6 +22,8 @@ class Permission(StrEnum):
     READ_RAW = "incidents.read_raw"  # original log lines, not masked
     DECIDE = "incidents.decide"
     CLOSE = "incidents.close"
+    WORK_CASES = "cases.work"  # owner, notes, verdict
+    EXPORT_REPORT = "incidents.export"  # the whole incident with real names and its audit records
     RUN_ANALYSIS = "analysis.run"
     READ_INCIDENT_AUDIT = "incidents.read_audit"
     READ_UPLOADS = "uploads.read"
@@ -39,6 +41,8 @@ MATRIX: dict[Permission, frozenset[UserRole]] = {
     P.READ_RAW: frozenset({ANALYST, MANAGER, AUDITOR}),
     P.DECIDE: frozenset({ANALYST}),
     P.CLOSE: frozenset({ANALYST, MANAGER}),
+    P.WORK_CASES: frozenset({ANALYST, MANAGER}),
+    P.EXPORT_REPORT: frozenset({ANALYST, MANAGER, AUDITOR}),
     P.RUN_ANALYSIS: frozenset({ANALYST, MANAGER}),
     P.READ_INCIDENT_AUDIT: frozenset({ANALYST, MANAGER, AUDITOR, ADMIN}),
     P.READ_UPLOADS: frozenset({ANALYST, MANAGER, AUDITOR, ADMIN}),
@@ -81,6 +85,20 @@ ROUTES: dict[tuple[str, str], Permission] = {
     ("POST", "/incidents/{incident_id}/decisions"): P.DECIDE,
     ("POST", "/incidents/{incident_id}/close"): P.CLOSE,
     ("POST", "/incidents/{incident_id}/analysis"): P.RUN_ANALYSIS,
+    ("GET", "/case-owners"): P.WORK_CASES,
+    ("GET", "/incidents/{incident_id}/case"): P.READ_INCIDENTS,
+    ("PUT", "/incidents/{incident_id}/case/assignee"): P.WORK_CASES,
+    ("POST", "/incidents/{incident_id}/case/notes"): P.WORK_CASES,
+    ("PUT", "/incidents/{incident_id}/case/verdict"): P.WORK_CASES,
+    ("POST", "/incidents/{incident_id}/reopen"): P.CLOSE,
+    ("GET", "/incidents/{incident_id}/related"): P.READ_INCIDENTS,
+    ("POST", "/incidents/{incident_id}/report-export"): P.EXPORT_REPORT,
+    ("GET", "/incidents/{incident_id}/response-preview"): P.READ_INCIDENTS,
+    ("GET", "/response-actions"): P.READ_INCIDENTS,
+    ("GET", "/containments"): P.READ_INCIDENTS,
+    ("GET", "/alerts"): P.READ_INCIDENTS,
+    ("GET", "/alerts/{alert_id}"): P.READ_INCIDENTS,
+    ("GET", "/detection/rules"): P.READ_CONFIGURATION,
     ("GET", "/response-windows/{incident_id}"): P.READ_INCIDENTS,
     ("WS", "/ws/response-windows"): P.READ_INCIDENTS,
     ("GET", "/scenarios"): P.READ_CONFIGURATION,
@@ -94,6 +112,7 @@ ROUTES: dict[tuple[str, str], Permission] = {
     ("GET", "/assets/{asset_id}/history"): P.READ_ASSETS,
     ("GET", "/audit/records"): P.READ_AUDIT,
     ("GET", "/audit/verification"): P.READ_AUDIT,
+    ("GET", "/audit/exports/{sha256}"): P.READ_AUDIT,
 }
 
 # Read by open pages on a timer. They do not keep a session alive that nobody is using.

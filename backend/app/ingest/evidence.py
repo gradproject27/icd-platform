@@ -16,11 +16,15 @@ def evidence_event(event: Event, role: EventRole) -> EvidenceEvent:
         event_type=event.event_type,
         role=role,
         label_status=event.label.status,
-        attack_type=event.label.attack_type,
+        attack_type=event.attack_type,
         host=event.host,
         src_ip=str(event.src_ip) if event.src_ip is not None else None,
         dst_ip=str(event.dst_ip) if event.dst_ip is not None else None,
         user=event.user,
         summary=event.summary,
         source=event.provenance.record_ref,
+        detected_by=[
+            f"{'ICD rule' if d.source == 'icd_rule' else 'source tool rule'} {d.rule_id}: {d.title}"
+            for d in event.detections
+        ],
     )

@@ -1,0 +1,69 @@
+{
+  "config_version": "detection-v1",
+  "sha256": "42971bd7860e3db88835a453ff1322cf3eae7ee9d1b60b3979c95e77ca308fe1",
+  "items": [
+    {
+      "rule_id": "auth-brute-force",
+      "version": 1,
+      "title": "Repeated failed sign-ins from one address",
+      "description": "At least 5 failed sign-ins on one host from one address within 10 minutes.",
+      "sources": [
+        "linux-auth",
+        "windows-events",
+        "otrf"
+      ],
+      "severity": "medium",
+      "confidence": 0.8,
+      "attack_type": "Brute Force",
+      "technique_id": "T1110",
+      "window_minutes": 10,
+      "min_events": 5,
+      "false_positives": "A service or script with an old password; a user who forgot theirs.",
+      "advice": "Check whether any sign-in from this address succeeded, and block the address if it is not yours.",
+      "alert_count": 1,
+      "last_alert_at": "2026-12-28T03:21:39Z"
+    },
+    {
+      "rule_id": "auth-password-spraying",
+      "version": 1,
+      "title": "One address tried many accounts",
+      "description": "Failed sign-ins for at least 5 different accounts from one address within 10 minutes.",
+      "sources": [
+        "linux-auth",
+        "windows-events",
+        "otrf"
+      ],
+      "severity": "medium",
+      "confidence": 0.8,
+      "attack_type": "Brute Force",
+      "technique_id": "T1110",
+      "window_minutes": 10,
+      "min_events": 5,
+      "false_positives": "A gateway or proxy that many people share.",
+      "advice": "List the accounts that were tried and look for a successful sign-in to any of them.",
+      "alert_count": 1,
+      "last_alert_at": "2026-12-28T03:21:39Z"
+    },
+    {
+      "rule_id": "auth-success-after-failures",
+      "version": 1,
+      "title": "Successful sign-in after repeated failures",
+      "description": "A sign-in succeeded from an address that failed at least 5 times on the same host in the 30 minutes before.",
+      "sources": [
+        "linux-auth",
+        "windows-events",
+        "otrf"
+      ],
+      "severity": "high",
+      "confidence": 0.8,
+      "attack_type": "Valid Accounts",
+      "technique_id": "T1078",
+      "window_minutes": 30,
+      "min_events": 6,
+      "false_positives": "A person who mistyped the password several times and then succeeded.",
+      "advice": "Ask the account's owner about the sign-in. If it was not them, disable the account and check what it did.",
+      "alert_count": 1,
+      "last_alert_at": "2026-12-28T03:22:31Z"
+    }
+  ]
+}

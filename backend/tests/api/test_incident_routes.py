@@ -627,10 +627,14 @@ def test_only_a_resolved_incident_can_be_closed(client, response):
     freeze(response)
     assert client.post(url).status_code == 409
     client.post(f"/incidents/{A.incident_id}/decisions", json={"decision": "approve"})
-    answer = client.post(url, json={"comment": "Host checked"})
+    assert error_code(client.post(url, json={"comment": "Host checked"})) == "verdict_required"
+    done = {"comment": "Host checked", "verdict": "true_positive"}
+    answer = client.post(url, json=done)
     assert answer.status_code == 200
     assert answer.json()["incident"]["status"] == "closed"
-    last = client.get(f"/incidents/{A.incident_id}/audit").json()["items"][-1]
+    assert answer.json()["verdict"] == "true_positive"
+    *_, last, verdict = client.get(f"/incidents/{A.incident_id}/audit").json()["items"]
+    assert verdict["event_type"] == "case.verdict_recorded"
     assert (last["actor"], last["details"]["transition_id"]) == ("analyst-dev", "T13")
     assert last["details"]["comment"] == "Host checked"
     assert client.post(url).status_code == 409

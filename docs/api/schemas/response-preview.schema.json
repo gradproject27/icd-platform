@@ -1,0 +1,223 @@
+{
+  "$defs": {
+    "ActionTarget": {
+      "additionalProperties": false,
+      "description": "Target of the simulated action (response spec section 9).",
+      "properties": {
+        "account": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Account to disable; S3.",
+          "title": "Account"
+        },
+        "host": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Target host; every scenario.",
+          "title": "Host"
+        },
+        "ip": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Source IP to block; S2.",
+          "title": "Ip"
+        }
+      },
+      "title": "ActionTarget",
+      "type": "object"
+    },
+    "SafetyReason": {
+      "enum": [
+        "no_target",
+        "protected_asset",
+        "protected_network",
+        "critical_asset",
+        "asset_unknown",
+        "asset_uncertain"
+      ],
+      "title": "SafetyReason",
+      "type": "string"
+    },
+    "ScenarioId": {
+      "description": "Simulated response catalogue v0 (OD-20). Anything else is rejected (FR-44).",
+      "enum": [
+        "S1",
+        "S2",
+        "S3",
+        "S4"
+      ],
+      "title": "ScenarioId",
+      "type": "string"
+    },
+    "ScenarioPreview": {
+      "additionalProperties": false,
+      "description": "A dry run. Nothing was recorded and nothing was done.",
+      "properties": {
+        "comment_required": {
+          "description": "The approval must say why.",
+          "title": "Comment Required",
+          "type": "boolean"
+        },
+        "impact": {
+          "minLength": 1,
+          "title": "Impact",
+          "type": "string"
+        },
+        "missing": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Why the scenario cannot run on this incident.",
+          "title": "Missing"
+        },
+        "parameters": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Parameters",
+          "type": "object"
+        },
+        "possible": {
+          "title": "Possible",
+          "type": "boolean"
+        },
+        "recommended": {
+          "title": "Recommended",
+          "type": "boolean"
+        },
+        "revert": {
+          "minLength": 1,
+          "title": "Revert",
+          "type": "string"
+        },
+        "scenario_id": {
+          "$ref": "#/$defs/ScenarioId"
+        },
+        "target": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ActionTarget"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "scenario_id",
+        "title",
+        "recommended",
+        "possible",
+        "missing",
+        "target",
+        "parameters",
+        "impact",
+        "revert",
+        "comment_required"
+      ],
+      "title": "ScenarioPreview",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "asset_explanation": {
+      "minLength": 1,
+      "title": "Asset Explanation",
+      "type": "string"
+    },
+    "automatic_allowed": {
+      "description": "Whether the system may act without a person.",
+      "title": "Automatic Allowed",
+      "type": "boolean"
+    },
+    "incident_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Incident Id",
+      "type": "string"
+    },
+    "policy_version": {
+      "minLength": 1,
+      "title": "Policy Version",
+      "type": "string"
+    },
+    "safety_reasons": {
+      "items": {
+        "$ref": "#/$defs/SafetyReason"
+      },
+      "title": "Safety Reasons",
+      "type": "array"
+    },
+    "scenarios": {
+      "description": "Empty until the analysis has ended and the targets are known.",
+      "items": {
+        "$ref": "#/$defs/ScenarioPreview"
+      },
+      "title": "Scenarios",
+      "type": "array"
+    }
+  },
+  "required": [
+    "incident_id",
+    "policy_version",
+    "automatic_allowed",
+    "safety_reasons",
+    "asset_explanation",
+    "scenarios"
+  ],
+  "title": "ResponsePreview",
+  "type": "object"
+}

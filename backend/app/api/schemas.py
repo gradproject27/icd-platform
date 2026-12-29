@@ -13,6 +13,7 @@ from typing import Annotated, Literal, Self
 from pydantic import Field, StringConstraints, model_validator
 
 from app.contracts import (
+    AnalysisStatus,
     AuditRecord,
     Event,
     EventRole,
@@ -22,6 +23,7 @@ from app.contracts import (
     ResponseAction,
     RiskLevel,
     ScenarioId,
+    Severity,
     UserRole,
 )
 from app.contracts.common import Id, NonEmptyStr, UtcDatetime, _Contract
@@ -40,7 +42,7 @@ class DatasetSource(StrEnum):
     """Dataset an upload belongs to. Becomes Event.provenance.dataset_id.
 
     The same IDs as the sources in contracts/label-mapping.json, plus `fixture` for
-    synthetic test files that are already a JSON list of Events.
+    synthetic test files that are already a JSON list of Events, and the LIVE_SOURCES.
     """
 
     FIXTURE = "fixture"
@@ -52,6 +54,23 @@ class DatasetSource(StrEnum):
     OTRF = "otrf"
     NF_UNSW_NB15_V3 = "nf-unsw-nb15-v3"
     NF_CSE_CIC_IDS2018_V3 = "nf-cse-cic-ids2018-v3"
+    LINUX_AUTH = "linux-auth"
+    WEB_ACCESS = "web-access"
+    WINDOWS_EVENTS = "windows-events"
+    WAZUH_ALERTS = "wazuh-alerts"
+
+
+# Logs of the organisation's own systems. They have no attack labels: only the detection rules
+# and the source tool's findings make an event suspicious.
+LIVE_SOURCES = frozenset(
+    {
+        DatasetSource.LINUX_AUTH,
+        DatasetSource.WEB_ACCESS,
+        DatasetSource.WINDOWS_EVENTS,
+        DatasetSource.WAZUH_ALERTS,
+    }
+)
+NEEDS_SOURCE_HOST = frozenset({DatasetSource.WEB_ACCESS})
 
 
 class JobKind(StrEnum):
@@ -75,6 +94,7 @@ class JobStage(StrEnum):
     VALIDATING = "validating"
     PARSING = "parsing"
     STORING = "storing"
+    DETECTING = "detecting"
     CORRELATING = "correlating"
     SUBMITTING = "submitting"
     WAITING_HPC = "waiting_hpc"
@@ -101,6 +121,7 @@ class ErrorCode(StrEnum):
     PASSWORD_CHANGE_REQUIRED = "password_change_required"
     CONFLICT = "conflict"
     NOT_RESOLVED = "not_resolved"
+    VERDICT_REQUIRED = "verdict_required"
     NOT_AWAITING_DECISION = "not_awaiting_decision"
     ALREADY_DECIDED = "already_decided"
     WINDOW_EXPIRED = "window_expired"
@@ -145,6 +166,9 @@ class DatasetList(_Contract):
     """GET /datasets: the choices for the upload form."""
 
     items: list[Dataset]
+    needs_source_host: list[DatasetSource] = Field(
+        description="Logs that do not say which server wrote them, so the upload must."
+    )
     accepted_extensions: list[NonEmptyStr] = Field(description="Lower case, with the dot.")
     max_upload_bytes: int = Field(ge=1)
 
@@ -174,6 +198,7 @@ class Upload(_Contract):
     size_bytes: int = Field(ge=1)
     sha256: Sha256 = Field(description="SHA-256 of the file content, lower-case hex.")
     received_at: UtcDatetime
+    source_host: str | None = Field(description="The server that wrote the log, if it was named.")
     job_id: Id = Field(description="The ingest job that processes this upload.")
 
 
@@ -188,6 +213,12 @@ class IntakeCounts(_Contract):
     quarantined: Count
     quarantined_by_reason: dict[Code, Count] = Field(
         default_factory=dict, description="Quarantined records grouped by reason code."
+    )
+    alerts: Count | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description="Alerts raised by the detection rules or the source tool; absent before "
+        "detection ran, and for datasets that no rule reads.",
     )
 
     @model_validator(mode="after")
@@ -324,6 +355,13 @@ class IncidentSummary(_Contract):
     recommended_scenario_id: ScenarioId | None = Field(
         description="C5's catalogue recommendation once the analysis is recorded; else null."
     )
+    detected_by: list[Literal["icd_rule", "source_tool", "dataset_label"]] = Field(
+        description="What made its events suspicious. dataset_label: the answer key of a test "
+        "dataset, not a detection."
+    )
+    alert_count: Count
+    assignee: str | None = Field(description="Who works on it; null = nobody.")
+    verdict: Literal["true_positive", "benign_true_positive", "false_positive"] | None
 
 
 class RiskLevelFilter(StrEnum):
@@ -356,6 +394,10 @@ class IncidentCounts(_Contract):
     by_hour: list[HourCount] = Field(description="By first event; hours with none are left out.")
     risk_config_versions: dict[str, Count] = Field(description="Scored incidents only.")
     correlation_config_versions: dict[str, Count] = Field(description="Where it was recorded.")
+    by_analysis_status: dict[AnalysisStatus, Count]
+    unassigned_open: Count = Field(description="Not resolved or closed, and nobody works on it.")
+    by_verdict: dict[str, Count] = Field(description="Incidents that have a verdict.")
+    alerts_by_severity: dict[Severity, Count]
 
 
 class IncidentEventItem(_Contract):

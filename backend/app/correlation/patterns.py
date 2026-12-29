@@ -100,7 +100,7 @@ def _order(event: Event) -> tuple[datetime, str]:
 def _count(rule: CountRule, events: list[Event]) -> list[PatternMatch]:
     groups: dict[tuple[str, str], list[Event]] = defaultdict(list)
     for event in events:
-        entity, attack_type = entity_of(event), event.label.attack_type
+        entity, attack_type = entity_of(event), event.attack_type
         if entity != NO_ENTITY and attack_type:
             groups[(entity, attack_type)].append(event)
     window = timedelta(minutes=rule.within_minutes)
@@ -132,7 +132,7 @@ def _sequence(
     window = timedelta(minutes=rule.within_minutes)
     matches = []
     for host, group in hosts.items():
-        stage = [correlation.stage(e.label.attack_type) for e in group]
+        stage = [correlation.stage(e.attack_type) for e in group]
         for i, first in enumerate(group):
             if stage[i] != rule.first_stage:
                 continue

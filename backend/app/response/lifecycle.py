@@ -39,6 +39,7 @@ class Trigger(StrEnum):
     RESOLUTION_CONFIRMED = "resolution_confirmed"
     NEW_RELATED_EVENTS = "new_related_events"
     NO_RESPONSE_NEEDED = "no_response_needed"  # T16, proposed in the spec
+    REOPENED = "reopened"  # T18: a person found that the incident is not finished
 
 
 @dataclass(frozen=True)
@@ -67,6 +68,8 @@ TRANSITIONS: tuple[Transition, ...] = (
     Transition("T14", RESOLVED, Trigger.NEW_RELATED_EVENTS, UNDER_ANALYSIS),
     Transition("T16", AWAITING, Trigger.NO_RESPONSE_NEEDED, RESOLVED),
     Transition("T16", ESCALATED, Trigger.NO_RESPONSE_NEEDED, RESOLVED),
+    Transition("T18", RESOLVED, Trigger.REOPENED, AWAITING),
+    Transition("T18", CLOSED, Trigger.REOPENED, AWAITING),
 )
 
 _TABLE: dict[tuple[IncidentStatus | None, Trigger], Transition] = {

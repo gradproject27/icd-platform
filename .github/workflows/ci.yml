@@ -15,6 +15,7 @@ concurrency:
 jobs:
   lint:
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
@@ -26,6 +27,7 @@ jobs:
 
   test:
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: backend
@@ -58,6 +60,7 @@ jobs:
 
   frontend:
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     defaults:
       run:
         working-directory: frontend
@@ -77,6 +80,7 @@ jobs:
 
   secret-scan:
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     env:
       GITLEAKS_VERSION: 8.28.0
     steps:
@@ -93,6 +97,7 @@ jobs:
 
   compose-smoke:
     runs-on: ubuntu-24.04
+    timeout-minutes: 20
     needs: [lint, test, frontend]
     steps:
       - uses: actions/checkout@v5

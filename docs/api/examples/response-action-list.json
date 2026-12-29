@@ -1,0 +1,33 @@
+{
+  "items": [
+    {
+      "schema_version": "1.0",
+      "action_id": "act-3e2df943904f4074980a73ee996fbb43",
+      "incident_id": "inc-351739ba4cd0cb3f",
+      "scenario_id": "S2",
+      "state": "simulated_succeeded",
+      "trigger": "analyst_decision",
+      "decided_by": "soc-analyst",
+      "window_id": "win-320f9e9ff19c4357850f59f6cc6ec7bb",
+      "target": {
+        "host": "web-01",
+        "ip": "203.0.113.50",
+        "account": null
+      },
+      "parameters": {
+        "label": "SIMULATED",
+        "block_ip": "203.0.113.50",
+        "isolation": "applied"
+      },
+      "proposed_at": "2026-12-29T05:04:42.065163Z",
+      "decided_at": "2026-12-29T05:04:42.065163Z",
+      "executed_at": "2026-12-29T05:04:42.079750Z",
+      "failure_reason": null,
+      "comment": "Confirmed with the owner",
+      "simulated": true
+    }
+  ],
+  "total": 1,
+  "limit": 50,
+  "offset": 0
+}

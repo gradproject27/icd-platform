@@ -1,0 +1,16 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "comment": {
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Comment",
+      "type": "string"
+    }
+  },
+  "required": [
+    "comment"
+  ],
+  "title": "ReopenRequest",
+  "type": "object"
+}

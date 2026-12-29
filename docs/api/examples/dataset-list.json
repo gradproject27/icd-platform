@@ -13,7 +13,7 @@
     {
       "dataset_id": "unsw-nb15",
       "name": "UNSW-NB15",
-      "parser_available": false
+      "parser_available": true
     },
     {
       "dataset_id": "cic-ids2017",
@@ -44,7 +44,30 @@
       "dataset_id": "nf-cse-cic-ids2018-v3",
       "name": "NF-CSE-CIC-IDS2018-v3 (UQ NetFlow v3)",
       "parser_available": true
+    },
+    {
+      "dataset_id": "linux-auth",
+      "name": "Linux authentication log (auth.log, secure)",
+      "parser_available": true
+    },
+    {
+      "dataset_id": "web-access",
+      "name": "Web server access log (nginx, Apache)",
+      "parser_available": true
+    },
+    {
+      "dataset_id": "windows-events",
+      "name": "Windows event log (JSON lines: Security, Sysmon, PowerShell)",
+      "parser_available": true
+    },
+    {
+      "dataset_id": "wazuh-alerts",
+      "name": "Wazuh alerts (alerts.json)",
+      "parser_available": true
     }
+  ],
+  "needs_source_host": [
+    "web-access"
   ],
   "accepted_extensions": [
     ".csv",

@@ -5,73 +5,18 @@ simulated response -> closure -> audit verification, with real logins for each r
 """
 
 import json
-import os
 from datetime import timedelta
 from pathlib import Path
 
-import pytest
-from fastapi.testclient import TestClient
 from sqlalchemy import text
 
 from app.audit.verify import checkpoint, verify
-from app.auth.service import create_user
-from app.contracts import UserRole
-from app.db import get_engine
 from app.jobs.queue import utcnow
-from app.main import app
 from app.response.clock import FakeClock
 from app.response.engine import ExpiryResult, ResponseEngine
-from app.settings import get_settings
-from app.worker.runner import run_once
 
 SAMPLE = Path(__file__).resolve().parents[3] / "fixtures" / "ingest" / "unsw-nb15-sample.csv"
-PASSWORD = "correct-horse-battery"
 KEY = "an-audit-key-kept-on-another-machine"
-
-
-@pytest.fixture
-def db(monkeypatch, tmp_path):
-    if not os.environ.get("DATABASE_URL"):
-        pytest.skip("DATABASE_URL is not set")
-    monkeypatch.setenv("ICD_AUTH_MODE", "session")
-    monkeypatch.setenv("UPLOAD_DIR", str(tmp_path / "uploads"))
-    monkeypatch.setenv("ICD_ANALYSIS_BACKEND", "stub")
-    engine = get_engine()
-    names = "SELECT tablename FROM pg_tables WHERE schemaname = current_schema()"
-
-    def empty():
-        with engine.begin() as connection:
-            tables = [t for t in connection.scalars(text(names)) if t != "alembic_version"]
-            connection.execute(text(f"TRUNCATE {', '.join(tables)} RESTART IDENTITY CASCADE"))
-
-    empty()
-    yield engine
-    empty()
-
-
-@pytest.fixture
-def people(db):
-    """One signed-in browser per role."""
-    browsers = {}
-    for role in UserRole:
-        if role == UserRole.SECURITY_ENGINEER:
-            continue
-        name = role.value.replace("_", "-")
-        create_user(db, name, role, PASSWORD, utcnow())
-        browser = TestClient(app, base_url="https://icd.test")
-        browser.post("/auth/login", json={"username": name, "password": PASSWORD})
-        new = {"current_password": PASSWORD, "new_password": PASSWORD + "-2"}
-        assert browser.post("/auth/password", json=new).status_code == 200
-        browsers[role.value] = browser
-    return browsers
-
-
-def run_worker(db):
-    runs = 0
-    while run_once(db, "e2e", get_settings(), utcnow):
-        runs += 1
-        assert runs < 500, "the queue never empties"
-    return runs
 
 
 def destinations() -> list[str]:
@@ -82,7 +27,7 @@ def destinations() -> list[str]:
     return sorted({line.split(",")[2] for line in lines if line[:1].isdigit()})
 
 
-def test_from_the_upload_to_the_closed_incident(db, people):
+def test_from_the_upload_to_the_closed_incident(db, people, run_worker):
     analyst, manager = people["soc_analyst"], people["soc_manager"]
     owner, auditor = people["risk_owner"], people["auditor"]
     admin = people["system_administrator"]
@@ -102,7 +47,7 @@ def test_from_the_upload_to_the_closed_incident(db, people):
         files={"file": (SAMPLE.name, SAMPLE.read_bytes())},
     )
     assert accepted.status_code == 202, accepted.text
-    run_worker(db)
+    run_worker()
     job = analyst.get(accepted.json()["status_url"]).json()
     assert job["state"] == "done"
     assert job["counts"]["events_stored"] > 0
@@ -141,7 +86,11 @@ def test_from_the_upload_to_the_closed_incident(db, people):
     assert decided.status_code == 201, decided.text
     assert decided.json()["action"]["simulated"] is True
     assert decided.json()["incident_status"] == "resolved"
-    assert manager.post(f"{url}/close", json={"comment": "Done"}).status_code == 200
+    # Closing needs a verdict: what the incident was, and why.
+    refused = manager.post(f"{url}/close", json={"comment": "Done"})
+    assert (refused.status_code, refused.json()["error"]["code"]) == (422, "verdict_required")
+    done = {"comment": "Confirmed with the owner", "verdict": "true_positive"}
+    assert manager.post(f"{url}/close", json=done).status_code == 200
 
     # Nobody decided on the second one: it goes to a person, and nothing runs.
     late = ResponseEngine(db, FakeClock(utcnow() + timedelta(seconds=120)))
@@ -162,7 +111,10 @@ def test_from_the_upload_to_the_closed_incident(db, people):
     # The auditor sees who did what, and the chain holds; a changed record is found.
     trail = auditor.get(f"{url}/audit").json()["items"]
     assert {r["actor"] for r in trail} == {"system", "soc-analyst", "soc-manager"}
-    assert trail[-1]["details"]["new_status"] == "closed"
+    assert [r["details"]["new_status"] for r in trail if r["event_type"] == "status_changed"][
+        -1
+    ] == "closed"
+    assert trail[-1]["event_type"] == "case.verdict_recorded"
     check = auditor.get("/audit/verification").json()
     assert check["intact"] is True and check["checked"] > 20
     assert admin.get(url).status_code == 403  # the administrator runs the platform, not the cases

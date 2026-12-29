@@ -6,7 +6,7 @@
 # Nothing here changes the confidence formula or the 0.75 threshold (response.toml).
 #
 # `required` lists Event entity fields. Any change to a value must change config_version.
-config_version = "evidence-v1"
+config_version = "evidence-v2"  # v2: web-access
 
 [default]
 # Host and log sources, and any source without an entry below: the OD-16 key fields.
@@ -24,3 +24,8 @@ required = ["src_ip", "dst_ip"]
 [sources.nf-cse-cic-ids2018-v3]
 kind = "network_flow"
 required = ["src_ip", "dst_ip"]
+
+[sources.web-access]
+# An access log names the client; the server is given with the upload. An account is rare.
+kind = "web_log"
+required = ["host", "src_ip"]

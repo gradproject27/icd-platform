@@ -1,7 +1,7 @@
 """The HPC analysis command (ICD_ANALYZE_CMD): one evidence file in, one icd-hpc-output-v1 out.
 
 C1's sbatch script runs it on the cluster; it also runs on a laptop against a local model.
-It sends the current prompt (PROMPT_VERSION) with the evidence and writes the model's answer
+It sends the current prompt (prompt_version_for) with the evidence and writes the model's answer
 unchanged. It does not check the answer: the app host does that with
 app.analysis.analyze_hpc_output.
 
@@ -29,7 +29,7 @@ sys.path.insert(0, str(HERE.parents[1] / "backend"))
 
 from bench import BACKENDS  # noqa: E402
 
-from app.analysis import PROMPT_VERSION, build_messages  # noqa: E402
+from app.analysis import build_messages, prompt_version_for  # noqa: E402
 from app.analysis.handoff import HPC_OUTPUT_FORMAT, HpcOutput, TokenUsage  # noqa: E402
 from app.contracts import EvidencePackage  # noqa: E402
 
@@ -85,7 +85,7 @@ def main(argv: list[str] | None = None) -> int:
         incident_id=evidence.incident_id,
         generated_by=args.site,
         model_id=model_id,
-        prompt_version=PROMPT_VERSION,
+        prompt_version=prompt_version_for(evidence),
         raw_output=raw,
         error=error,
         started_at=started,

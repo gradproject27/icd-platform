@@ -68,7 +68,13 @@
         "users": [],
         "ips": []
       },
-      "recommended_scenario_id": null
+      "recommended_scenario_id": null,
+      "detected_by": [
+        "dataset_label"
+      ],
+      "alert_count": 0,
+      "assignee": null,
+      "verdict": null
     },
     {
       "incident": {
@@ -250,7 +256,13 @@
           "203.0.113.10"
         ]
       },
-      "recommended_scenario_id": "S2"
+      "recommended_scenario_id": "S2",
+      "detected_by": [
+        "dataset_label"
+      ],
+      "alert_count": 0,
+      "assignee": null,
+      "verdict": null
     }
   ],
   "total": 2,

@@ -17,7 +17,9 @@ from sqlalchemy import Engine, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from app.assets.store import index_for
 from app.contracts import AnalysisReport, Event, EvidencePackage, Incident
+from app.correlation.risk import asset_of
 from app.evidence.builder import build_package
 from app.evidence.masking import MaskingMap
 from app.evidence.models import MaskingMapRow
@@ -74,7 +76,10 @@ def build_and_store_package(
     now: datetime,
 ) -> EvidencePackage:
     """Build the masked package and store its map; only the package goes on to the AI."""
-    package, masked = build_package(incident, events, now)
+    events = list(events.values() if isinstance(events, Mapping) else events)
+    with Session(engine) as session:
+        register = index_for(session, {asset_of(e) for e in events if e.suspicious})
+    package, masked = build_package(incident, events, now, register)
     save_masking_map(engine, package, masked.masking_map, now)
     return package
 

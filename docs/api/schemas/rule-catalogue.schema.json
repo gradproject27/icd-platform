@@ -1,0 +1,149 @@
+{
+  "$defs": {
+    "DetectionRule": {
+      "additionalProperties": false,
+      "properties": {
+        "advice": {
+          "minLength": 1,
+          "title": "Advice",
+          "type": "string"
+        },
+        "alert_count": {
+          "minimum": 0,
+          "title": "Alert Count",
+          "type": "integer"
+        },
+        "attack_type": {
+          "minLength": 1,
+          "title": "Attack Type",
+          "type": "string"
+        },
+        "confidence": {
+          "title": "Confidence",
+          "type": "number"
+        },
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "false_positives": {
+          "minLength": 1,
+          "title": "False Positives",
+          "type": "string"
+        },
+        "last_alert_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Last Alert At"
+        },
+        "min_events": {
+          "title": "Min Events",
+          "type": "integer"
+        },
+        "rule_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Rule Id",
+          "type": "string"
+        },
+        "severity": {
+          "$ref": "#/$defs/Severity"
+        },
+        "sources": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Sources",
+          "type": "array"
+        },
+        "technique_id": {
+          "minLength": 1,
+          "title": "Technique Id",
+          "type": "string"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "version": {
+          "title": "Version",
+          "type": "integer"
+        },
+        "window_minutes": {
+          "title": "Window Minutes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "rule_id",
+        "version",
+        "title",
+        "description",
+        "sources",
+        "severity",
+        "confidence",
+        "attack_type",
+        "technique_id",
+        "window_minutes",
+        "min_events",
+        "false_positives",
+        "advice",
+        "alert_count",
+        "last_alert_at"
+      ],
+      "title": "DetectionRule",
+      "type": "object"
+    },
+    "Severity": {
+      "description": "How serious a detection is by itself, before the asset is known (contracts 1.6).",
+      "enum": [
+        "critical",
+        "high",
+        "medium",
+        "low",
+        "info"
+      ],
+      "title": "Severity",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "config_version": {
+      "minLength": 1,
+      "title": "Config Version",
+      "type": "string"
+    },
+    "items": {
+      "items": {
+        "$ref": "#/$defs/DetectionRule"
+      },
+      "title": "Items",
+      "type": "array"
+    },
+    "sha256": {
+      "description": "Of the rule file, recorded with every alert.",
+      "minLength": 1,
+      "title": "Sha256",
+      "type": "string"
+    }
+  },
+  "required": [
+    "config_version",
+    "sha256",
+    "items"
+  ],
+  "title": "RuleCatalogue",
+  "type": "object"
+}

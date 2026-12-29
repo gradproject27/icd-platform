@@ -36,7 +36,6 @@ from app.contracts import (
     Incident,
     IncidentEventLink,
     IncidentSplit,
-    LabelStatus,
     LinkKey,
     SplitReason,
 )
@@ -91,7 +90,7 @@ def incident_id_for(start_event_id: str, scope: str | None = None) -> str:
 
 def incident_type_for(flagged: list[Event], config: CorrelationConfig) -> str | None:
     """Attack type of the most advanced kill-chain stage (Q9); ties by frequency, then name."""
-    types = [e.label.attack_type for e in flagged if e.label.attack_type is not None]
+    types = [e.attack_type for e in flagged if e.attack_type is not None]
     if not types:
         return None
     top = max(config.stage(t) for t in types)
@@ -108,7 +107,7 @@ def _group_flagged(
     last: dict[KeyValue, int] = {}
     escalated: dict[KeyValue, bool] = {}
     for i, event in enumerate(flagged):
-        stage = config.stage(event.label.attack_type)
+        stage = config.stage(event.attack_type)
         for value in key_values(event, config):
             prev = last.get(value)
             if prev is not None:
@@ -192,8 +191,8 @@ def correlate(
     if len(ids) != len(set(ids)):
         raise ValueError("event IDs must be unique")
 
-    flagged = sorted((e for e in events if e.label.status == LabelStatus.FLAGGED), key=_order)
-    context = sorted((e for e in events if e.label.status != LabelStatus.FLAGGED), key=_order)
+    flagged = sorted((e for e in events if e.suspicious), key=_order)
+    context = sorted((e for e in events if not e.suspicious), key=_order)
     uf, flagged_keys = _group_flagged(flagged, config)
 
     members: dict[int, list[int]] = defaultdict(list)

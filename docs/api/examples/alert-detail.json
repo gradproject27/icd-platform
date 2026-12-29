@@ -1,0 +1,201 @@
+{
+  "alert": {
+    "alert_id": "alr-c489df5d28c62007",
+    "title": "Successful sign-in after repeated failures",
+    "severity": "high",
+    "confidence": 0.8,
+    "source": "icd_rule",
+    "rule_id": "auth-success-after-failures",
+    "rule_version": "1",
+    "rules_config_version": "detection-v1",
+    "attack_type": "Valid Accounts",
+    "technique_id": "T1078",
+    "entities": {
+      "host": "web-01",
+      "src_ip": "203.0.113.50"
+    },
+    "event_count": 1,
+    "first_event_at": "2026-12-28T03:22:31Z",
+    "last_event_at": "2026-12-28T03:22:31Z",
+    "created_at": "2026-12-29T05:04:41.756310Z",
+    "upload_id": "upl-c0752a9a27514133b8c6137154045cf0",
+    "dataset_id": "linux-auth",
+    "incident_id": "inc-351739ba4cd0cb3f",
+    "incident_status": "awaiting_human_decision"
+  },
+  "guidance": {
+    "description": "A sign-in succeeded from an address that failed at least 5 times on the same host in the 30 minutes before.",
+    "false_positives": "A person who mistyped the password several times and then succeeded.",
+    "advice": "Ask the account's owner about the sign-in. If it was not them, disable the account and check what it did."
+  },
+  "events": [
+    {
+      "event": {
+        "schema_version": "1.0",
+        "event_id": "linux-auth:d8bdd72891cb8aeb85e6c901:1",
+        "timestamp": "2026-12-28T03:21:30Z",
+        "ingested_at": "2026-12-29T05:04:41.741365Z",
+        "event_type": "logon_failure",
+        "label": {
+          "status": "unlabelled",
+          "raw_value": null,
+          "attack_type": null,
+          "origin": "dataset"
+        },
+        "host": "web-01",
+        "src_ip": "203.0.113.50",
+        "dst_ip": null,
+        "src_port": 40110,
+        "dst_port": null,
+        "protocol": null,
+        "user": "deploy",
+        "privileged_user": null,
+        "summary": "SSH sign-in failed",
+        "provenance": {
+          "dataset_id": "linux-auth",
+          "source_file": "linux-auth.log",
+          "record_ref": "linux-auth.log:22",
+          "source_format": "syslog"
+        },
+        "extra_fields": {
+          "action": "failed",
+          "message": "Failed password for deploy from 203.0.113.50 port 40110 ssh2",
+          "program": "sshd",
+          "auth_method": "password"
+        },
+        "detections": [
+          {
+            "rule_id": "auth-brute-force",
+            "rule_version": "1",
+            "source": "icd_rule",
+            "title": "Repeated failed sign-ins from one address",
+            "severity": "medium",
+            "confidence": 0.8,
+            "attack_type": "Brute Force",
+            "technique_id": "T1110"
+          },
+          {
+            "rule_id": "auth-password-spraying",
+            "rule_version": "1",
+            "source": "icd_rule",
+            "title": "One address tried many accounts",
+            "severity": "medium",
+            "confidence": 0.8,
+            "attack_type": "Brute Force",
+            "technique_id": "T1110"
+          }
+        ]
+      },
+      "role": "before"
+    },
+    {
+      "event": {
+        "schema_version": "1.0",
+        "event_id": "linux-auth:611ac04f89eda6cbb66a04a7:1",
+        "timestamp": "2026-12-28T03:21:39Z",
+        "ingested_at": "2026-12-29T05:04:41.741365Z",
+        "event_type": "logon_failure",
+        "label": {
+          "status": "unlabelled",
+          "raw_value": null,
+          "attack_type": null,
+          "origin": "dataset"
+        },
+        "host": "web-01",
+        "src_ip": "203.0.113.50",
+        "dst_ip": null,
+        "src_port": 40111,
+        "dst_port": null,
+        "protocol": null,
+        "user": "deploy",
+        "privileged_user": null,
+        "summary": "SSH sign-in failed",
+        "provenance": {
+          "dataset_id": "linux-auth",
+          "source_file": "linux-auth.log",
+          "record_ref": "linux-auth.log:23",
+          "source_format": "syslog"
+        },
+        "extra_fields": {
+          "action": "failed",
+          "message": "Failed password for deploy from 203.0.113.50 port 40111 ssh2",
+          "program": "sshd",
+          "auth_method": "password"
+        },
+        "detections": [
+          {
+            "rule_id": "auth-brute-force",
+            "rule_version": "1",
+            "source": "icd_rule",
+            "title": "Repeated failed sign-ins from one address",
+            "severity": "medium",
+            "confidence": 0.8,
+            "attack_type": "Brute Force",
+            "technique_id": "T1110"
+          },
+          {
+            "rule_id": "auth-password-spraying",
+            "rule_version": "1",
+            "source": "icd_rule",
+            "title": "One address tried many accounts",
+            "severity": "medium",
+            "confidence": 0.8,
+            "attack_type": "Brute Force",
+            "technique_id": "T1110"
+          }
+        ]
+      },
+      "role": "before"
+    },
+    {
+      "event": {
+        "schema_version": "1.0",
+        "event_id": "linux-auth:870d7f27e2add3ed4999c58d:1",
+        "timestamp": "2026-12-28T03:22:31Z",
+        "ingested_at": "2026-12-29T05:04:41.741365Z",
+        "event_type": "logon_success",
+        "label": {
+          "status": "unlabelled",
+          "raw_value": null,
+          "attack_type": null,
+          "origin": "dataset"
+        },
+        "host": "web-01",
+        "src_ip": "203.0.113.50",
+        "dst_ip": null,
+        "src_port": 40140,
+        "dst_port": null,
+        "protocol": null,
+        "user": "deploy",
+        "privileged_user": null,
+        "summary": "SSH sign-in succeeded",
+        "provenance": {
+          "dataset_id": "linux-auth",
+          "source_file": "linux-auth.log",
+          "record_ref": "linux-auth.log:24",
+          "source_format": "syslog"
+        },
+        "extra_fields": {
+          "action": "success",
+          "message": "Accepted password for deploy from 203.0.113.50 port 40140 ssh2",
+          "program": "sshd",
+          "auth_method": "password"
+        },
+        "detections": [
+          {
+            "rule_id": "auth-success-after-failures",
+            "rule_version": "1",
+            "source": "icd_rule",
+            "title": "Successful sign-in after repeated failures",
+            "severity": "high",
+            "confidence": 0.8,
+            "attack_type": "Valid Accounts",
+            "technique_id": "T1078"
+          }
+        ]
+      },
+      "role": "match"
+    }
+  ],
+  "linked_event_count": 13
+}

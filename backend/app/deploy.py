@@ -17,7 +17,7 @@ from sqlalchemy import Engine
 
 from app.db import get_engine
 
-APPEND_ONLY = ("audit_records", "audit_chain", "risk_assessments", "asset_revisions")
+APPEND_ONLY = ("audit_records", "audit_chain", "risk_assessments", "asset_revisions", "case_notes")
 
 
 def grant(engine: Engine, user: str, password: str) -> None:

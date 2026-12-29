@@ -223,7 +223,7 @@ EXPECTED_RISK = json.loads((FIXTURES / "expected-risk.json").read_text(encoding=
 
 
 def reference_risk(flagged_ids: list[str]) -> dict:
-    clock = max(BY_ID[i].timestamp for i in flagged_ids)  # the incident's own (risk-v0.1)
+    clock = max(BY_ID[i].timestamp for i in flagged_ids)  # the incident's own (risk-v0.2)
     half_life = timedelta(hours=RISK["decay"]["half_life_hours"])
     best: dict[tuple[str, str], tuple[float, str]] = {}
     for event_id in sorted(flagged_ids, key=lambda i: order(BY_ID[i])):

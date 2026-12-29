@@ -45,6 +45,11 @@ class AuditEventType(StrEnum):
     DATASET_UPLOADED = "dataset.uploaded"
     ANALYSIS_REQUESTED = "analysis.requested"
     RAW_RECORD_VIEWED = "raw_record.viewed"
+    # contracts 1.6, additive (case work, incident reports)
+    CASE_ASSIGNED = "case.assigned"
+    CASE_NOTE_ADDED = "case.note_added"
+    CASE_VERDICT_RECORDED = "case.verdict_recorded"
+    INCIDENT_REPORT_EXPORTED = "incident.report_exported"
 
 
 SIMULATED_EVENT_TYPES = frozenset(
@@ -70,6 +75,10 @@ INCIDENT_SCOPED_EVENT_TYPES = frozenset(
         AuditEventType.RESPONSE_SAFETY_ESCALATED,
         AuditEventType.ANALYSIS_REQUESTED,
         AuditEventType.RAW_RECORD_VIEWED,
+        AuditEventType.CASE_ASSIGNED,
+        AuditEventType.CASE_NOTE_ADDED,
+        AuditEventType.CASE_VERDICT_RECORDED,
+        AuditEventType.INCIDENT_REPORT_EXPORTED,
     }
 )
 NON_USER_ACTORS = frozenset({"system", "anonymous"})

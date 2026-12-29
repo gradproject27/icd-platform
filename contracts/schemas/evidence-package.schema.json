@@ -9,6 +9,63 @@
       "title": "EventRole",
       "type": "string"
     },
+    "EvidenceAsset": {
+      "additionalProperties": false,
+      "description": "What the asset register says about one asset of the incident (contracts 1.6).",
+      "properties": {
+        "criticality_tier": {
+          "anyOf": [
+            {
+              "maximum": 4,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "1 = most critical.",
+          "title": "Criticality Tier"
+        },
+        "environment": {
+          "anyOf": [
+            {
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Environment"
+        },
+        "name": {
+          "description": "Host or IP token, as in the events.",
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "protected": {
+          "description": "No automatic action may touch it.",
+          "title": "Protected",
+          "type": "boolean"
+        },
+        "registered": {
+          "description": "False: the register does not know it for certain.",
+          "title": "Registered",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "registered",
+        "protected"
+      ],
+      "title": "EvidenceAsset",
+      "type": "object"
+    },
     "EvidenceEvent": {
       "additionalProperties": false,
       "description": "The citable view of one Event. Entity values may be masked tokens (NFR-S-07).",
@@ -26,6 +83,15 @@
           "default": null,
           "description": "Dataset attack type; null if absent.",
           "title": "Attack Type"
+        },
+        "detected_by": {
+          "description": "Rules and source tools that found the event suspicious (contracts 1.6); left out when there are none.",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Detected By",
+          "type": "array"
         },
         "dst_ip": {
           "anyOf": [
@@ -247,6 +313,14 @@
   "additionalProperties": false,
   "description": "What the AI receives for one incident (OD-03, NFR-S-07, FR-13).",
   "properties": {
+    "assets": {
+      "description": "Register entries of the flagged events' assets (contracts 1.6); left out when the register knows none of them.",
+      "items": {
+        "$ref": "#/$defs/EvidenceAsset"
+      },
+      "title": "Assets",
+      "type": "array"
+    },
     "created_at": {
       "description": "When the package was built, UTC.",
       "format": "date-time",

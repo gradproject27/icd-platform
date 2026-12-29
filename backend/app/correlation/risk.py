@@ -71,7 +71,7 @@ class EventConfidences:
 
 @dataclass(frozen=True)
 class RiskConfig:
-    config_version: str = "risk-v0.1"
+    config_version: str = "risk-v0.2"
     thresholds: RiskThresholds = field(default_factory=RiskThresholds)
     default_severity: float = 0.5
     stage_severity: dict[int, float] = field(default_factory=dict)
@@ -196,6 +196,13 @@ def entity_of(event: Event) -> str:
     return "none"
 
 
+def _source_confidence(event: Event, config: RiskConfig) -> float:
+    """C without a model: the rule's own confidence for a detection, else the dataset's value."""
+    if event.detection is not None and event.label.status != LabelStatus.FLAGGED:
+        return event.detection.confidence
+    return config.dataset_confidence.get(event.provenance.dataset_id, config.default_confidence)
+
+
 def event_strength(
     event: Event,
     reference: datetime,
@@ -203,11 +210,14 @@ def event_strength(
     correlation: CorrelationConfig,
     model: Confidence | None = None,
 ) -> EventStrength:
-    attack_type = event.label.attack_type
+    attack_type = event.attack_type
     source = _text(event, "severity")
     stage = correlation.stage(attack_type)
     if source is not None and source in config.source_severity:
         severity, severity_source = config.source_severity[source], f"source severity {source}"
+    elif (detection := event.detection) is not None:
+        severity = config.source_severity[detection.severity.value]
+        severity_source = f"{detection.severity.value}, rule {detection.rule_id}"
     elif stage in config.stage_severity:
         severity, severity_source = config.stage_severity[stage], f"kill-chain stage {stage}"
     else:
@@ -233,9 +243,7 @@ def event_strength(
         entity=entity_of(event),
         severity=severity,
         severity_source=severity_source,
-        confidence=model.c
-        if model is not None
-        else config.dataset_confidence.get(event.provenance.dataset_id, config.default_confidence),
+        confidence=model.c if model is not None else _source_confidence(event, config),
         outcome=outcome,
         outcome_known=known,
         decay=decay,
@@ -486,7 +494,7 @@ def score_incidents(
     scored = []
     for incident in incidents:
         flagged = [link for link in incident.events if link.role == EventRole.FLAGGED]
-        if any(by_id[link.event_id].label.status != LabelStatus.FLAGGED for link in flagged):
+        if any(not by_id[link.event_id].suspicious for link in flagged):
             raise ValueError(
                 f"{incident.incident_id}: a flagged link points to a non-flagged event"
             )

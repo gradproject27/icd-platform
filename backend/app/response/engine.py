@@ -25,6 +25,7 @@ from app.assets.store import index_for
 from app.audit.log import append_audit, lock_audit
 from app.contracts import (
     ActionState,
+    ActionTarget,
     ActionTrigger,
     AuditEventType,
     AuditRecord,
@@ -184,6 +185,19 @@ class ExpiryOutcome:
     result: ExpiryResult
     status: IncidentStatus | None
     action: ResponseAction | None
+
+
+@dataclass(frozen=True)
+class ActionPreview:
+    """A dry run: what the simulated action would do and what the policy asks for."""
+
+    scenario_id: ScenarioId
+    recommended: bool
+    target: ActionTarget | None
+    parameters: dict[str, str | bool]
+    missing: str | None  # why the scenario cannot run on this incident
+    comment_required: bool
+    safety: SafetyVerdict
 
 
 class _Refuse(Exception):
@@ -787,27 +801,100 @@ class ResponseEngine:
     # ---- closure: T13 ----------------------------------------------------------------------
 
     def close(
-        self, incident_id: str, *, actor: str, role: UserRole, comment: str | None = None
+        self,
+        incident_id: str,
+        *,
+        actor: str,
+        role: UserRole,
+        comment: str | None = None,
+        also: Callable[[Session, datetime], None] | None = None,
     ) -> IncidentStatus:
-        """T13: a person confirms that a resolved incident is finished. The API checks the role."""
+        """T13: a person confirms that a resolved incident is finished. The API checks the role.
+        `also` writes in the same transaction, for example the verdict."""
+        return self._by_person(
+            incident_id, Trigger.RESOLUTION_CONFIRMED, "resolution confirmed", actor, role,
+            comment, also,
+        )  # fmt: skip
+
+    def reopen(
+        self,
+        incident_id: str,
+        *,
+        actor: str,
+        role: UserRole,
+        comment: str,
+        also: Callable[[Session, datetime], None] | None = None,
+    ) -> IncidentStatus:
+        """T18: a resolved or closed incident goes back to a person. Nothing is undone and no
+        response window opens; earlier decisions and actions stay in the history."""
+        return self._by_person(
+            incident_id, Trigger.REOPENED, "reopened", actor, role, comment, also
+        )
+
+    def _by_person(
+        self,
+        incident_id: str,
+        trigger: Trigger,
+        cause: str,
+        actor: str,
+        role: UserRole,
+        comment: str | None,
+        also: Callable[[Session, datetime], None] | None,
+    ) -> IncidentStatus:
         try:
             with self._write() as session:
                 row = self._lifecycle(session, incident_id)
                 if row is None:
                     raise KeyError(f"unknown incident {incident_id}")
-                return self._move(
+                now = self.clock.now()
+                target = self._move(
                     session,
                     row,
-                    Trigger.RESOLUTION_CONFIRMED,
-                    self.clock.now(),
-                    "resolution confirmed",
+                    trigger,
+                    now,
+                    cause,
                     actor=actor,
                     role=role,
                     details={"comment": comment.strip() if comment and comment.strip() else None},
                 ).target
+                if also is not None:
+                    also(session, now)
+                return target
         except TransitionRefused as refused:
             self._refused_transition(incident_id, refused, actor, role)
             raise
+
+    # ---- preview: what a scenario would do, without recording or doing anything -------------
+
+    def preview(self, incident_id: str, scenario_id: ScenarioId) -> ActionPreview:
+        """The policy's answer for one scenario on this incident as it is now. Writes nothing."""
+        with Session(self.engine) as session:
+            row = session.get(IncidentLifecycleRow, incident_id)
+            if row is None:
+                raise KeyError(f"unknown incident {incident_id}")
+            now = self.clock.now()
+            safety = self._safety(session, row, now)
+            action, missing = None, None
+            try:
+                action = propose(
+                    action_id="preview",
+                    incident_id=incident_id,
+                    scenario_id=scenario_id,
+                    targets=self._targets(row),
+                    isolated=row.isolated,
+                    now=now,
+                )
+            except MissingTarget as problem:
+                missing = str(problem)
+            return ActionPreview(
+                scenario_id=scenario_id,
+                recommended=row.recommended_scenario_id == scenario_id.value,
+                target=action.target if action else None,
+                parameters=action.parameters if action else {},
+                missing=missing,
+                comment_required=safety.needs_reason,
+                safety=safety,
+            )
 
     # ---- expiry: T08, T09 ------------------------------------------------------------------
 

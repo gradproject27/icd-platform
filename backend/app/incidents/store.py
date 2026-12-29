@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 
 from app.assets.matching import AssetIndex
 from app.assets.store import index_for
-from app.contracts import Event, Incident, LabelStatus
+from app.contracts import Event, Incident
 from app.correlation.config import CorrelationConfig, load_config
 from app.correlation.engine import correlate
 from app.correlation.keys import key_values, key_values_of
@@ -216,9 +216,7 @@ def _events_that_can_matter(
     of_upload = EventRow.upload_id == upload_id
     flagged = [
         Event.model_validate(data)
-        for data in session.scalars(
-            select(EventRow.data).where(of_upload, EventRow.label_status == LabelStatus.FLAGGED)
-        )
+        for data in session.scalars(select(EventRow.data).where(of_upload, EventRow.suspicious))
     ]
     reference = session.scalar(select(func.max(EventRow.timestamp)).where(of_upload))
     wanted = {value for event in flagged for value in key_values(event, config)}
@@ -226,7 +224,7 @@ def _events_that_can_matter(
         return flagged, reference
     keys = select(
         EventRow.event_id, EventRow.host, EventRow.src_ip, EventRow.dst_ip, EventRow.user
-    ).where(of_upload, EventRow.label_status != LabelStatus.FLAGGED)
+    ).where(of_upload, ~EventRow.suspicious)
     matching = [
         event_id
         for event_id, *fields in session.execute(keys.execution_options(yield_per=_STREAM_ROWS))
@@ -246,9 +244,7 @@ def _events_that_can_matter(
 
 def _register(session: Session, events: Sequence[Event]) -> AssetIndex:
     """The register entries that a score of these events can need."""
-    return index_for(
-        session, {asset_of(e) for e in events if e.label.status == LabelStatus.FLAGGED}
-    )
+    return index_for(session, {asset_of(e) for e in events if e.suspicious})
 
 
 def _snapshots(

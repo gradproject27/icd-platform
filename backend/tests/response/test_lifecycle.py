@@ -25,6 +25,8 @@ ALLOWED = [
     ("T14", S.RESOLVED, Trigger.NEW_RELATED_EVENTS, S.UNDER_ANALYSIS),
     ("T16", S.AWAITING_HUMAN_DECISION, Trigger.NO_RESPONSE_NEEDED, S.RESOLVED),
     ("T16", S.ESCALATED, Trigger.NO_RESPONSE_NEEDED, S.RESOLVED),
+    ("T18", S.RESOLVED, Trigger.REOPENED, S.AWAITING_HUMAN_DECISION),
+    ("T18", S.CLOSED, Trigger.REOPENED, S.AWAITING_HUMAN_DECISION),
 ]
 
 
@@ -55,7 +57,7 @@ def test_every_other_pair_is_refused_as_t15():
 @pytest.mark.parametrize(
     ("source", "trigger"),
     [
-        (S.CLOSED, Trigger.NEW_RELATED_EVENTS),  # no reopening in the MVP (OD-14)
+        (S.CLOSED, Trigger.NEW_RELATED_EVENTS),  # only a person reopens (OD-14, T18)
         (S.NEW, Trigger.FREEZE_STARTED),  # never freeze before an analysis
         (S.RESPONSE_IN_PROGRESS, Trigger.ANALYST_DECISION),  # one decision at a time
         (S.ESCALATED, Trigger.ANALYST_REJECT),  # no window to reject in Escalated

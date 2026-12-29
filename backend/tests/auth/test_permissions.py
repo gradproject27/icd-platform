@@ -24,6 +24,8 @@ EXPECTED = {
     "incidents.decide": {A},
     "incidents.close": {A, M},
     "analysis.run": {A, M},
+    "cases.work": {A, M},
+    "incidents.export": {A, M, U},
     "incidents.read_audit": {A, M, U, P},
     "uploads.read": {A, M, U, P},
     "uploads.create": {A, P},
@@ -67,7 +69,7 @@ def test_the_retired_role_has_no_permission():
 
 def call(client, method, path):
     url = path.format(upload_id="x", job_id="x", incident_id="x", event_id="x", username="x",
-                      asset_id="x")  # fmt: skip
+                      asset_id="x", alert_id="x", sha256="0" * 64)  # fmt: skip
     return client.request(method, url)
 
 

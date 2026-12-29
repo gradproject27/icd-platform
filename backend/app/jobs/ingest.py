@@ -14,9 +14,10 @@ from pydantic import ValidationError
 from sqlalchemy import Engine, func, insert, select
 from sqlalchemy.orm import Session
 
-from app.api.schemas import DatasetSource, ErrorCode, IntakeCounts, JobStage
+from app.api.schemas import LIVE_SOURCES, DatasetSource, ErrorCode, IntakeCounts, JobStage
 from app.confidence.handoff import pending
 from app.contracts import Event
+from app.detection.store import detect_upload, link_alerts
 from app.incidents.store import IncidentConflict, MissingEvents, correlate_upload
 from app.ingest.interface import IntakeContext, ParseError, Parser, Quarantined
 from app.ingest.registry import PARSERS
@@ -35,6 +36,7 @@ def _event_row(upload_id: str, event: Event) -> dict[str, Any]:
         "dataset_id": event.provenance.dataset_id,
         "timestamp": event.timestamp,
         "label_status": event.label.status.value,
+        "suspicious": event.suspicious,
         "event_type": event.event_type,
         "host": event.host,
         "src_ip": str(event.src_ip) if event.src_ip is not None else None,
@@ -64,6 +66,8 @@ class _Intake:
         self.reasons: Counter[str] = Counter()
         self.seen: set[str] = set()
         self.events: list[dict[str, Any]] = []
+        self.places: dict[str, tuple[int, str]] = {}  # waiting event -> (seq, record_ref)
+        self.alerts: int | None = None
         self.quarantine: list[dict[str, Any]] = []
 
     def add(self, item: Event | Quarantined) -> None:
@@ -85,6 +89,7 @@ class _Intake:
             self.seen.add(item.event_id)
             self.labels[item.label.status.value] += 1
             self.events.append(_event_row(self.upload_id, item))
+            self.places[item.event_id] = (self.records_read, item.provenance.record_ref)
         elif isinstance(item, Quarantined):
             self.reasons[item.reason_code] += 1
             self.quarantine.append(
@@ -114,6 +119,37 @@ class _Intake:
                 raise JobLost
             delete_upload_rows(connection, self.upload_id)
 
+    def refuse_replays(self, engine: Engine, dataset_id: str) -> None:
+        """Quarantine waiting events of a live source that an earlier upload already stored."""
+        with engine.connect() as connection:
+            known = set(
+                connection.scalars(
+                    select(EventRow.event_id).where(
+                        EventRow.dataset_id == dataset_id,
+                        EventRow.upload_id != self.upload_id,
+                        EventRow.event_id.in_(list(self.places)),
+                    )
+                )
+            )
+        if not known:
+            return
+        for row in self.events:
+            if row["event_id"] in known:
+                seq, record_ref = self.places[row["event_id"]]
+                self.labels[row["label_status"]] -= 1
+                self.reasons["already_ingested"] += 1
+                self.quarantine.append(
+                    {
+                        "upload_id": self.upload_id,
+                        "seq": seq,
+                        "record_ref": record_ref,
+                        "reason_code": "already_ingested",
+                        "reason": "This line is already stored from an earlier upload.",
+                        "raw_excerpt": None,
+                    }
+                )
+        self.events = [row for row in self.events if row["event_id"] not in known]
+
     def flush(self, engine: Engine) -> None:
         with engine.begin() as connection:
             if not holds(connection, self.job_id, self.worker_id):
@@ -124,6 +160,7 @@ class _Intake:
                 connection.execute(insert(QuarantineRow), self.quarantine)
         self.events.clear()
         self.quarantine.clear()
+        self.places.clear()
 
     def counts(self) -> dict[str, Any]:
         stored = sum(self.labels.values())
@@ -135,6 +172,7 @@ class _Intake:
             "unlabelled": self.labels["unlabelled"],
             "quarantined": sum(self.reasons.values()),
             "quarantined_by_reason": dict(sorted(self.reasons.items())),
+            **({} if self.alerts is None else {"alerts": self.alerts}),
         }
 
 
@@ -177,17 +215,25 @@ def run_ingest(
         dataset_id=upload.dataset_id,
         source_file=upload.filename,
         ingested_at=clock(),
+        source_host=upload.source_host,
     )
+    live = DatasetSource(upload.dataset_id) in LIVE_SOURCES
+
+    def store() -> None:
+        if live:
+            intake.refuse_replays(engine, upload.dataset_id)
+        intake.flush(engine)
+
     try:
         for item in parser(path, context):
             intake.add(item)
             if intake.pending() >= BATCH_SIZE:
-                intake.flush(engine)
+                store()
                 progress(JobStage.STORING, intake.counts())
     except ParseError as exc:
         raise JobFailure(ErrorCode.PARSE_FAILED, str(exc)) from exc
     progress(JobStage.STORING)
-    intake.flush(engine)
+    store()
 
     counts = intake.counts()
     try:
@@ -210,13 +256,22 @@ def run_ingest(
             f"records, but the database holds {stored} and {quarantined}.",
         )
 
+    progress(JobStage.DETECTING, counts)
+    owner = (job.job_id, worker_id)
+    alerts = detect_upload(engine, upload.upload_id, upload.dataset_id, clock(), owner)
+    if live or alerts:
+        intake.alerts = alerts
+        counts = intake.counts()
+
     # Decision D3 (docs/incident-storage.md): the job is done only once its incidents are stored.
     progress(JobStage.CORRELATING, counts)
     try:
         correlate_upload(
-            engine, upload.upload_id, clock(), owner=(job.job_id, worker_id),
+            engine, upload.upload_id, clock(), owner=owner,
             confidences=pending() if confidence_pending else None,
         )  # fmt: skip
     except (IncidentConflict, MissingEvents, ValueError) as exc:
         raise JobFailure(ErrorCode.CORRELATION_FAILED, f"Correlation failed: {exc}") from exc
+    if alerts:
+        link_alerts(engine, upload.upload_id)
     return counts

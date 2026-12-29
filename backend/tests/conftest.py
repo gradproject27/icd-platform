@@ -8,6 +8,9 @@ import pytest
 
 # Migration 0013 refuses TRUNCATE of the audit tables unless the session asks for a reset.
 os.environ.setdefault("PGOPTIONS", "-c icd.allow_reset=1")
+# scikit-learn's worker threads wait by spinning. On a busy machine they block each other for many
+# minutes; with one thread the small test models are also faster. Set before scikit-learn loads.
+os.environ.setdefault("OMP_NUM_THREADS", "1")
 # The tests of the API call it as one fixed analyst; tests/auth covers the login itself.
 os.environ["ICD_AUTH_MODE"] = "dev"
 os.environ["ICD_DEV_USER"] = "analyst-dev"

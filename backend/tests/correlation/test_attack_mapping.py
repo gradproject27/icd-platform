@@ -12,9 +12,11 @@ from app.correlation.attack_mapping import (
     load_tactic_stages,
 )
 from app.correlation.tactics import load_tactics_config
+from app.detection.rules import active_rules
 
 MAPS = load_all()
 STAGES = load_tactic_stages()
+TECHNIQUES = set(active_rules().techniques.values())  # attack types of detections, not of labels
 
 
 def test_every_dataset_file_loads():
@@ -29,13 +31,19 @@ def test_every_tactic_has_a_stage():
 def test_unsw_tactics_match_p4_table():
     p4 = load_tactics_config().attack_types
     unsw = MAPS["unsw-nb15"].labels
-    assert set(unsw) == set(p4)
+    assert set(unsw) == set(p4) - TECHNIQUES
     for label, row in unsw.items():
         assert row.tactics == p4[label], label
 
 
 def test_unsw_covers_every_attack_type_of_correlation_config():
-    assert set(load_config().attack_type_stages) == set(MAPS["unsw-nb15"].labels)
+    assert set(load_config().attack_type_stages) - TECHNIQUES == set(MAPS["unsw-nb15"].labels)
+
+
+def test_every_technique_of_a_rule_has_the_stage_of_its_tactic():
+    p4, stages = load_tactics_config().attack_types, load_config().attack_type_stages
+    for name in TECHNIQUES:
+        assert stages[name] == STAGES.stage_of(tuple(p4[name])), name
 
 
 def test_correlation_config_follows_the_attack_map_stages():

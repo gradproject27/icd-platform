@@ -102,7 +102,7 @@ def entity_risk(
     """The roll-up of every source-side entity named by the scored incidents in the window."""
     tactics = tactics or load_tactics_config()
     # Only what is needed of each event, so a caller may stream them.
-    by_id = {e.event_id: (entity_of(e), e.label.attack_type) for e in events}
+    by_id = {e.event_id: (entity_of(e), e.attack_type) for e in events}
     scored = [i for i in incidents if i.risk is not None]
     if not scored:
         return EntityRiskReport(config.config_version, tactics.config_version, None, None, [])
