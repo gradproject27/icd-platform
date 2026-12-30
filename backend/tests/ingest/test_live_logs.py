@@ -1,6 +1,7 @@
 """The parsers of the organisation's own logs: Linux sign-ins, web access, Wazuh, Windows,
 FortiGate and Suricata (more for the last two in test_network_logs.py)."""
 
+import ipaddress
 import json
 from datetime import UTC, datetime
 from pathlib import Path
@@ -346,7 +347,9 @@ def test_research_windows_data_keeps_names_and_addresses_as_written(parse):
         "IpAddress": "::ffff:10.10.4.66",
     }
     (event,) = parse("otrf", json.dumps(record | fields))
-    assert (event.user, str(event.src_ip)) == ("alice@CORP.EXAMPLE", "::ffff:10.10.4.66")
+    assert event.user == "alice@CORP.EXAMPLE"
+    # Still the IPv6 form (its text differs between Python versions, the address does not).
+    assert ipaddress.ip_address(str(event.src_ip)) == ipaddress.ip_address("::ffff:10.10.4.66")
 
 
 def test_the_kerberos_sample_raises_spray_success_and_kerberoasting(parse):
