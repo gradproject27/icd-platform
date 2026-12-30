@@ -9,11 +9,18 @@ time, as a log shipper does. Standard library only.
     # then, during the demonstration
     python tools/live/send_logs.py play fixtures/logs/linux-auth.log fixtures/logs/web-access.log
 
+    # or one named attack of the demonstration (`scenario` alone lists them)
+    python tools/live/send_logs.py scenario recon
+
 Only invented lab data: the files in fixtures/logs, or lines written the same way. Never send
-logs from a real computer to a demonstration.
+logs from a real computer to a demonstration. Before anything is sent, every address must be in a
+lab network and every host name a lab name (see LAB_NETWORKS); the sender stops otherwise. That
+catches a real log sent by mistake (a home network, a laptop's name); it cannot prove that a log
+was invented.
 """
 
 import argparse
+import ipaddress
 import json
 import os
 import re
@@ -192,6 +199,124 @@ def source_of(path: Path) -> str:
     raise SystemExit(f"{path.name}: say which source it is with --source ({', '.join(SOURCES)})")
 
 
+# --- lab check ----------------------------------------------------------------------------
+
+# The lab's own networks (fixtures/logs) and the ranges reserved for documentation (RFC 5737,
+# RFC 3849). Home and office networks (192.168.x, 172.16-31.x) are not in it on purpose.
+LAB_NETWORKS = tuple(
+    ipaddress.ip_network(n)
+    for n in (
+        "10.0.0.0/16",
+        "10.10.0.0/16",
+        "192.0.2.0/24",
+        "198.51.100.0/24",
+        "203.0.113.0/24",
+        "2001:db8::/32",
+    )
+)
+# Names under domains reserved for examples and tests (RFC 2606, RFC 6761) ...
+LAB_DOMAINS = (
+    ".example",
+    ".test",
+    ".invalid",
+    ".localhost",
+    ".example.com",
+    ".example.net",
+    ".example.org",
+)
+# ... or short lab names: web-01, DC-01, fw-01, wazuh-lab (not DESKTOP-4F2KQ9A or anyone-laptop).
+LAB_NAME = re.compile(r"^[A-Za-z]{2,12}-(?:\d{1,3}|lab)\$?$")
+
+V4 = re.compile(r"(?<![\w.])(?<![A-Za-z]/)(\d{1,3}(?:\.\d{1,3}){3})(?!\d|\.\d)")
+V6 = re.compile(r"(?<![\w:.])([0-9A-Fa-f]*:[0-9A-Fa-f:.]*:[0-9A-Fa-f:.]*)")
+SYSLOG_HOST = re.compile(r"^(?:\S+T\S+|[A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d) (\S+) ")
+FG_HOST = re.compile(r'\bdevname=("?)([^"\s]+)\1')
+JSON_HOSTS = {
+    "windows-events": (("Hostname",), ("Computer",), ("Workstation",), ("WorkstationName",)),
+    "wazuh-alerts": (("agent", "name"), ("manager", "name")),
+    "suricata": (("host",),),
+}
+
+
+def addresses(text: str) -> list[ipaddress.IPv4Address | ipaddress.IPv6Address]:
+    found = []
+    for token in V4.findall(text):
+        try:
+            found.append(ipaddress.ip_address(token))
+        except ValueError:
+            pass  # 999.1.1.1 is not an address
+    for token in V6.findall(text):
+        for candidate in (token, token.rstrip(".:")):
+            try:
+                address = ipaddress.ip_address(candidate)
+            except ValueError:
+                continue
+            found.append(address.ipv4_mapped or address)
+            break
+    return found
+
+
+def host_names(source: str, text: str) -> list[str]:
+    if source == "linux-auth":
+        found = SYSLOG_HOST.match(text)
+        return [found.group(1)] if found else []
+    if source == "fortigate":
+        return [m.group(2) for m in FG_HOST.finditer(text)]
+    if source not in JSON_HOSTS:
+        return []
+    try:
+        record = json.loads(text)
+    except ValueError:
+        return []
+    names = []
+    for path in JSON_HOSTS[source]:
+        value = record
+        for key in path:
+            value = value.get(key) if isinstance(value, dict) else None
+        if isinstance(value, str) and value not in ("", "-"):
+            names.append(value)
+    return names
+
+
+def outside_lab(source, text, networks=LAB_NETWORKS, hosts=()) -> list[str]:
+    """What in this line is not lab data: addresses outside the networks, names not lab names."""
+    problems = []
+    for address in addresses(text):
+        if address.is_loopback or address.is_unspecified:
+            continue
+        if not any(
+            address in network for network in networks if network.version == address.version
+        ):
+            problems.append(f"address {address}")
+    for name in host_names(source, text):
+        low = name.lower().rstrip(".")
+        if low in hosts or low == "localhost" or low.endswith(LAB_DOMAINS):
+            continue
+        if "." not in low and LAB_NAME.match(low):
+            continue
+        problems.append(f"host name {name}")
+    return problems
+
+
+def check_lab(files, networks=LAB_NETWORKS, hosts=()) -> None:
+    """Stop before anything is sent if a line names something outside the lab."""
+    hosts = {h.lower() for h in hosts}
+    found = []
+    for path, source in files:
+        for number, text in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            for problem in outside_lab(source, text, networks, hosts):
+                found.append(f"  {path.name}:{number}: {problem}")
+    if found:
+        shown = "\n".join(found[:10]) + (
+            f"\n  ... {len(found) - 10} more" if len(found) > 10 else ""
+        )
+        raise SystemExit(
+            "Not sent: these lines name something outside the lab. Only invented lab data goes"
+            " to a demonstration.\n" + shown + "\nIf the file is lab data that uses other names,"
+            " add them with --lab-network CIDR or --lab-host NAME."
+        )
+
+
 # --- ICD -----------------------------------------------------------------------------------
 
 
@@ -306,6 +431,12 @@ def play_one(base, connector, source, lines, every, dry_run, lock):
 
 
 def play(args) -> None:
+    files = [(path, args.source or source_of(path)) for path in args.files]
+    try:
+        extra = [ipaddress.ip_network(n, strict=False) for n in args.lab_network]
+    except ValueError as error:
+        raise SystemExit(f"--lab-network: {error}") from None
+    check_lab(files, LAB_NETWORKS + tuple(extra), args.lab_host)
     saved = {}
     if not args.dry_run:
         if not args.connectors.exists():
@@ -313,8 +444,7 @@ def play(args) -> None:
         saved = json.loads(args.connectors.read_text(encoding="utf-8"))
     start = datetime.now(UTC) + timedelta(seconds=args.delay)
     threads, lock = [], threading.Lock()
-    for path in args.files:
-        source = args.source or source_of(path)
+    for path, source in files:
         if not args.dry_run and source not in saved:
             raise SystemExit(f"no connector for {source} in {args.connectors}: run `setup`")
         lines = schedule(load(path, source), start, args.speed, args.max_gap)
@@ -343,26 +473,156 @@ def play(args) -> None:
     print("done")
 
 
+# --- the demonstration's named attacks ----------------------------------------------------
+
+LOGS = Path(__file__).resolve().parents[2] / "fixtures" / "logs"
+
+
+@dataclass(frozen=True)
+class Scenario:
+    title: str
+    story: str
+    files: tuple[str, ...]
+    expect: tuple[str, ...]  # alerts the dashboard shows once the scenario has been played
+
+
+SCENARIOS = {
+    "recon": Scenario(
+        "Reconnaissance at the firewall",
+        "An outside address scans 14 ports of the web server and sweeps 12 hosts on port 3389;"
+        " the firewall denies it all, its IPS blocks an SQL injection, and someone tries the"
+        " firewall's admin password four times.",
+        ("fortigate.log",),
+        (
+            "fortigate:900001",
+            "net-host-sweep",
+            "net-port-scan",
+        ),
+    ),
+    "web": Scenario(
+        "Attack on the public website",
+        "The same kind of attacker goes for the website: hidden pages, SQL injection, path"
+        " traversal and a download of /.env, seen by the web server and by the IDS in front of it.",
+        ("web-access.log", "suricata-eve.json"),
+        (
+            "web-scan",
+            "web-sql-injection",
+            "web-path-traversal",
+            "web-secret-file-read",
+            "net-port-scan",
+            "suricata:9000101",
+            "suricata:9000201",
+            "suricata:9000301",
+        ),
+    ),
+    "kerberos": Scenario(
+        "Password spray, then Kerberoasting on the domain controller",
+        "An inside address tries six accounts with wrong passwords, gets in as one of them, and"
+        " asks for RC4 tickets to four service accounts to crack their passwords offline.",
+        ("windows-kerberos.jsonl",),
+        (
+            "auth-password-spraying",
+            "auth-brute-force",
+            "auth-success-after-failures",
+            "windows-kerberoasting",
+        ),
+    ),
+    "linux": Scenario(
+        "Linux server takeover",
+        "Failed SSH sign-ins from one address, then a successful one, /etc/shadow read with sudo,"
+        " and a new account with sudo rights; Wazuh reports it too.",
+        ("linux-auth.log", "wazuh-alerts.json"),
+        (
+            "auth-brute-force",
+            "auth-password-spraying",
+            "auth-success-after-failures",
+            "linux-sudo-sensitive",
+            "account-created",
+            "privileged-group-change",
+            "wazuh:550",
+            "wazuh:5712",
+        ),
+    ),
+    "workstation": Scenario(
+        "Credential theft on a workstation",
+        "A hidden PowerShell command, a dump of the password memory, then the security log is"
+        " cleared.",
+        ("windows-events.jsonl",),
+        (
+            "windows-encoded-powershell",
+            "windows-lsass-access",
+            "windows-lsass-dump",
+            "windows-log-cleared",
+        ),
+    ),
+}
+
+
+def scenario(args) -> None:
+    if not args.name:
+        print("The demonstration's attacks (play one with: scenario NAME):")
+        for name, item in SCENARIOS.items():
+            print(f"  {name:12} {item.title}: {', '.join(item.files)}")
+        return
+    item = SCENARIOS[args.name]
+    print(f"{item.title}\n  {item.story}")
+    args.files = [LOGS / name for name in item.files]
+    args.source = None
+    play(args)
+    if item.expect:
+        print("Look for these alerts: " + ", ".join(item.expect))
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--url", default="http://localhost:8080", help="the dashboard's address")
     parser.add_argument("--connectors", type=Path, default=CONNECTORS_FILE)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("setup", help="create one push connector per source (administrator)")
-    p = commands.add_parser("play", help="send log files as if they were written now")
+    sending = argparse.ArgumentParser(add_help=False)
+    sending.add_argument(
+        "--speed", type=float, default=60.0, help="time runs this many times faster"
+    )
+    sending.add_argument(
+        "--max-gap", type=float, default=20.0, help="longest wait between lines, s"
+    )
+    sending.add_argument(
+        "--every", type=float, default=3.0, help="send what is due every N seconds"
+    )
+    sending.add_argument("--delay", type=float, default=2.0, help="seconds before the first line")
+    sending.add_argument("--dry-run", action="store_true", help="print the lines, send nothing")
+    sending.add_argument(
+        "--lab-network",
+        action="append",
+        default=[],
+        metavar="CIDR",
+        help="one more network that counts as lab (the lab check; can be repeated)",
+    )
+    sending.add_argument(
+        "--lab-host",
+        action="append",
+        default=[],
+        metavar="NAME",
+        help="one more host name that counts as lab (can be repeated)",
+    )
+    p = commands.add_parser(
+        "play", parents=[sending], help="send log files as if they were written now"
+    )
     p.add_argument("files", type=Path, nargs="+")
     p.add_argument("--source", choices=SOURCES, help="the source of every file (default: by name)")
-    p.add_argument("--speed", type=float, default=60.0, help="time runs this many times faster")
-    p.add_argument("--max-gap", type=float, default=20.0, help="longest wait between two lines, s")
-    p.add_argument("--every", type=float, default=3.0, help="send what is due every N seconds")
-    p.add_argument("--delay", type=float, default=2.0, help="seconds before the first line")
-    p.add_argument("--dry-run", action="store_true", help="print the stamped lines, send nothing")
+    s = commands.add_parser(
+        "scenario", parents=[sending], help="play one of the demonstration's attacks"
+    )
+    s.add_argument("name", nargs="?", choices=tuple(SCENARIOS), help="omit to list them")
     args = parser.parse_args(argv)
     if args.command == "setup":
         setup(args.url.rstrip("/"), args.connectors)
+        return 0
+    if args.speed <= 0 or args.max_gap < 0 or args.every <= 0:
+        raise SystemExit("--speed and --every must be above 0, --max-gap not below 0")
+    if args.command == "scenario":
+        scenario(args)
     else:
-        if args.speed <= 0 or args.max_gap < 0 or args.every <= 0:
-            raise SystemExit("--speed and --every must be above 0, --max-gap not below 0")
         play(args)
     return 0
 
