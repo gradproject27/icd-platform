@@ -57,6 +57,8 @@ from app.assets.schemas import (
 from app.auth.schemas import UserList
 from app.contracts.export import schema_text
 from app.soc import (
+    aftermath,
+    breach,
     connectors,
     copilot,
     detections,
@@ -157,6 +159,15 @@ SHAPES: dict[str, type[BaseModel]] = {
     "risk-treatment-input": risks.TreatmentInput,
     "risk-acceptance-decision": risks.AcceptanceDecision,
     "risk-closure": risks.RiskClosure,
+    "breach-file": breach.BreachFile,
+    "breach-input": breach.BreachInput,
+    "breach-withdrawal": breach.BreachWithdrawal,
+    "csirt-roles": breach.CsirtRoles,
+    "csirt-input": breach.CsirtInput,
+    "incident-review": aftermath.IncidentReview,
+    "review-input": aftermath.ReviewInput,
+    "response-time-report": aftermath.ResponseTimeReport,
+    "grc-record": aftermath.GrcRecord,
     "vulnerability-page": vulnerabilities.VulnerabilityPage,
     "vulnerability-input": vulnerabilities.VulnerabilityInput,
     "vulnerability-change": vulnerabilities.VulnerabilityChange,

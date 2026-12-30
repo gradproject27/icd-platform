@@ -16,6 +16,8 @@ from app.auth.routes import router as auth_router
 from app.db import check_database
 from app.settings import get_settings
 from app.soc import (
+    aftermath,
+    breach,
     connectors,
     copilot,
     detections,
@@ -46,6 +48,8 @@ app.include_router(asset_router)
 app.include_router(business_router)
 app.include_router(audit_router)
 for _module in (
+    aftermath,
+    breach,
     connectors,
     copilot,
     detections,

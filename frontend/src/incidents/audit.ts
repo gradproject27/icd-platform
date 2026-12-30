@@ -78,6 +78,11 @@ export const AUDIT_GROUP_OF: Record<AuditEventType, AuditGroup> = {
   "risk.acceptance_decided": "case",
   "risk.acceptance_ended": "case",
   "risk.closed": "case",
+  "breach.confirmed": "case",
+  "breach.withdrawn": "case",
+  "csirt.changed": "administration",
+  "review.written": "case",
+  "review.approved": "case",
 };
 
 /** "key: value" pairs of a record's details, in the order the server wrote them; null reads "-". */

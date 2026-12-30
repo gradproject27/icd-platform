@@ -97,6 +97,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { to: "/playbooks", label: PAGE_LABELS.playbooks, hint: "Steps to follow for a kind of incident", icon: <IconPlaybook />, needs: "configuration.read", key: "p" },
       { to: "/responses", label: PAGE_LABELS.responses, hint: "Simulated actions and blocks", icon: <IconSimulated />, needs: "incidents.read" },
+      { to: "/response-team", label: PAGE_LABELS.responseTeam, hint: "Who to call when something serious happens", icon: <IconTeam />, needs: "incidents.read" },
       { to: "/decoys", label: PAGE_LABELS.decoys, hint: "Bait that nobody should ever touch", icon: <IconDecoy />, needs: "incidents.read" },
       { to: "/file-integrity", label: PAGE_LABELS.fileIntegrity, hint: "Changed files, as Wazuh reported them", icon: <IconFileCheck />, needs: "incidents.read_raw" },
     ],

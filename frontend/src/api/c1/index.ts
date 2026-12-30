@@ -71,6 +71,22 @@ export type {
   AuditVerification,
 } from "./audit-verification";
 export type {
+  Breach,
+  BreachFile,
+  CsirtRole,
+  Duty,
+  Law,
+  LawChoice,
+  PersonalData,
+  Role,
+} from "./breach-file";
+export type {
+  BreachInput,
+} from "./breach-input";
+export type {
+  BreachWithdrawal,
+} from "./breach-withdrawal";
+export type {
   BusinessOverview,
   Company,
   ServiceAsset,
@@ -131,6 +147,12 @@ export type {
   CopilotThread,
   CopilotTurn,
 } from "./copilot-thread";
+export type {
+  CsirtInput,
+} from "./csirt-input";
+export type {
+  CsirtRoles,
+} from "./csirt-roles";
 export type {
   CurrentUser,
 } from "./current-user";
@@ -196,6 +218,12 @@ export type {
   FileChangePage,
 } from "./file-change-page";
 export type {
+  GrcAlert,
+  GrcRecord,
+  ProjectedRisk,
+  RiskAfterResponse,
+} from "./grc-record";
+export type {
   Handover,
   HandoverList,
 } from "./handover-list";
@@ -240,6 +268,15 @@ export type {
 export type {
   ReopenRequest,
 } from "./incident-reopen-request";
+export type {
+  Finding,
+  IncidentReview,
+  ResponseTimes,
+  ReviewAction,
+  TimeCheck,
+  TimelineEntry,
+  WrittenReview,
+} from "./incident-review";
 export type {
   IndicatorImport,
 } from "./indicator-import";
@@ -306,15 +343,22 @@ export type {
   ResponseActionList,
 } from "./response-action-list";
 export type {
-  ProjectedRisk,
   ResponsePreview,
   SafetyReason,
   ScenarioPreview,
 } from "./response-preview";
 export type {
+  LevelTimes,
+  MeanTime,
+  ResponseTimeReport,
+} from "./response-time-report";
+export type {
   ResponseWindow,
   ResponseWindowStatus,
 } from "./response-window";
+export type {
+  ReviewInput,
+} from "./review-input";
 export type {
   AcceptanceDecision,
 } from "./risk-acceptance-decision";
@@ -326,7 +370,6 @@ export type {
 } from "./risk-input";
 export type {
   Risk,
-  RiskAfterResponse,
   RiskRegister,
   Treatment,
 } from "./risk-register";

@@ -1,0 +1,102 @@
+{
+  "$defs": {
+    "LevelTimes": {
+      "additionalProperties": false,
+      "properties": {
+        "contain": {
+          "$ref": "#/$defs/MeanTime"
+        },
+        "detect": {
+          "$ref": "#/$defs/MeanTime"
+        },
+        "incidents": {
+          "minimum": 0,
+          "title": "Incidents",
+          "type": "integer"
+        },
+        "level": {
+          "$ref": "#/$defs/RiskLevel"
+        },
+        "recover": {
+          "$ref": "#/$defs/MeanTime"
+        }
+      },
+      "required": [
+        "level",
+        "incidents",
+        "detect",
+        "contain",
+        "recover"
+      ],
+      "title": "LevelTimes",
+      "type": "object"
+    },
+    "MeanTime": {
+      "additionalProperties": false,
+      "properties": {
+        "in_time": {
+          "minimum": 0,
+          "title": "In Time",
+          "type": "integer"
+        },
+        "incidents": {
+          "description": "Incidents behind the mean.",
+          "minimum": 0,
+          "title": "Incidents",
+          "type": "integer"
+        },
+        "mean_sec": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "null: it happened in no incident.",
+          "title": "Mean Sec"
+        },
+        "target_minutes": {
+          "title": "Target Minutes",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "mean_sec",
+        "incidents",
+        "in_time",
+        "target_minutes"
+      ],
+      "title": "MeanTime",
+      "type": "object"
+    },
+    "RiskLevel": {
+      "description": "Risk level derived from the score by C3's configurable thresholds (FR-20).",
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "title": "RiskLevel",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The means that MTTD, MTTC and MTTR stand for, by risk level.",
+  "properties": {
+    "levels": {
+      "items": {
+        "$ref": "#/$defs/LevelTimes"
+      },
+      "title": "Levels",
+      "type": "array"
+    }
+  },
+  "required": [
+    "levels"
+  ],
+  "title": "ResponseTimeReport",
+  "type": "object"
+}

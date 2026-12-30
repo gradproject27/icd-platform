@@ -78,6 +78,12 @@ class AuditEventType(StrEnum):
     RISK_ACCEPTANCE_DECIDED = "risk.acceptance_decided"
     RISK_ACCEPTANCE_ENDED = "risk.acceptance_ended"
     RISK_CLOSED = "risk.closed"
+    # contracts 1.12, additive (after the incident: breach, response team, review)
+    BREACH_CONFIRMED = "breach.confirmed"
+    BREACH_WITHDRAWN = "breach.withdrawn"
+    CSIRT_CHANGED = "csirt.changed"
+    REVIEW_WRITTEN = "review.written"
+    REVIEW_APPROVED = "review.approved"
 
 
 SIMULATED_EVENT_TYPES = frozenset(
@@ -111,6 +117,10 @@ INCIDENT_SCOPED_EVENT_TYPES = frozenset(
         AuditEventType.CASE_DEADLINE_CHANGED,
         AuditEventType.PLAYBOOK_STARTED,
         AuditEventType.COPILOT_ASKED,
+        AuditEventType.BREACH_CONFIRMED,
+        AuditEventType.BREACH_WITHDRAWN,
+        AuditEventType.REVIEW_WRITTEN,
+        AuditEventType.REVIEW_APPROVED,
     }
 )
 NON_USER_ACTORS = frozenset({"system", "anonymous"})

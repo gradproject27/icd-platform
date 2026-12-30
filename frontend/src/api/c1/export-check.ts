@@ -75,7 +75,12 @@ export type AuditEventType =
   | "risk.treatment_chosen"
   | "risk.acceptance_decided"
   | "risk.acceptance_ended"
-  | "risk.closed";
+  | "risk.closed"
+  | "breach.confirmed"
+  | "breach.withdrawn"
+  | "csirt.changed"
+  | "review.written"
+  | "review.approved";
 /**
  * Outcome of the audited operation.
  *

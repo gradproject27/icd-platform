@@ -31,7 +31,7 @@ import { HuntPage } from "./pages/HuntPage";
 import { IncidentDetailPage } from "./pages/IncidentDetailPage";
 import { IncidentListPage } from "./pages/IncidentListPage";
 import { IncidentReportPage } from "./pages/IncidentReportPage";
-import { IncidentCopilotPage, IncidentWorkPage } from "./pages/IncidentWorkPage";
+import { IncidentCopilotPage, IncidentReviewPage, IncidentWorkPage } from "./pages/IncidentWorkPage";
 import { InsightsPage } from "./pages/InsightsPage";
 import { LoginPage } from "./pages/LoginPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
@@ -53,6 +53,7 @@ import { DecoysPage, ThreatIntelPage } from "./pages/ThreatIntelPage";
 import { TuningPage } from "./pages/TuningPage";
 import { UploadPage } from "./pages/UploadPage";
 import { UsersPage } from "./pages/UsersPage";
+import { ResponseTeamPage } from "./pages/ResponseTeamPage";
 import { RiskRegisterPage } from "./pages/RiskRegisterPage";
 import { VulnerabilitiesPage } from "./pages/VulnerabilitiesPage";
 
@@ -79,6 +80,7 @@ export function App() {
               <Route path="graph" element={<AttackGraphPage />} />
               <Route path="copilot" element={<CopilotPage />} />
               <Route path="expected-activity" element={<ExpectedActivityPage />} />
+              <Route path="response-team" element={<ResponseTeamPage />} />
               <Route path="sla" element={<SlaPage />} />
               <Route path="digest" element={<DigestPage />} />
               <Route path="incidents" element={<IncidentListPage />} />
@@ -93,6 +95,7 @@ export function App() {
               <Route path="incidents/:incidentId/audit" element={<AuditTrailPage />} />
               <Route path="incidents/:incidentId/explanation" element={<ExplanationPage />} />
               <Route path="incidents/:incidentId/case-report" element={<IncidentReportPage />} />
+              <Route path="incidents/:incidentId/review" element={<IncidentReviewPage />} />
               <Route path="incidents/:incidentId/work" element={<IncidentWorkPage />} />
               <Route path="incidents/:incidentId/copilot" element={<IncidentCopilotPage />} />
               <Route path="incidents/:incidentId/graph" element={<EntityGraphPage />} />

@@ -105,11 +105,19 @@ class SlaTargetRow(Base):
     __tablename__ = "sla_targets"
     __table_args__ = (
         CheckConstraint("take_minutes > 0 AND decide_minutes > 0", name="sla_targets_positive"),
+        CheckConstraint(
+            "detect_minutes > 0 AND contain_minutes > 0 AND recover_minutes > 0",
+            name="sla_targets_response",
+        ),
     )
 
     level: Mapped[str] = mapped_column(String(16), primary_key=True)
     take_minutes: Mapped[int] = mapped_column(Integer)
     decide_minutes: Mapped[int] = mapped_column(Integer)
+    # Null: ICD's default (M12-04).
+    detect_minutes: Mapped[int | None] = mapped_column(Integer)
+    contain_minutes: Mapped[int | None] = mapped_column(Integer)
+    recover_minutes: Mapped[int | None] = mapped_column(Integer)
     changed_by: Mapped[str] = mapped_column(String(64))
     changed_at: Mapped[datetime] = mapped_column(Timestamp)
 
@@ -170,6 +178,10 @@ class CaseDeadlineRow(Base):
     """A duty to report, for example to a data protection authority, with its clock."""
 
     __tablename__ = "case_deadlines"
+    __table_args__ = (
+        Index("case_deadlines_one_per_duty", "incident_id", "duty", unique=True,
+              postgresql_where=text("duty IS NOT NULL")),
+    )  # fmt: skip
 
     deadline_id: Mapped[int] = _key()
     incident_id: Mapped[str] = mapped_column(String(128), index=True)
@@ -179,6 +191,77 @@ class CaseDeadlineRow(Base):
     created_by: Mapped[str] = mapped_column(String(64))
     met_at: Mapped[datetime | None] = mapped_column(Timestamp)
     met_by: Mapped[str | None] = mapped_column(String(64))
+    # The duty of a law that a confirmed breach started (app/soc/breach.py); null: set by a person.
+    duty: Mapped[str | None] = mapped_column(String(32))
+
+
+class BreachRow(Base):
+    """A person confirmed that personal data was exposed (M12-03). ICD never does it by itself."""
+
+    __tablename__ = "breaches"
+    __table_args__ = (
+        CheckConstraint("aware_at <= confirmed_at", name="breaches_aware_first"),
+        CheckConstraint(
+            "(withdrawn_at IS NULL) = (withdrawn_by IS NULL) "
+            "AND (withdrawn_at IS NULL) = (withdraw_reason IS NULL)",
+            name="breaches_withdrawn",
+        ),
+        Index("breaches_one_per_incident", "incident_id", unique=True,
+              postgresql_where=text("withdrawn_at IS NULL")),
+    )  # fmt: skip
+
+    breach_id: Mapped[int] = _key()
+    incident_id: Mapped[str] = mapped_column(String(128), index=True)
+    what: Mapped[str] = mapped_column(Text)
+    laws: Mapped[list[str]] = mapped_column(JSONB)
+    people: Mapped[int | None] = mapped_column(Integer)  # null: not known yet
+    high_risk: Mapped[bool] = mapped_column(Boolean)
+    aware_at: Mapped[datetime] = mapped_column(Timestamp)
+    confirmed_by: Mapped[str] = mapped_column(String(64))
+    confirmed_at: Mapped[datetime] = mapped_column(Timestamp)
+    withdrawn_by: Mapped[str | None] = mapped_column(String(64))
+    withdrawn_at: Mapped[datetime | None] = mapped_column(Timestamp)
+    withdraw_reason: Mapped[str | None] = mapped_column(Text)
+
+
+class CsirtRoleRow(Base):
+    """Who holds a role of the incident response team. The roles are fixed in app/soc/breach.py."""
+
+    __tablename__ = "csirt_roles"
+
+    role: Mapped[str] = mapped_column(String(32), primary_key=True)
+    person: Mapped[str] = mapped_column(String(120))
+    deputy: Mapped[str | None] = mapped_column(String(120))
+    contact: Mapped[str] = mapped_column(String(300))
+    changed_by: Mapped[str] = mapped_column(String(64))
+    changed_at: Mapped[datetime] = mapped_column(Timestamp)
+
+
+class IncidentReviewRow(Base):
+    """What people wrote after an incident (M12-04). The figures are never stored: they are worked
+    out from the incident at every read, except in the copy that was approved."""
+
+    __tablename__ = "incident_reviews"
+    __table_args__ = (
+        CheckConstraint("approved_by IS NULL OR approved_by <> written_by", name="reviews_second"),
+        CheckConstraint(
+            "(approved_by IS NULL) = (approved_at IS NULL) "
+            "AND (approved_by IS NULL) = (approved_copy IS NULL)",
+            name="reviews_approved",
+        ),
+    )
+
+    incident_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    root_cause: Mapped[str] = mapped_column(Text)
+    lessons: Mapped[str] = mapped_column(Text)
+    actions: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)
+    exercise_run_id: Mapped[str | None] = mapped_column(String(128))
+    version: Mapped[int] = mapped_column(Integer)
+    written_by: Mapped[str] = mapped_column(String(64))
+    written_at: Mapped[datetime] = mapped_column(Timestamp)
+    approved_by: Mapped[str | None] = mapped_column(String(64))
+    approved_at: Mapped[datetime | None] = mapped_column(Timestamp)
+    approved_copy: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
 
 
 class ShiftHandoverRow(Base):

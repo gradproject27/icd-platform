@@ -202,6 +202,11 @@ export const AUDIT_EVENT_LABELS: Record<AuditEventType, string> = {
   "risk.acceptance_decided": "Risk acceptance signed or refused",
   "risk.acceptance_ended": "Risk acceptance ended",
   "risk.closed": "Risk closed",
+  "breach.confirmed": "Breach of personal data confirmed",
+  "breach.withdrawn": "Breach withdrawn",
+  "csirt.changed": "Response team changed",
+  "review.written": "Review written",
+  "review.approved": "Review approved",
 };
 
 export const AUDIT_RESULT_LABELS: Record<AuditResult, string> = {
@@ -279,6 +284,7 @@ export const PAGE_LABELS = {
   entities: "Entity Risk",
   vulnerabilities: "Vulnerabilities",
   riskRegister: "Risk Register",
+  responseTeam: "Response Team",
   playbooks: "Playbooks",
   responses: "Response Center",
   decoys: "Honeytokens",
@@ -311,6 +317,7 @@ export const INCIDENT_SUBPAGE_LABELS = {
   copilot: "Copilot",
   graph: "Entity graph",
   audit: "Audit trail",
+  review: "Review",
 } as const;
 
 // The first tab of the incident workspace (SOC UI phase 5): the incident detail page itself.

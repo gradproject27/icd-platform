@@ -70,8 +70,8 @@ function path(base: string, params: Params = {}): string {
   const text = query.toString();
   return text ? `${base}?${text}` : base;
 }
-const read = <T>(base: string, params: Params, signal: Signal) => request<T>(path(base, params), { signal, timeoutMs: SLOW_MS });
-const send = <T>(method: "POST" | "PUT" | "PATCH" | "DELETE", url: string, body?: unknown) =>
+export const read = <T>(base: string, params: Params, signal: Signal) => request<T>(path(base, params), { signal, timeoutMs: SLOW_MS });
+export const send = <T>(method: "POST" | "PUT" | "PATCH" | "DELETE", url: string, body?: unknown) =>
   request<T>(url, {
     method,
     timeoutMs: SLOW_MS,
@@ -85,7 +85,7 @@ function upload<T>(url: string, file: File) {
 const id = encodeURIComponent;
 
 export type Page = { limit: number; offset: number };
-type Window = { hours: number | null };
+export type Window = { hours: number | null };
 
 export const searchAll = (q: string, signal?: Signal) => read<SearchResults>("/search", { q }, signal);
 

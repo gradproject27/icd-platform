@@ -1,0 +1,70 @@
+{
+  "items": [
+    {
+      "role": "incident_lead",
+      "title": "Incident lead",
+      "duty": "Leads the case and keeps the order of the work.",
+      "called": "Every incident with a High risk",
+      "person": "Omar Adel",
+      "deputy": "Sara Nabil",
+      "contact": "Extension 101",
+      "changed_by": "soc-manager",
+      "changed_at": "2026-12-30T00:11:30.712032Z"
+    },
+    {
+      "role": "technical_lead",
+      "title": "Technical lead",
+      "duty": "Contains the attack, keeps the evidence and restores the systems.",
+      "called": "Every incident with a High risk",
+      "person": null,
+      "deputy": null,
+      "contact": null,
+      "changed_by": null,
+      "changed_at": null
+    },
+    {
+      "role": "data_protection_officer",
+      "title": "Data protection officer",
+      "duty": "Reports to the authority and keeps the breach record.",
+      "called": "A confirmed breach of personal data",
+      "person": "Nour Hassan",
+      "deputy": null,
+      "contact": "Extension 140",
+      "changed_by": "soc-manager",
+      "changed_at": "2026-12-30T00:11:30.725045Z"
+    },
+    {
+      "role": "legal",
+      "title": "Legal adviser",
+      "duty": "Says which laws and contracts apply, and checks every report.",
+      "called": "A confirmed breach of personal data",
+      "person": null,
+      "deputy": null,
+      "contact": null,
+      "changed_by": null,
+      "changed_at": null
+    },
+    {
+      "role": "communications",
+      "title": "Communications",
+      "duty": "Informs the affected people, customers and partners.",
+      "called": "A duty to inform people, or a report that is due within 24 hours",
+      "person": null,
+      "deputy": null,
+      "contact": null,
+      "changed_by": null,
+      "changed_at": null
+    },
+    {
+      "role": "management",
+      "title": "Management",
+      "duty": "Decides on money, on closing a service and on what is accepted.",
+      "called": "A High risk on a critical asset, or a report that is overdue",
+      "person": null,
+      "deputy": null,
+      "contact": null,
+      "changed_by": null,
+      "changed_at": null
+    }
+  ]
+}

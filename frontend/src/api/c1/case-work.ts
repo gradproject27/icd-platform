@@ -14,6 +14,10 @@ export interface CaseDeadline {
   created_by: string;
   deadline_id: number;
   due_at: string;
+  /**
+   * Set when a confirmed breach started it.
+   */
+  duty: string | null;
   met_at: string | null;
   met_by: string | null;
   name: string;

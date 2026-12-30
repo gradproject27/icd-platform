@@ -42,6 +42,7 @@ class Permission(StrEnum):
     READ_RISKS = "risks.read"
     WRITE_RISKS = "risks.write"  # put a risk on the register and choose its treatment
     SIGN_RISKS = "risks.sign"  # accept a risk, or close it: never the person who proposed it
+    CONFIRM_BREACHES = "breaches.confirm"  # say that personal data was exposed: starts the clocks
     CONNECTOR_TOKEN = "connector_token"  # no session: the route checks the connector's own token
 
 
@@ -71,6 +72,7 @@ MATRIX: dict[Permission, frozenset[UserRole]] = {
     P.READ_RISKS: frozenset({ANALYST, MANAGER, OWNER, AUDITOR}),
     P.WRITE_RISKS: frozenset({ANALYST, MANAGER, OWNER}),
     P.SIGN_RISKS: frozenset({OWNER}),
+    P.CONFIRM_BREACHES: frozenset({MANAGER, OWNER}),
 }
 
 ROUTES: dict[tuple[str, str], Permission] = {
@@ -170,6 +172,16 @@ ROUTES: dict[tuple[str, str], Permission] = {
     ("POST", "/incidents/{incident_id}/deadlines"): P.WORK_CASES,
     ("POST", "/incidents/{incident_id}/deadlines/{deadline_id}/met"): P.WORK_CASES,
     ("POST", "/incidents/{incident_id}/playbooks"): P.WORK_CASES,
+    ("GET", "/incidents/{incident_id}/breach"): P.READ_INCIDENTS,
+    ("POST", "/incidents/{incident_id}/breach"): P.CONFIRM_BREACHES,
+    ("POST", "/incidents/{incident_id}/breach/withdrawal"): P.CONFIRM_BREACHES,
+    ("GET", "/csirt"): P.READ_INCIDENTS,
+    ("PUT", "/csirt/{role}"): P.MANAGE_SOC,
+    ("GET", "/incidents/{incident_id}/review"): P.READ_INCIDENTS,
+    ("PUT", "/incidents/{incident_id}/review"): P.WORK_CASES,
+    ("POST", "/incidents/{incident_id}/review/approval"): P.MANAGE_SOC,
+    ("GET", "/incidents/{incident_id}/grc-record"): P.EXPORT_REPORT,
+    ("GET", "/metrics/response-times"): P.READ_INCIDENTS,
     ("GET", "/playbooks"): P.READ_CONFIGURATION,
     ("GET", "/playbooks/{playbook_id}"): P.READ_CONFIGURATION,
     ("POST", "/playbooks"): P.MANAGE_SOC,
