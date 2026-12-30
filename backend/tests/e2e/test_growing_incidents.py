@@ -413,3 +413,19 @@ def test_a_labelled_dataset_keeps_its_incidents_per_upload(people, send, inciden
     assert {i["incident"]["incident_id"] for i in one}.isdisjoint(
         i["incident"]["incident_id"] for i in two
     )
+
+
+def test_the_original_line_of_an_event_from_a_later_file(people, log, incidents, db):
+    """An incident that grew over two files shows each event's line from its own file. The route
+    looked in the incident's first upload only, so an event of the second file answered 500."""
+    first = log(attack(0, 10))
+    second = log(attack(100, 10) + accepted(130))
+    (one,) = incidents()
+    incident_id = one["incident"]["incident_id"]
+    by_upload = {upload: event for event, upload, _ in links(db, incident_id)}
+    assert set(by_upload) == {first, second}
+    analyst = people["soc_analyst"]
+    for upload, event_id in by_upload.items():
+        answer = analyst.get(f"/incidents/{incident_id}/events/{event_id}/original")
+        assert answer.status_code == 200, (upload, answer.text)
+        assert IP in answer.json()["line"]
