@@ -161,7 +161,10 @@ def _request(url, data=None, headers=None, method="GET"):
 
 
 def push(base: str, connector: dict, body: bytes, tries: int = 6) -> dict:
-    """One delivery. A full queue (429) or a server error is tried again with growing waits."""
+    """One delivery. A full queue (429), a server error or a lost answer is tried again with
+    growing waits. ICD refuses a body it already holds (409 duplicate_upload): that happens when
+    an earlier try was stored but its answer was lost, so the lines are in ICD and the sender
+    goes on, with the earlier upload's id."""
     url = f"{base}/api/ingest/{connector['connector_id']}"
     headers = {"Authorization": f"Bearer {connector['token']}", "Content-Type": "text/plain"}
     for attempt in range(tries):
@@ -169,12 +172,16 @@ def push(base: str, connector: dict, body: bytes, tries: int = 6) -> dict:
             _, answer, _ = _request(url, body, headers, "POST")
             return json.loads(answer)
         except urllib.error.HTTPError as error:
+            detail = error.read().decode(errors="replace")[:300]
+            if error.code == 409 and "duplicate_upload" in detail:
+                earlier = (error.headers.get("Location") or "").rsplit("/", 1)[-1]
+                return {"upload_id": earlier or None, "duplicate": True}
             if error.code not in (429, 500, 502, 503, 504) or attempt == tries - 1:
-                detail = error.read().decode()[:300]
                 raise SystemExit(f"HTTP {error.code} from {url}: {detail}") from None
-        except urllib.error.URLError as error:
+        except (urllib.error.URLError, TimeoutError, ConnectionError) as error:
             if attempt == tries - 1:
-                raise SystemExit(f"cannot reach {url}: {error.reason}") from None
+                reason = getattr(error, "reason", error)
+                raise SystemExit(f"cannot reach {url}: {reason}") from None
         time.sleep(min(2**attempt, 30))
     raise AssertionError("unreachable")
 
@@ -248,7 +255,8 @@ def play_one(base, connector, source, lines, every, dry_run, lock):
                 accepted = push(base, connector, body)
                 with lock:
                     upload = accepted.get("upload_id")
-                    print(f"{now:%H:%M:%S} {source}: {len(waiting)} lines -> {upload}")
+                    note = " (already in ICD)" if accepted.get("duplicate") else ""
+                    print(f"{now:%H:%M:%S} {source}: {len(waiting)} lines -> {upload}{note}")
             waiting = []
         if position < len(lines):
             time.sleep(
