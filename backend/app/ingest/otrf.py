@@ -47,9 +47,11 @@ OFFSET_STEP_MINUTES = 15
 # Source fields mapped to Event entity fields, in order of preference. They are not copied to
 # extra_fields unless the value could not be used (then <field>_raw keeps it).
 HOST_FIELDS = ("Hostname",)
-SRC_IP_FIELDS = ("SourceAddress", "SourceIp")
+# IpAddress/IpPort: where Security sign-in events (4624, 4625, 4648, 4776 ...) name the caller.
+# "-" (a local sign-in) is no address.
+SRC_IP_FIELDS = ("SourceAddress", "SourceIp", "IpAddress")
 DST_IP_FIELDS = ("DestAddress", "DestinationIp")
-SRC_PORT_FIELDS = ("SourcePort",)
+SRC_PORT_FIELDS = ("SourcePort", "IpPort")
 DST_PORT_FIELDS = ("DestPort", "DestinationPort")
 PROTOCOL_FIELDS = ("Protocol",)
 ENTITY_FIELDS = frozenset(

@@ -7,6 +7,8 @@ from pathlib import Path
 import pytest
 
 from app.contracts import Event, LabelStatus
+from app.detection.engine import Detector
+from app.detection.rules import active_rules
 from app.ingest.interface import IntakeContext, ParseError, Quarantined
 from app.ingest.registry import PARSERS
 
@@ -229,3 +231,41 @@ def test_a_windows_time_without_a_zone_is_refused(parse):
     assert isinstance(bad, Quarantined)
     (good,) = parse("windows-events", json.dumps(record | {"EventTime": "2026-12-28T09:00:00Z"}))
     assert (good.event_type, good.host) == ("audit_log_cleared", "ws-1")
+
+
+def test_windows_failed_signins_from_one_address_raise_the_brute_force_alert(parse):
+    """Security 4625 names the caller's address in IpAddress (and port in IpPort), not in
+    SourceAddress. Without it the events had no src_ip, and auth-brute-force (by host and
+    address) could not group them."""
+    lines = [
+        json.dumps(
+            {
+                "@timestamp": f"2026-12-28T09:00:{second:02d}Z",
+                "Hostname": "DC-01.corp.example",
+                "Channel": "Security",
+                "EventID": 4625,
+                "TargetUserName": "administrator",
+                "LogonType": "3",
+                "IpAddress": "203.0.113.50",
+                "IpPort": str(50000 + second),
+            }
+        )
+        for second in range(0, 60, 10)
+    ]
+    events = parse("windows-events", "\n".join(lines) + "\n")
+    assert all(isinstance(e, Event) for e in events)
+    assert {(e.event_type, str(e.src_ip), e.host) for e in events} == {
+        ("logon_failure", "203.0.113.50", "DC-01.corp.example")
+    }
+    assert events[0].src_port == 50000
+    detector = Detector(active_rules(), "windows-events")
+    for event in events:
+        detector.add(event)
+    assert "auth-brute-force" in {f.detection.rule_id for f in detector.findings()}
+
+
+def test_a_local_windows_signin_has_no_address(parse):
+    """IpAddress "-" is a local sign-in: no address, and the value is kept as it was."""
+    record = {"@timestamp": "2026-12-28T09:00:00Z", "Hostname": "ws-1", "Channel": "Security"}
+    (event,) = parse("windows-events", json.dumps(record | {"EventID": 4624, "IpAddress": "-"}))
+    assert event.src_ip is None
