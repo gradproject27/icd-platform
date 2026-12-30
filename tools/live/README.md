@@ -35,11 +35,11 @@ connectors that are missing (for example the two network devices, after an updat
 ```bash
 python tools/live/send_logs.py --url http://localhost:8080 play \
   fixtures/logs/linux-auth.log fixtures/logs/web-access.log fixtures/logs/windows-events.jsonl \
-  fixtures/logs/fortigate.log fixtures/logs/suricata-eve.json
+  fixtures/logs/windows-kerberos.jsonl fixtures/logs/fortigate.log fixtures/logs/suricata-eve.json
 ```
 
 Each file plays in its own thread, so the sources arrive together. The source comes from the
-file name (`linux-auth`, `auth`, `secure`, `web-access`, `access`, `windows-events`,
+file name (`linux-auth`, `auth`, `secure`, `web-access`, `access`, `windows-events`, `windows-kerberos`,
 `wazuh-alerts`, `alerts`, `fortigate`, `suricata`, `suricata-eve`, `eve`); use `--source` for any
 other name. FortiGate lines get a new `date`, `time` and `eventtime` together, in the line's own
 `tz`.

@@ -51,7 +51,7 @@ def unsw_attack_types() -> set[str]:
 
 
 def test_shipped_table_version_and_tactic_names_match_mitre():
-    assert TACTICS.config_version == "tactics-v2"
+    assert TACTICS.config_version == "tactics-v3"
     assert TACTICS.tactics == ENTERPRISE
 
 
@@ -80,6 +80,7 @@ def test_rows_reviewed_for_the_fixture_and_unsw():
         "Valid Accounts": ["TA0001"],
         "Brute Force": ["TA0006"],
         "OS Credential Dumping": ["TA0006"],
+        "Steal or Forge Kerberos Tickets": ["TA0006"],
         "Command and Scripting Interpreter": ["TA0002"],
         "Create Account": ["TA0003"],
         "Create or Modify System Process": ["TA0003"],

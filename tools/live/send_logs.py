@@ -35,6 +35,7 @@ BY_NAME = {
     "web-access": "web-access",
     "access": "web-access",
     "windows-events": "windows-events",
+    "windows-kerberos": "windows-events",
     "wazuh-alerts": "wazuh-alerts",
     "alerts": "wazuh-alerts",
     "fortigate": "fortigate",

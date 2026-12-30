@@ -24,7 +24,7 @@ The same holds for the network devices. A FortiGate IPS, anomaly or antivirus lo
 | Rule | Fires when | Logs | Severity | Confidence | ATT&CK | Often wrong when |
 |---|---|---|---|---|---|---|
 | `auth-brute-force` | At least 5 failed sign-ins on one host from one address within 10 minutes. | Linux, Windows | medium | 0.8 | T1110 | A service or script with an old password; a user who forgot theirs. |
-| `auth-password-spraying` | Failed sign-ins for at least 5 different accounts from one address within 10 minutes. | Linux, Windows | medium | 0.8 | T1110 | A gateway or proxy that many people share. |
+| `auth-password-spraying` | Failed sign-ins for at least 5 different accounts from one address within 10 minutes. On Windows the forms of one account (`CORP\alice`, `alice@corp`, `ALICE`) count once, and Kerberos pre-authentication failures (4771, wrong password or unknown account) count as failed sign-ins. | Linux, Windows | medium | 0.8 | T1110 | A gateway or proxy that many people share. |
 | `auth-success-after-failures` | A sign-in succeeded from an address that failed at least 5 times on the same host in the 30 minutes before. | Linux, Windows | high | 0.8 | T1078 | A person who mistyped the password several times and then succeeded. |
 | `linux-sudo-sensitive` | sudo ran a command that reads password hashes, opens a remote shell, sets the setuid bit, or downloads and runs a script. | Linux | high | 0.7 | T1548 | Planned administration, for example a password audit. |
 | `linux-sudo-denied` | An account that may not use sudo tried to, or gave wrong passwords to sudo. | Linux | medium | 0.6 | T1548 | A new administrator who does not have the right yet. |
@@ -39,6 +39,7 @@ The same holds for the network devices. A FortiGate IPS, anomaly or antivirus lo
 | `windows-lsass-access` | A process opened LSASS with rights that allow reading its memory. | Windows | high | 0.6 | T1003 | Antivirus and monitoring agents. |
 | `windows-log-cleared` | Someone erased the Windows security log. | Windows | high | 0.9 | T1070 | Rare: an administrator who clears logs by hand. |
 | `windows-encoded-powershell` | PowerShell was started with an encoded command. | Windows | medium | 0.6 | T1059 | Management tools that encode their commands. |
+| `windows-kerberoasting` | Successful service tickets (4769) with RC4 encryption for at least 3 different service accounts, for one account from one address within 10 minutes. Not `krbtgt`, not computer accounts (`...$`). | Windows | high | 0.7 | T1558 | Old systems or applications that still use RC4; one admin tool that lists many services. |
 | `windows-suspicious-service` | A new Windows service starts a shell, PowerShell or a program from a temporary or administrative folder. | Windows | high | 0.7 | T1543 | Some installers. |
 | `net-port-scan` | Blocked connections from one address to at least 10 different ports within 5 minutes. | FortiGate, Suricata | medium | 0.8 | T1595 | An approved vulnerability scanner; a monitoring system that checks many services. |
 | `net-host-sweep` | Blocked connections from one address to at least 10 different hosts within 5 minutes. | FortiGate, Suricata | medium | 0.75 | T1595 | Network discovery by IT staff; a misconfigured device that tries many addresses. |

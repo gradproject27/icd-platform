@@ -68,6 +68,18 @@ def win(event_type, **extra):
     return [ev(1, event_type, source=WINDOWS, **extra)]
 
 
+def tickets(services, *, encryption="0x17", status="0x0", user="dave", gap=1.0, event_id=4769):
+    """Kerberos service tickets (4769) asked for by one account from one address."""
+    return [
+        ev(n, "credential_validation", at=n * gap, source=WINDOWS, ip="10.10.4.66", user=user,
+           EventID=event_id, ServiceName=name, TicketEncryptionType=encryption, Status=status)
+        for n, name in enumerate(services)
+    ]  # fmt: skip
+
+
+SERVICES = ("svc_sql", "svc_backup", "svc_web")
+
+
 def probes(count, *, ports=True, gap=0.25, blocked=True, source=FIREWALL, ip="203.0.113.50"):
     """Connections from one address: to `count` ports of one host, or one port of `count` hosts."""
     kind = "network_connection_blocked" if blocked else "network_connection"
@@ -203,6 +215,14 @@ CASES = {
             win("process_creation", CommandLine="powershell.exe -ExecutionPolicy Bypass -File a"),
             win("process_creation", CommandLine="powershell.exe -Encoding utf8"),
         ],
+    ),
+    "windows-kerberoasting": (
+        WINDOWS,
+        tickets(SERVICES),
+        [tickets(SERVICES[:2]), tickets(SERVICES, encryption="0x12"),
+         tickets(SERVICES, status="0x1b"), tickets(SERVICES, gap=6),
+         tickets(("krbtgt", "WEB-01$", "MAIL-01$")), tickets(SERVICES, event_id=4768),
+         tickets(("svc_sql", "svc_sql", "svc_sql"))],
     ),
     "net-port-scan": (
         FIREWALL,

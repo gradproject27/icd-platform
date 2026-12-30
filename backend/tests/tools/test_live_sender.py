@@ -23,6 +23,7 @@ SAMPLES = [
     ("linux-auth", "linux-auth.log", None),
     ("web-access", "web-access.log", "web-01"),
     ("windows-events", "windows-events.jsonl", None),
+    ("windows-events", "windows-kerberos.jsonl", None),
     ("wazuh-alerts", "wazuh-alerts.json", None),
     ("fortigate", "fortigate.log", None),
     ("suricata", "suricata-eve.json", None),

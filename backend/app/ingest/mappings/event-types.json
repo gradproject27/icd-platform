@@ -1,5 +1,5 @@
 {
-  "vocabulary_version": "1.1",
+  "vocabulary_version": "1.2",
   "owner": "C2",
   "status": "v1, for team review",
   "documentation": "docs/ingestion.md, section 4",
@@ -160,6 +160,7 @@
         "security:4672": "special_privileges_logon",
         "security:4768": "credential_validation",
         "security:4769": "credential_validation",
+        "security:4771": "credential_validation",
         "security:4776": "credential_validation",
         "security:5379": "credential_read",
         "security:4673": "privilege_use",
