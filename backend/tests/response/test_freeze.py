@@ -68,7 +68,7 @@ def test_every_reason_is_reported_together(events, config, fixture_incident):
     # Not scored, no host, not analysed.
     incident = fixture_incident("fx-005").model_copy(update={"risk": None})
     result = check(incident, events, config, window_open=True)
-    assert set(result.reasons) == set(R)
+    assert set(result.reasons) == set(R) - {R.ATTACK_NOT_CLEAR}  # of the other rule
     assert result.as_details()["freeze"] is False
 
 

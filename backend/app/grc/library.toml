@@ -1,0 +1,535 @@
+# The library of standards (M08-01), ICD's own controls and proposed mappings (M09-01, M09-02).
+#
+# Clause titles are short descriptions in our own words, never the text of a standard: ISO and PCI
+# texts are protected and must be bought or read at their owner. Check a number against your own
+# copy before you use it in an audit. A mapping here is a proposal until a person approves it.
+version = "library-1"  # 30 Dec 2026; any change to this file must change it
+
+[[standards]]
+key = "iso27001"
+title = "ISO/IEC 27001:2022"
+about = "Information security management"
+kind = "standard"
+url = "https://www.iso.org/standard/27001"
+[standards.clauses]
+"6.1.2" = "Assess information security risks by a fixed method"
+"6.1.3" = "Treat the risks, and let the risk owners approve what remains"
+"A.5.1" = "Write security policies, approve and review them"
+"A.5.7" = "Collect and use threat intelligence"
+"A.5.9" = "Keep a list of assets with their owners"
+"A.5.15" = "Set and apply rules for access"
+"A.5.18" = "Give, review and take away access rights"
+"A.5.20" = "Put security into agreements with suppliers"
+"A.5.24" = "Prepare for incidents: plans, roles, contacts"
+"A.5.26" = "Respond to incidents by a written procedure"
+"A.5.27" = "Learn from incidents"
+"A.5.28" = "Collect and keep evidence"
+"A.5.30" = "Prepare IT for the continuity of the business"
+"A.5.33" = "Protect records against loss and misuse"
+"A.5.34" = "Protect personal data as the law asks"
+"A.8.5" = "Sign in securely"
+"A.8.8" = "Find and handle technical weaknesses"
+"A.8.10" = "Delete information that is no longer needed"
+"A.8.11" = "Mask data where people need not see it"
+"A.8.13" = "Make backups and test them"
+"A.8.15" = "Record what happens, protect and read the logs"
+"A.8.16" = "Watch systems for unusual behaviour"
+"A.8.28" = "Write software securely"
+
+[[standards]]
+key = "iso42001"
+title = "ISO/IEC 42001:2023"
+about = "Management of artificial intelligence"
+kind = "standard"
+url = "https://www.iso.org/standard/42001"
+[standards.clauses]
+"A.2.2" = "Have a policy for the use of AI"
+"A.3.2" = "Name who is responsible for each AI system"
+"A.5.2" = "Assess what an AI system can do to people"
+"A.6.2.4" = "Verify and validate an AI system"
+"A.6.2.6" = "Watch an AI system while it is used"
+"A.6.2.8" = "Record the events of an AI system"
+"A.7.5" = "Know where the data of an AI system comes from"
+"A.9.4" = "Use an AI system only for its purpose"
+
+[[standards]]
+key = "pci"
+title = "PCI DSS 4.0.1"
+about = "Payment card data"
+kind = "standard"
+url = "https://www.pcisecuritystandards.org/document_library/"
+[standards.clauses]
+"3.2.1" = "Store card data only as long as needed, and delete it"
+"6.2.4" = "Prevent common attacks when software is written"
+"6.3.3" = "Install patches; critical ones within one month"
+"7.2.1" = "Define access by job and by need"
+"7.2.4" = "Review user accounts at least every six months"
+"8.4.2" = "Ask a second factor for all access to the card data environment"
+"10.2.1" = "Write audit logs for all systems in scope"
+"10.4.1" = "Review security logs at least once a day"
+"10.5.1" = "Keep audit logs 12 months, the last three at hand"
+"11.3.1" = "Scan for internal weaknesses at least every three months"
+"12.3.1" = "Document targeted risk analyses"
+"12.5.1" = "Keep an inventory of the systems in scope"
+"12.8.2" = "Have written agreements with service providers"
+"12.10.1" = "Have an incident response plan that is ready to use"
+
+[[standards]]
+key = "gdpr"
+title = "GDPR (EU) 2016/679"
+about = "Personal data of people in the European Union"
+kind = "law"
+url = "https://eur-lex.europa.eu/eli/reg/2016/679/oj"
+[standards.clauses]
+"Art. 5(1)(e)" = "Keep personal data no longer than needed"
+"Art. 5(2)" = "Be able to prove that the rules are kept"
+"Art. 6" = "Process personal data only on a legal basis"
+"Art. 17" = "Erase personal data when a person has the right to it"
+"Art. 25" = "Build data protection into systems from the start"
+"Art. 28" = "Bind processors by a contract"
+"Art. 32" = "Secure the processing according to the risk"
+"Art. 33" = "Report a breach to the authority within 72 hours"
+"Art. 34" = "Tell the affected people when the risk for them is high"
+"Art. 35" = "Assess the impact before risky processing"
+
+[[standards]]
+key = "pdpl"
+title = "Egypt PDPL, Law 151 of 2020"
+about = "Personal data of people in Egypt"
+kind = "law"
+url = "https://eg.andersen.com/translation-law-151-2020/"
+[standards.clauses]
+"Art. 2" = "Collect and process only with consent, or where the law allows it"
+"Art. 3" = "Keep data correct, safe, for a clear purpose, and not longer than needed"
+"Art. 4" = "Duties of the controller: protect, record, delete, hold a licence"
+"Art. 5" = "Duties of the processor: follow instructions, protect, delete"
+"Art. 7" = "Report a breach to the centre within 72 hours, then tell the people"
+"Art. 8" = "Appoint and register a data protection officer"
+"Art. 12" = "Sensitive data needs a licence and written consent"
+"Art. 14" = "Send data abroad only with enough protection and a licence"
+
+[[standards]]
+key = "nist80053"
+title = "NIST SP 800-53 Rev. 5"
+about = "Catalogue of security and privacy controls"
+kind = "guide"
+url = "https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final"
+[standards.clauses]
+"AC-2" = "Manage accounts"
+"AC-6" = "Give only the rights that are needed"
+"AU-2" = "Decide which events are logged"
+"AU-9" = "Protect audit information"
+"AU-11" = "Keep audit records for a set time"
+"CM-8" = "Keep an inventory of components"
+"CP-2" = "Have a contingency plan"
+"CP-9" = "Back up systems"
+"IA-2" = "Identify and authenticate users, with more than one factor"
+"IR-4" = "Handle incidents, and use the lessons"
+"IR-6" = "Report incidents in time"
+"PM-16" = "Share and use knowledge about threats"
+"RA-3" = "Assess risks"
+"RA-5" = "Scan for weaknesses"
+"SA-9" = "Control the services of outside providers"
+"SI-2" = "Repair flaws"
+"SI-4" = "Watch systems for attacks"
+"SI-10" = "Check what users type in"
+
+[[standards]]
+key = "nist80030"
+title = "NIST SP 800-30 Rev. 1"
+about = "How to assess risk; the method of ICD's rating"
+kind = "guide"
+url = "https://csrc.nist.gov/pubs/sp/800/30/r1/final"
+[standards.clauses]
+"Task 2-1" = "Identify threat sources"
+"Task 2-2" = "Identify threat events"
+"Task 2-3" = "Identify weaknesses and conditions"
+"Task 2-4" = "Determine the likelihood"
+"Task 2-5" = "Determine the impact"
+"Task 2-6" = "Determine the risk"
+
+# ---- ICD's own controls ------------------------------------------------------------------------
+# `clauses` = the clauses that a control helps to meet. `attacks` = attack types that get through
+# when the control fails (M09-03). `policy`, `standard`, `procedure` = the three tiers (M08-03).
+
+[[controls]]
+key = "policies"
+title = "Policies are written, approved and kept"
+clauses = ["iso27001:A.5.1", "gdpr:Art. 5(2)"]
+attacks = []
+policy = "The rules of the company are written down, approved and known."
+standard = ["Every control has a policy, a standard and a procedure.", "Another person approves each document.", "Each document is read again once a year."]
+procedure = ["Open Governance, Policies, and draft the documents of a control.", "Correct the draft until it says what you really do.", "Ask a Risk Owner to approve it.", "Tell the people whom it concerns."]
+
+[[controls]]
+key = "login"
+title = "Everybody signs in with their own account"
+clauses = ["iso27001:A.5.15", "iso27001:A.8.5", "pci:7.2.1", "nist80053:AC-2", "nist80053:AC-6", "gdpr:Art. 32", "pdpl:Art. 4"]
+attacks = ["Valid Accounts", "Brute Force", "Abuse Elevation Control Mechanism", "Account Manipulation", "Create Account"]
+policy = "Nobody uses a system without a personal account, and nobody has more rights than the work needs."
+standard = ["Every account belongs to one named person.", "Rights follow one of the defined roles.", "Shared and default accounts are not allowed.", "An account is closed on the last working day."]
+procedure = ["The manager asks for the account and names the role.", "The administrator creates it with a password that must be changed.", "The administrator tests that the person sees only what the role allows.", "The request and the account name are recorded."]
+
+[[controls]]
+key = "mfa"
+title = "A second factor at sign-in"
+clauses = ["iso27001:A.8.5", "pci:8.4.2", "nist80053:IA-2", "gdpr:Art. 32"]
+attacks = ["Brute Force", "Valid Accounts"]
+policy = "A password alone does not open a system that holds important data."
+standard = ["Every access from outside needs a second factor.", "Every access to card data needs a second factor.", "A lost factor is blocked on the same day."]
+procedure = ["Put the address of the system behind the VPN or proxy that asks the second factor.", "Register the factor of each person and hand it over in person.", "Test the sign-in without the factor: it must fail.", "Block a lost factor and record it."]
+
+[[controls]]
+key = "access-review"
+title = "Accounts are reviewed"
+clauses = ["iso27001:A.5.18", "pci:7.2.4", "nist80053:AC-2"]
+attacks = ["Valid Accounts", "Create Account"]
+policy = "Rights that nobody needs any more are taken away."
+standard = ["Every account is reviewed at least every 90 days.", "An unused account is closed.", "The reviewer writes down the result."]
+procedure = ["Open the page Access Review.", "Ask the manager of each person whether the role still fits.", "Record keep or change for each account.", "Change the account on the page Users."]
+
+[[controls]]
+key = "audit"
+title = "The audit trail is complete and unchanged"
+clauses = ["iso27001:A.8.15", "iso27001:A.5.28", "pci:10.2.1", "nist80053:AU-2", "nist80053:AU-9", "gdpr:Art. 5(2)", "iso42001:A.6.2.8"]
+attacks = ["Indicator Removal"]
+policy = "Every important action can be traced to a person, and nobody can change the record."
+standard = ["Every decision and every change is recorded with time and person.", "Records are chained, so a change is visible.", "The chain is checked at least once a week."]
+procedure = ["Open the page Audit Log and check the chain.", "Compare the last signed checkpoint with the stored copy.", "Report a broken chain to the Risk Owner on the same day."]
+
+[[controls]]
+key = "raw"
+title = "Personal data in logs is masked and its reading recorded"
+clauses = ["iso27001:A.8.11", "iso27001:A.5.34", "gdpr:Art. 25", "pdpl:Art. 4"]
+attacks = []
+policy = "People and AI models see personal data only when the work needs it."
+standard = ["Names are masked before a model sees the evidence.", "Only three roles may read an original log line.", "Each reading leaves a record."]
+procedure = ["Read the masked summary first.", "Open an original line only when the case needs it.", "The auditor looks at the readings once a month."]
+
+[[controls]]
+key = "assets"
+title = "Assets are registered with an owner and a confirmed impact"
+clauses = ["iso27001:A.5.9", "pci:12.5.1", "nist80053:CM-8", "nist80030:Task 2-5"]
+attacks = []
+policy = "The company knows what it owns, who answers for it and what its loss would cost."
+standard = ["Every asset has an owner, a business profile and a tier.", "The Risk Owner confirms the impact.", "The register is checked after every larger change."]
+procedure = ["Add the asset on the page Assets, or import the list.", "Fill in the business profile with the owner.", "The Risk Owner reads the rating and confirms it.", "Correct the register when a server is replaced."]
+
+[[controls]]
+key = "monitoring"
+title = "Logs arrive and are checked"
+clauses = ["iso27001:A.8.16", "pci:10.4.1", "nist80053:SI-4", "nist80030:Task 2-2"]
+attacks = ["Active Scanning"]
+policy = "Attacks are seen while something can still be done about them."
+standard = ["Every important server sends its logs.", "New alerts are looked at on the same day.", "A source that is silent for a week is checked."]
+procedure = ["Open SOC Operations and look for silent sources.", "Open the Investigation Queue from the highest risk down.", "Take the incident, decide and write down why."]
+
+[[controls]]
+key = "incidents"
+title = "Incidents are decided and closed"
+clauses = ["iso27001:A.5.24", "iso27001:A.5.26", "pci:12.10.1", "nist80053:IR-4"]
+attacks = []
+policy = "Every incident has an owner, a decision and an end."
+standard = ["A High risk is taken and decided inside the targets of the page SLA Tracking.", "An incident is closed only with a verdict.", "A response follows a playbook."]
+procedure = ["Take the incident.", "Start the fitting playbook and work through its steps.", "Decide on the response and write the reason.", "Record the verdict and close the incident."]
+
+[[controls]]
+key = "breach"
+title = "A breach of personal data is reported in time"
+clauses = ["gdpr:Art. 33", "gdpr:Art. 34", "pdpl:Art. 7", "pdpl:Art. 8", "nist80053:IR-6", "iso27001:A.5.24"]
+attacks = []
+policy = "The company tells the authority and the people when their data was exposed, and in time."
+standard = ["The six roles of the response team have a person and a contact.", "A person confirms a breach as soon as it is known.", "The report leaves within 72 hours."]
+procedure = ["Confirm the breach on the page of the incident with the moment of awareness.", "Call the data protection officer and the legal adviser.", "Write the report: what, when, whose data, what was done.", "Record each report as met."]
+
+[[controls]]
+key = "review"
+title = "The company learns from incidents"
+clauses = ["iso27001:A.5.27", "nist80053:IR-4"]
+attacks = []
+policy = "The same attack does not work twice."
+standard = ["Every incident with a High risk gets a review after its end.", "Another person approves the review.", "Each action has an owner and a day."]
+procedure = ["Open the tab Review of the incident.", "Read ICD's draft with the people who worked on it.", "Write the root cause, the lessons and the actions.", "The Security Manager approves it."]
+
+[[controls]]
+key = "vulnerabilities"
+title = "Known weaknesses are repaired"
+clauses = ["iso27001:A.8.8", "pci:6.3.3", "pci:11.3.1", "nist80053:RA-5", "nist80053:SI-2", "gdpr:Art. 32", "nist80030:Task 2-3"]
+attacks = ["Exploit Public-Facing Application", "Create or Modify System Process", "OS Credential Dumping"]
+policy = "A known weakness is repaired, or somebody answers for leaving it."
+standard = ["Critical weaknesses are repaired within one month.", "Every important server is scanned at least every three months.", "A weakness that stays is on the risk register with a signature."]
+procedure = ["Import the result of the scanner on the page Vulnerabilities.", "Verify the serious ones with evidence.", "Repair, test again and record the day.", "Put what cannot be repaired on the risk register."]
+
+[[controls]]
+key = "secure-coding"
+title = "Software is written so that common attacks fail"
+clauses = ["iso27001:A.8.28", "pci:6.2.4", "nist80053:SI-10"]
+attacks = ["Exploit Public-Facing Application", "Command and Scripting Interpreter"]
+policy = "Our own software does not trust what a visitor types in."
+standard = ["Every input is checked on the server.", "Database queries use parameters, never joined text.", "A second developer reads every change."]
+procedure = ["Write the test for wrong input first.", "Run the security checks before a release.", "Correct what they find, or put it on the risk register."]
+
+[[controls]]
+key = "intel"
+title = "Threat intelligence is used"
+clauses = ["iso27001:A.5.7", "nist80053:PM-16", "nist80030:Task 2-1"]
+attacks = []
+policy = "What others know about attackers helps to protect us."
+standard = ["Known bad addresses and files are compared with the logs.", "Each entry has a source and an end date."]
+procedure = ["Import the list on the page Threat Intel.", "Remove entries past their date.", "Look at each match on the same day."]
+
+[[controls]]
+key = "backup"
+title = "Backups exist and can be restored"
+clauses = ["iso27001:A.8.13", "nist80053:CP-9", "gdpr:Art. 32"]
+attacks = []
+policy = "Data that the company needs can be brought back."
+standard = ["Copies are made as often as the recovery point of the asset asks.", "One copy is out of reach of an attacker.", "A restore is tested at least every six months."]
+procedure = ["Check the result of last night's backup.", "Restore one system to a test place.", "Measure the time and compare it with the recovery time.", "Record the result."]
+
+[[controls]]
+key = "recovery"
+title = "Recovery times fit the business"
+clauses = ["iso27001:A.5.30", "nist80053:CP-2"]
+attacks = []
+policy = "An important service works again before the company is badly hurt."
+standard = ["Recovery time plus catch-up time is never above the maximum downtime.", "Every important asset has a recovery point.", "The recovery site fits the maximum downtime."]
+procedure = ["Agree the maximum downtime with the business owner.", "Enter the times on the page Assets; ICD refuses times that do not fit.", "Choose the recovery site with the page Governance.", "Practise the recovery once a year."]
+
+[[controls]]
+key = "risk"
+title = "Risks are rated, treated and signed"
+clauses = ["iso27001:6.1.2", "iso27001:6.1.3", "pci:12.3.1", "nist80053:RA-3", "nist80030:Task 2-4", "nist80030:Task 2-6"]
+attacks = []
+policy = "No serious risk stays without a decision and a name."
+standard = ["Risks are rated by NIST SP 800-30 with the tables of ICD.", "Each risk is mitigated, transferred, avoided or accepted.", "An acceptance needs a second person, a reason and an end date."]
+procedure = ["Put the risk on the register from the incident or the weakness.", "Choose a treatment with a day.", "Another Risk Owner signs an acceptance.", "Look at overdue treatments every week."]
+
+[[controls]]
+key = "ai-register"
+title = "AI models are registered, limited and approved"
+clauses = ["iso42001:A.2.2", "iso42001:A.3.2", "iso42001:A.5.2", "iso42001:A.6.2.4", "iso42001:A.6.2.6", "iso42001:A.7.5", "iso42001:A.9.4", "gdpr:Art. 25", "gdpr:Art. 35"]
+attacks = []
+policy = "An AI model helps people. It never decides, and somebody answers for it."
+standard = ["Every model has an owner, a purpose and limits.", "Another person approves it before it is used.", "The model gets masked data only.", "Every answer is checked before a person sees it."]
+procedure = ["Open Governance, AI models.", "Describe the model that ICD found in use.", "The Risk Owner approves it.", "Register it again when the version or the prompt changes."]
+
+[[controls]]
+key = "retention"
+title = "Data is kept as long as needed, and then deleted"
+clauses = ["iso27001:A.8.10", "iso27001:A.5.33", "pci:3.2.1", "pci:10.5.1", "gdpr:Art. 5(1)(e)", "gdpr:Art. 17", "pdpl:Art. 3", "nist80053:AU-11"]
+attacks = []
+policy = "Data has a time to live. After it the data is deleted."
+standard = ["Each kind of data has a written time to live.", "Audit logs are kept at least 12 months.", "A person's request to erase is answered inside the legal time."]
+procedure = ["List each kind of data with its reason and its time.", "Delete what is past its time, and record it.", "Ask the legal adviser when two laws disagree."]
+
+[[controls]]
+key = "lawful"
+title = "Personal data is processed on a legal basis"
+clauses = ["gdpr:Art. 6", "pdpl:Art. 2", "pdpl:Art. 12", "pdpl:Art. 14"]
+attacks = []
+policy = "The company uses personal data only when the law allows it."
+standard = ["Each use of personal data has a written legal basis.", "Consent is recorded and can be taken back.", "Data leaves the country only after the legal adviser has agreed."]
+procedure = ["Describe the use, the data and the people.", "The data protection officer names the legal basis.", "Ask for consent where the law wants it.", "Look at the list once a year."]
+
+[[controls]]
+key = "suppliers"
+title = "Suppliers are bound by a contract"
+clauses = ["iso27001:A.5.20", "pci:12.8.2", "nist80053:SA-9", "gdpr:Art. 28", "pdpl:Art. 5"]
+attacks = []
+policy = "A supplier protects our data as well as we do."
+standard = ["Every contract names uptime, recovery time, the time to report a breach, and what happens when they are missed.", "Vague words are replaced by numbers.", "Contracts are checked before they are signed."]
+procedure = ["Paste the text on the page Governance, Contracts.", "Replace each vague word by a number.", "Add what is missing.", "The legal adviser reads the result."]
+
+# ---- proposed mappings between standards -------------------------------------------------------
+# relation: equivalent, overlapping, partial (the second asks more or something else), conflicting.
+# `reason` says why they belong together, `difference` what one asks and the other does not.
+
+[[mappings]]
+source = "iso27001:A.8.5"
+target = "pci:8.4.2"
+relation = "partial"
+reason = "Both ask for a secure sign-in."
+difference = "PCI DSS asks a second factor for all access to card data. ISO leaves the strength to the risk."
+
+[[mappings]]
+source = "iso27001:A.8.5"
+target = "nist80053:IA-2"
+relation = "overlapping"
+reason = "Both ask that a user proves who they are before using a system."
+difference = "NIST lists when more than one factor is needed; ISO decides by risk."
+
+[[mappings]]
+source = "iso27001:A.5.18"
+target = "pci:7.2.4"
+relation = "partial"
+reason = "Both ask to review access rights regularly."
+difference = "PCI DSS fixes the interval: at least every six months."
+
+[[mappings]]
+source = "iso27001:A.5.18"
+target = "nist80053:AC-2"
+relation = "overlapping"
+reason = "Both cover the life of an account: create, review, remove."
+difference = "NIST covers the whole account, ISO the rights."
+
+[[mappings]]
+source = "iso27001:A.8.15"
+target = "pci:10.2.1"
+relation = "overlapping"
+reason = "Both ask to record security events."
+difference = "PCI DSS lists the events and the systems in scope."
+
+[[mappings]]
+source = "iso27001:A.5.33"
+target = "pci:10.5.1"
+relation = "partial"
+reason = "Both ask to keep records safe for as long as they are needed."
+difference = "PCI DSS fixes the time: 12 months, of which three are at hand."
+
+[[mappings]]
+source = "iso27001:A.8.16"
+target = "pci:10.4.1"
+relation = "partial"
+reason = "Both ask to look for signs of an attack."
+difference = "PCI DSS asks for a review every day."
+
+[[mappings]]
+source = "iso27001:A.8.8"
+target = "pci:6.3.3"
+relation = "partial"
+reason = "Both ask to repair known weaknesses."
+difference = "PCI DSS gives one month for critical patches."
+
+[[mappings]]
+source = "iso27001:A.8.8"
+target = "pci:11.3.1"
+relation = "partial"
+reason = "Both ask to look for weaknesses."
+difference = "PCI DSS asks for a scan at least every three months."
+
+[[mappings]]
+source = "iso27001:A.8.8"
+target = "nist80053:RA-5"
+relation = "overlapping"
+reason = "Both ask to find weaknesses and act on them."
+difference = "NIST puts the repair into its own control, SI-2."
+
+[[mappings]]
+source = "iso27001:A.8.28"
+target = "pci:6.2.4"
+relation = "overlapping"
+reason = "Both ask to write software that resists common attacks."
+difference = "PCI DSS names the kinds of attack, such as injection."
+
+[[mappings]]
+source = "iso27001:A.5.26"
+target = "pci:12.10.1"
+relation = "overlapping"
+reason = "Both ask to respond to incidents by a written plan."
+difference = "PCI DSS asks to contact the payment brands."
+
+[[mappings]]
+source = "iso27001:A.5.26"
+target = "nist80053:IR-4"
+relation = "equivalent"
+reason = "Both ask to handle incidents from preparation to recovery by a written procedure."
+difference = ""
+
+[[mappings]]
+source = "iso27001:A.5.9"
+target = "nist80053:CM-8"
+relation = "overlapping"
+reason = "Both ask for a current list of what the company runs."
+difference = "ISO asks for an owner of information too, NIST lists system parts."
+
+[[mappings]]
+source = "iso27001:A.8.13"
+target = "nist80053:CP-9"
+relation = "equivalent"
+reason = "Both ask to make backups, protect them and test the restore."
+difference = ""
+
+[[mappings]]
+source = "iso27001:A.5.30"
+target = "nist80053:CP-2"
+relation = "overlapping"
+reason = "Both ask to prepare the recovery of services."
+difference = "NIST asks for a full contingency plan with roles."
+
+[[mappings]]
+source = "iso27001:6.1.2"
+target = "nist80053:RA-3"
+relation = "overlapping"
+reason = "Both ask for a risk assessment by a fixed method."
+difference = "ISO also asks for risk owners and acceptance criteria."
+
+[[mappings]]
+source = "iso27001:A.8.15"
+target = "iso42001:A.6.2.8"
+relation = "partial"
+reason = "Both ask to record events."
+difference = "ISO/IEC 42001 asks for the events of the AI system itself."
+
+[[mappings]]
+source = "gdpr:Art. 33"
+target = "pdpl:Art. 7"
+relation = "overlapping"
+reason = "Both ask to report a breach to the authority within 72 hours of learning of it."
+difference = "The Egyptian law also fixes three working days to tell the people, and asks for a report at once when national security is concerned. GDPR allows no report when a risk for people is unlikely."
+
+[[mappings]]
+source = "gdpr:Art. 34"
+target = "pdpl:Art. 7"
+relation = "partial"
+reason = "Both ask to tell the affected people."
+difference = "GDPR asks it only when the risk is high, without a number of hours. The Egyptian law gives three working days after the report."
+
+[[mappings]]
+source = "gdpr:Art. 6"
+target = "pdpl:Art. 2"
+relation = "partial"
+reason = "Both ask for a legal reason before personal data is used."
+difference = "GDPR names six equal reasons. The Egyptian law puts consent first."
+
+[[mappings]]
+source = "gdpr:Art. 28"
+target = "pdpl:Art. 5"
+relation = "overlapping"
+reason = "Both bind a processor to the instructions of the controller."
+difference = "GDPR lists what the contract must say."
+
+[[mappings]]
+source = "gdpr:Art. 28"
+target = "pci:12.8.2"
+relation = "partial"
+reason = "Both ask for a written agreement with a provider."
+difference = "PCI DSS is about card data only, GDPR about all personal data."
+
+[[mappings]]
+source = "iso42001:A.5.2"
+target = "gdpr:Art. 35"
+relation = "partial"
+reason = "Both ask to assess the effect on people before a risky use."
+difference = "GDPR asks it for risky processing of personal data, ISO for every AI system."
+
+[[mappings]]
+source = "gdpr:Art. 5(1)(e)"
+target = "pci:10.5.1"
+relation = "conflicting"
+reason = "Audit logs hold names and addresses of people, so both rules apply to the same records."
+difference = "GDPR asks to delete personal data as soon as it is not needed. PCI DSS asks to keep the logs 12 months. A person must decide the time and write down the reason."
+
+[[mappings]]
+source = "gdpr:Art. 17"
+target = "iso27001:A.5.28"
+relation = "conflicting"
+reason = "The evidence of an incident can hold personal data that somebody asks to erase."
+difference = "GDPR gives a right to erase, with exceptions such as legal claims. ISO asks to keep evidence. A person must decide whether an exception applies."
+
+[[mappings]]
+source = "pdpl:Art. 3"
+target = "pci:10.5.1"
+relation = "conflicting"
+reason = "Audit logs hold personal data of people in Egypt too."
+difference = "The Egyptian law forbids to keep data longer than its purpose needs. PCI DSS asks for 12 months of logs. A person must decide the time and write down the reason."

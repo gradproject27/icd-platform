@@ -56,6 +56,8 @@ def places(people, send):
                 "asset_id": "a",
                 "sha256": "0" * 64,
                 "playbook_id": "a",
+                "regulation_id": 1,
+                "round_id": 1,
             }
             urls += [
                 route.format(**values, alert_id=a["alert_id"])

@@ -228,6 +228,12 @@ def _risks(session: Session, rows: Sequence[RiskRow], today: date) -> list[Risk]
     return found
 
 
+def risks_of(session: Session, today: date) -> list[Risk]:
+    """The whole register, newest first, for the governance pages."""
+    rows = session.scalars(select(RiskRow).order_by(RiskRow.risk_id.desc())).all()
+    return _risks(session, rows, today)
+
+
 def _one(session: Session, risk_id: int, today: date) -> tuple[RiskRow, Risk]:
     row = session.get(RiskRow, risk_id)
     if row is None:

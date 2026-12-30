@@ -24,6 +24,9 @@
 | Coverage Advisor | `/advisor` | `GET /advice` | everyone; host names only with the right to read incidents | |
 | Vulnerabilities | `/vulnerabilities` | `/vulnerabilities` | who may read assets | Risk Owner, Administrator |
 | Risk Register (30 Dec) | `/risk-register`, and a box on the incident | `/risk-register`, `GET /incidents/{id}/risk-after-response` | who may read incidents | Analyst, Manager, Risk Owner propose; a second Risk Owner signs or closes ([rules](risk-register.md)) |
+| Response Team (30 Dec) | `/response-team`, and the breach box and review of the incident | `/csirt`, `/incidents/{id}/breach`, `/incidents/{id}/review`, `/metrics/response-times` | who may read incidents | Manager; Manager and Risk Owner confirm a breach ([rules](after-the-incident.md)) |
+| Governance (30 Dec) | `/governance` | `/governance/...` | Manager, Risk Owner, Auditor, Administrator | Manager, Risk Owner write; a second person, a Risk Owner, approves ([rules](governance.md)) |
+| Blind Rating (30 Dec) | `/blind-rating` | `/rating-rounds` | who may read risks | Manager starts and closes; Analyst, Manager, Risk Owner rate ([rules](blind-rating.md)) |
 | Playbooks | `/playbooks` | `/playbooks`, `/incidents/{id}/playbooks`, `/incidents/{id}/tasks` | everyone | Manager writes them; Analyst and Manager start them |
 | File Integrity | `/file-integrity` | `GET /file-changes` | who may read log lines | |
 | Get Started | `/get-started` | `GET /setup` | everyone | ICD checks each step itself |

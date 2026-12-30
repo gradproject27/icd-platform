@@ -1,0 +1,44 @@
+{
+  "vague": [
+    {
+      "line": 1,
+      "words": "reasonable efforts",
+      "sentence": "The supplier will use reasonable efforts to keep the service up.",
+      "why": "Nobody can prove that an effort was not made.",
+      "better": "A number that is reached or missed."
+    }
+  ],
+  "missing": [
+    {
+      "what": "Uptime as a number",
+      "why": "Without a number no outage is a breach of the contract."
+    },
+    {
+      "what": "Recovery point",
+      "why": "It says how much data can be lost."
+    },
+    {
+      "what": "Time to report a security incident",
+      "why": "You have 72 hours for your own report, so the supplier needs fewer."
+    },
+    {
+      "what": "Penalty when a promise is missed",
+      "why": "A promise without a result is a wish."
+    },
+    {
+      "what": "Right to check the supplier",
+      "why": "You must be able to look, not only to believe."
+    },
+    {
+      "what": "Rules for the supplier's own suppliers",
+      "why": "Your data can end with a company you do not know."
+    },
+    {
+      "what": "Return and deletion of data at the end",
+      "why": "Otherwise your data stays there after the contract."
+    }
+  ],
+  "found": [
+    "Recovery time"
+  ]
+}

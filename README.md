@@ -158,6 +158,9 @@ The TypeScript types of the six contracts in `frontend/src/api/contracts/` are g
 | Incident report | `/incidents/:id/case-report` | `POST /incidents/{id}/report-export` | Security Analyst, Security Manager, Auditor |
 | Detection rules | `/rules` | `GET /detection/rules` | every role |
 | Risk Register | `/risk-register` | `GET /risk-register`; treatments, signed acceptance, closing | Analyst, Manager, Risk Owner, Auditor read; a second Risk Owner signs |
+| Response Team | `/response-team` | `GET /csirt`; roles, deputies, how to reach them | Who may read incidents; Manager changes it |
+| Governance | `/governance` | `GET /governance` and its parts: standards, mappings, regulations, policies, AI models, budget, recovery | Manager, Risk Owner, Auditor, Administrator read |
+| Blind Rating | `/blind-rating` | `GET /rating-rounds`; people rate incidents without ICD's level | Analyst, Manager, Risk Owner rate; Auditor reads |
 | Audit log | `/audit-log` | `GET /audit/records`, `GET /audit/verification` | Auditor and Platform Administrator |
 | Users | `/users` | `GET /users` | Platform Administrator |
 | Entity graph | `/incidents/:id/graph` | `GET /incidents/{id}/events`: events against the hosts, users and IPs they name, in plain SVG, with a table of every line | everyone |
@@ -283,6 +286,9 @@ Files written inside the container are not on your disk, so you can also run Ale
 | [docs/demo-runs/2026-11-26-workstation-replay.md](docs/demo-runs/2026-11-26-workstation-replay.md) | AI1 | Week 4 (tasks 25, 31) | Prototype run on the faculty workstation (rootless Podman) with the 27B model's replayed answers: fixture 13 of 13 analysed, incident A freezes, path B completes; UNSW demo slice 6 of 6 analysed, none freezes |
 | [docs/contracts-v1.md](docs/contracts-v1.md) | C3 | T1-07 | Shared data contracts v1: every field of the six contracts, decisions applied, review questions |
 | [docs/risk-register.md](docs/risk-register.md) | C3, C5 | Dec 2026 | Risk register: the four treatments, acceptance signed by a second person |
+| [docs/after-the-incident.md](docs/after-the-incident.md) | C5 | Dec 2026 | Breach clock, response team, review, times, record for a GRC tool |
+| [docs/governance.md](docs/governance.md) | C3, C5 | Dec 2026 | Laws and standards, mappings, policies, AI models, budget, recovery sites, contract check |
+| [docs/blind-rating.md](docs/blind-rating.md) | C3 | Dec 2026 | How people check ICD's risk levels, and what the figures mean |
 | [docs/correlation-and-risk-design.md](docs/correlation-and-risk-design.md) | C3 | T1-08 | Correlation and risk score design: relatedness keys, time window, grouping, risk formula, evaluation |
 | [docs/response-workflow-spec.md](docs/response-workflow-spec.md) | C5 | T1-13 | Response workflow specification: lifecycle states, transitions, freeze, 60-second window, simulated catalogue |
 | [docs/response-engine.md](docs/response-engine.md) | C5 | Week 2 | Response engine v0: how to call it, tables, clock, expiry worker, what C4 reads, decisions D1 to D12 |

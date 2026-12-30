@@ -1,0 +1,179 @@
+{
+  "items": [
+    {
+      "policy_id": 1,
+      "control": "mfa",
+      "control_title": "A second factor at sign-in",
+      "tier": "policy",
+      "title": "Policy: A second factor at sign-in",
+      "body": "Principle\nA password alone does not open a system that holds important data.\n\nWho it concerns\nEverybody who works for the company or for one of its suppliers.\n\nWho answers for it\nThe Risk Owner approves this policy. An exception goes on the risk register with a signature and an end date.",
+      "clauses": [
+        {
+          "clause": "iso27001:A.8.5",
+          "title": "Sign in securely"
+        },
+        {
+          "clause": "pci:8.4.2",
+          "title": "Ask a second factor for all access to the card data environment"
+        },
+        {
+          "clause": "nist80053:IA-2",
+          "title": "Identify and authenticate users, with more than one factor"
+        },
+        {
+          "clause": "gdpr:Art. 32",
+          "title": "Secure the processing according to the risk"
+        }
+      ],
+      "version": 1,
+      "written_by": "soc-manager",
+      "written_at": "2026-12-30T00:26:51.098872Z",
+      "approved_by": "risk-owner",
+      "approved_at": "2026-12-30T00:26:51.127167Z"
+    },
+    {
+      "policy_id": 2,
+      "control": "mfa",
+      "control_title": "A second factor at sign-in",
+      "tier": "standard",
+      "title": "Standard: A second factor at sign-in",
+      "body": "What must be true\n1. Every access from outside needs a second factor.\n2. Every access to card data needs a second factor.\n3. A lost factor is blocked on the same day.\n\nHow it is checked\nICD shows the state of this control on the page Governance. What ICD cannot see is checked by the auditor.",
+      "clauses": [
+        {
+          "clause": "iso27001:A.8.5",
+          "title": "Sign in securely"
+        },
+        {
+          "clause": "pci:8.4.2",
+          "title": "Ask a second factor for all access to the card data environment"
+        },
+        {
+          "clause": "nist80053:IA-2",
+          "title": "Identify and authenticate users, with more than one factor"
+        },
+        {
+          "clause": "gdpr:Art. 32",
+          "title": "Secure the processing according to the risk"
+        }
+      ],
+      "version": 1,
+      "written_by": "soc-manager",
+      "written_at": "2026-12-30T00:26:51.098872Z",
+      "approved_by": null,
+      "approved_at": null
+    },
+    {
+      "policy_id": 3,
+      "control": "mfa",
+      "control_title": "A second factor at sign-in",
+      "tier": "procedure",
+      "title": "Procedure: A second factor at sign-in",
+      "body": "Steps\n1. Put the address of the system behind the VPN or proxy that asks the second factor.\n2. Register the factor of each person and hand it over in person.\n3. Test the sign-in without the factor: it must fail.\n4. Block a lost factor and record it.\n\nWhen a step is not possible\nStop, tell the Security Manager and write down why.",
+      "clauses": [
+        {
+          "clause": "iso27001:A.8.5",
+          "title": "Sign in securely"
+        },
+        {
+          "clause": "pci:8.4.2",
+          "title": "Ask a second factor for all access to the card data environment"
+        },
+        {
+          "clause": "nist80053:IA-2",
+          "title": "Identify and authenticate users, with more than one factor"
+        },
+        {
+          "clause": "gdpr:Art. 32",
+          "title": "Secure the processing according to the risk"
+        }
+      ],
+      "version": 1,
+      "written_by": "soc-manager",
+      "written_at": "2026-12-30T00:26:51.098872Z",
+      "approved_by": null,
+      "approved_at": null
+    }
+  ],
+  "without": [
+    {
+      "clause": "policies",
+      "title": "Policies are written, approved and kept"
+    },
+    {
+      "clause": "login",
+      "title": "Everybody signs in with their own account"
+    },
+    {
+      "clause": "access-review",
+      "title": "Accounts are reviewed"
+    },
+    {
+      "clause": "audit",
+      "title": "The audit trail is complete and unchanged"
+    },
+    {
+      "clause": "raw",
+      "title": "Personal data in logs is masked and its reading recorded"
+    },
+    {
+      "clause": "assets",
+      "title": "Assets are registered with an owner and a confirmed impact"
+    },
+    {
+      "clause": "monitoring",
+      "title": "Logs arrive and are checked"
+    },
+    {
+      "clause": "incidents",
+      "title": "Incidents are decided and closed"
+    },
+    {
+      "clause": "breach",
+      "title": "A breach of personal data is reported in time"
+    },
+    {
+      "clause": "review",
+      "title": "The company learns from incidents"
+    },
+    {
+      "clause": "vulnerabilities",
+      "title": "Known weaknesses are repaired"
+    },
+    {
+      "clause": "secure-coding",
+      "title": "Software is written so that common attacks fail"
+    },
+    {
+      "clause": "intel",
+      "title": "Threat intelligence is used"
+    },
+    {
+      "clause": "backup",
+      "title": "Backups exist and can be restored"
+    },
+    {
+      "clause": "recovery",
+      "title": "Recovery times fit the business"
+    },
+    {
+      "clause": "risk",
+      "title": "Risks are rated, treated and signed"
+    },
+    {
+      "clause": "ai-register",
+      "title": "AI models are registered, limited and approved"
+    },
+    {
+      "clause": "retention",
+      "title": "Data is kept as long as needed, and then deleted"
+    },
+    {
+      "clause": "lawful",
+      "title": "Personal data is processed on a legal basis"
+    },
+    {
+      "clause": "suppliers",
+      "title": "Suppliers are bound by a contract"
+    }
+  ]
+}

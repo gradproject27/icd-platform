@@ -83,6 +83,19 @@ export const AUDIT_GROUP_OF: Record<AuditEventType, AuditGroup> = {
   "csirt.changed": "administration",
   "review.written": "case",
   "review.approved": "case",
+  "governance.link_added": "administration",
+  "governance.mapping_proposed": "administration",
+  "governance.mapping_decided": "administration",
+  "governance.regulation_added": "administration",
+  "governance.clauses_reviewed": "administration",
+  "governance.policy_changed": "administration",
+  "governance.policy_approved": "administration",
+  "governance.model_described": "administration",
+  "governance.model_approved": "administration",
+  "governance.option_changed": "administration",
+  "rating.round_started": "administration",
+  "rating.given": "administration",
+  "rating.round_ended": "administration",
 };
 
 /** "key: value" pairs of a record's details, in the order the server wrote them; null reads "-". */

@@ -43,6 +43,9 @@ class Permission(StrEnum):
     WRITE_RISKS = "risks.write"  # put a risk on the register and choose its treatment
     SIGN_RISKS = "risks.sign"  # accept a risk, or close it: never the person who proposed it
     CONFIRM_BREACHES = "breaches.confirm"  # say that personal data was exposed: starts the clocks
+    WRITE_GOVERNANCE = "governance.write"  # mappings, policies, regulations, AI models, options
+    APPROVE_GOVERNANCE = "governance.approve"  # policies and AI models, never the writer
+    RATE_BLIND = "ratings.give"  # judge the risk of masked incidents without ICD's level
     CONNECTOR_TOKEN = "connector_token"  # no session: the route checks the connector's own token
 
 
@@ -73,6 +76,9 @@ MATRIX: dict[Permission, frozenset[UserRole]] = {
     P.WRITE_RISKS: frozenset({ANALYST, MANAGER, OWNER}),
     P.SIGN_RISKS: frozenset({OWNER}),
     P.CONFIRM_BREACHES: frozenset({MANAGER, OWNER}),
+    P.WRITE_GOVERNANCE: frozenset({MANAGER, OWNER}),
+    P.APPROVE_GOVERNANCE: frozenset({OWNER}),
+    P.RATE_BLIND: frozenset({ANALYST, MANAGER, OWNER}),
 }
 
 ROUTES: dict[tuple[str, str], Permission] = {
@@ -116,6 +122,7 @@ ROUTES: dict[tuple[str, str], Permission] = {
     ("POST", "/incidents/{incident_id}/report-export"): P.EXPORT_REPORT,
     ("GET", "/incidents/{incident_id}/response-preview"): P.READ_INCIDENTS,
     ("GET", "/incidents/{incident_id}/risk-after-response"): P.READ_INCIDENTS,
+    ("GET", "/response-rules"): P.READ_INCIDENTS,
     ("GET", "/response-actions"): P.READ_INCIDENTS,
     ("GET", "/containments"): P.READ_INCIDENTS,
     ("GET", "/alerts"): P.READ_INCIDENTS,
@@ -208,6 +215,33 @@ ROUTES: dict[tuple[str, str], Permission] = {
     ("GET", "/setup"): P.READ_CONFIGURATION,
     ("GET", "/advice"): P.READ_CONFIGURATION,
     ("GET", "/compliance"): P.READ_COMPLIANCE,
+    ("GET", "/governance"): P.READ_COMPLIANCE,
+    ("POST", "/governance/links"): P.WRITE_GOVERNANCE,
+    ("GET", "/governance/mappings"): P.READ_COMPLIANCE,
+    ("POST", "/governance/mappings"): P.WRITE_GOVERNANCE,
+    ("POST", "/governance/mappings/decision"): P.WRITE_GOVERNANCE,
+    ("GET", "/governance/regulations"): P.READ_COMPLIANCE,
+    ("POST", "/governance/regulations"): P.WRITE_GOVERNANCE,
+    ("GET", "/governance/regulations/{regulation_id}"): P.READ_COMPLIANCE,
+    ("POST", "/governance/regulations/{regulation_id}/review"): P.WRITE_GOVERNANCE,
+    ("GET", "/governance/policies"): P.READ_COMPLIANCE,
+    ("POST", "/governance/policies"): P.WRITE_GOVERNANCE,
+    ("PUT", "/governance/policies/{policy_id}"): P.WRITE_GOVERNANCE,
+    ("POST", "/governance/policies/{policy_id}/approval"): P.APPROVE_GOVERNANCE,
+    ("GET", "/governance/ai-models"): P.READ_COMPLIANCE,
+    ("PUT", "/governance/ai-models"): P.WRITE_GOVERNANCE,
+    ("POST", "/governance/ai-models/approval"): P.APPROVE_GOVERNANCE,
+    ("GET", "/governance/budget"): P.READ_COMPLIANCE,
+    ("POST", "/governance/options"): P.WRITE_GOVERNANCE,
+    ("DELETE", "/governance/options/{option_id}"): P.WRITE_GOVERNANCE,
+    ("GET", "/governance/recovery-sites"): P.READ_COMPLIANCE,
+    ("POST", "/governance/contract-check"): P.READ_COMPLIANCE,
+    ("GET", "/rating-rounds"): P.READ_RISKS,
+    ("POST", "/rating-rounds"): P.MANAGE_SOC,
+    ("GET", "/rating-rounds/{round_id}"): P.RATE_BLIND,
+    ("PUT", "/rating-rounds/{round_id}/ratings/{number}"): P.RATE_BLIND,
+    ("POST", "/rating-rounds/{round_id}/end"): P.MANAGE_SOC,
+    ("GET", "/rating-rounds/{round_id}/results"): P.READ_RISKS,
     ("GET", "/access-review"): P.READ_COMPLIANCE,
     ("POST", "/access-review"): P.MANAGE_USERS,
     ("GET", "/incidents/{incident_id}/copilot"): P.READ_INCIDENTS,

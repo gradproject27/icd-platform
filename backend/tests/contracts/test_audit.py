@@ -41,7 +41,7 @@ def test_missing_required_field_is_rejected(data, field):
 
 
 def test_event_types_copied_exactly():
-    assert len(AuditEventType) == 64
+    assert len(AuditEventType) == 77
     assert AuditEventType("response_window.opened") is AuditEventType.RESPONSE_WINDOW_OPENED
     assert AuditEventType("expiry_duplicate_ignored") is AuditEventType.EXPIRY_DUPLICATE_IGNORED
 

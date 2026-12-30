@@ -1,0 +1,16 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "text": {
+      "maxLength": 200000,
+      "minLength": 1,
+      "title": "Text",
+      "type": "string"
+    }
+  },
+  "required": [
+    "text"
+  ],
+  "title": "ContractInput",
+  "type": "object"
+}

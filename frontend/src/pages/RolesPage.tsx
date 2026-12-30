@@ -30,6 +30,9 @@ const PERMISSION_TEXT: Record<Permission, string> = {
   "risks.write": "Put risks on the register, choose a treatment",
   "risks.sign": "Sign the acceptance of a risk, or close it (never one's own proposal)",
   "breaches.confirm": "Confirm that personal data was exposed, which starts the reporting clocks",
+  "governance.write": "Write policies, map standards, add regulations, describe AI models, plan the budget",
+  "governance.approve": "Approve policies and AI models (never one's own text)",
+  "ratings.give": "Take part in a blind rating (never in one's own round)",
 };
 
 export function RolesPage() {

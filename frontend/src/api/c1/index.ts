@@ -13,6 +13,17 @@ export type {
   AdviceList,
 } from "./advice-list";
 export type {
+  AiModelApproval,
+} from "./ai-model-approval";
+export type {
+  AiModelInput,
+} from "./ai-model-input";
+export type {
+  AiModel,
+  AiModelText,
+  AiModels,
+} from "./ai-models";
+export type {
   Alert,
   AlertDetail,
   AlertEvent,
@@ -87,6 +98,12 @@ export type {
   BreachWithdrawal,
 } from "./breach-withdrawal";
 export type {
+  BudgetOption,
+  BudgetPlan,
+  Effect,
+  PlanRisk,
+} from "./budget-plan";
+export type {
   BusinessOverview,
   Company,
   ServiceAsset,
@@ -120,6 +137,12 @@ export type {
   PlaybookRun,
 } from "./case-work";
 export type {
+  ClauseLinkInput,
+} from "./clause-link-input";
+export type {
+  ClauseReview,
+} from "./clause-review";
+export type {
   Compliance,
   Control,
 } from "./compliance";
@@ -142,6 +165,14 @@ export type {
   ContainmentList,
   SimulatedContainment,
 } from "./containment-list";
+export type {
+  ContractCheck,
+  MissingClause,
+  VagueClause,
+} from "./contract-check";
+export type {
+  ContractInput,
+} from "./contract-input";
 export type {
   CopilotStatement,
   CopilotThread,
@@ -217,6 +248,17 @@ export type {
   FileChange,
   FileChangePage,
 } from "./file-change-page";
+export type {
+  ClauseLink,
+  ClauseState,
+  ControlEvidence,
+  Drift,
+  Governance,
+  GovernanceControl,
+  PolicyMark,
+  RiskMark,
+  StandardState,
+} from "./governance";
 export type {
   GrcAlert,
   GrcRecord,
@@ -303,6 +345,17 @@ export type {
   JobAccepted,
 } from "./job-accepted";
 export type {
+  MappingDecision,
+} from "./mapping-decision";
+export type {
+  MappingInput,
+} from "./mapping-input";
+export type {
+  ClauseMapping,
+  Mappings,
+  Specific,
+} from "./mappings";
+export type {
   NotificationList,
 } from "./notification-list";
 export type {
@@ -312,6 +365,9 @@ export type {
   ReasonCount,
   SourceFigures,
 } from "./operations-figures";
+export type {
+  OptionInput,
+} from "./option-input";
 export type {
   OriginalRecord,
 } from "./original-record";
@@ -325,13 +381,62 @@ export type {
   PlaybookList,
 } from "./playbook-list";
 export type {
+  PolicyChange,
+} from "./policy-change";
+export type {
+  PolicyDraft,
+} from "./policy-draft";
+export type {
+  PolicyClause,
+  PolicyDocument,
+  PolicyList,
+} from "./policy-list";
+export type {
   QuarantinePage,
   QuarantinedRecord,
 } from "./quarantine-page";
 export type {
+  RatingInput,
+} from "./rating-input";
+export type {
+  RatingResult,
+  RatingResults,
+  RatingRound,
+  RatingShare,
+} from "./rating-results";
+export type {
+  RoundEnd,
+} from "./rating-round-end";
+export type {
+  RoundInput,
+} from "./rating-round-input";
+export type {
+  RoundList,
+} from "./rating-rounds";
+export type {
+  RatingAsset,
+  RatingEvent,
+  RatingFacts,
+  RatingItem,
+  RatingSheet,
+} from "./rating-sheet";
+export type {
   RecentDecision,
   RecentDecisionList,
 } from "./recent-decision-list";
+export type {
+  RecoverySites,
+  SiteAdvice,
+} from "./recovery-sites";
+export type {
+  Regulation,
+  RegulationList,
+} from "./regulation-list";
+export type {
+  RegulationClause,
+  RegulationDuty,
+  RegulationText,
+} from "./regulation-text";
 export type {
   RelatedIncident,
   RelatedIncidents,
@@ -347,6 +452,11 @@ export type {
   SafetyReason,
   ScenarioPreview,
 } from "./response-preview";
+export type {
+  ResponseRules,
+  Rule,
+  RuleDifference,
+} from "./response-rules";
 export type {
   LevelTimes,
   MeanTime,
@@ -435,6 +545,9 @@ export type {
   UserAccount,
   UserList,
 } from "./user-list";
+export type {
+  VersionApproval,
+} from "./version-approval";
 export type {
   VulnerabilityChange,
 } from "./vulnerability-change";

@@ -12,6 +12,7 @@ from sqlalchemy import (
     DateTime,
     Float,
     ForeignKey,
+    ForeignKeyConstraint,
     Identity,
     Index,
     Integer,
@@ -463,3 +464,59 @@ class CopilotTurnRow(Base):
     problem: Mapped[str | None] = mapped_column(Text)
     model_id: Mapped[str | None] = mapped_column(Text)
     asked_at: Mapped[datetime] = mapped_column(Timestamp)
+
+
+class RatingRoundRow(Base):
+    """A blind rating of stored incidents by people (migration 0023)."""
+
+    __tablename__ = "rating_rounds"
+    __table_args__ = (
+        CheckConstraint("state IN ('open', 'closed', 'cancelled')", name="rating_rounds_state"),
+        CheckConstraint(
+            "(state = 'open') = (ended_at IS NULL) AND (ended_at IS NULL) = (ended_by IS NULL)",
+            name="rating_rounds_ended",
+        ),
+    )
+
+    round_id: Mapped[int] = _key()
+    title: Mapped[str] = mapped_column(String(300))
+    method: Mapped[str] = mapped_column(String(32))
+    state: Mapped[str] = mapped_column(String(16))
+    started_by: Mapped[str] = mapped_column(String(64))
+    started_at: Mapped[datetime] = mapped_column(Timestamp)
+    ended_by: Mapped[str | None] = mapped_column(String(64))
+    ended_at: Mapped[datetime | None] = mapped_column(Timestamp)
+
+
+class RatingItemRow(Base):
+    """One incident of a round as it was at the start. No foreign key to the incident: the copy
+    stays when a retention rule deletes the incident."""
+
+    __tablename__ = "rating_items"
+    __table_args__ = (UniqueConstraint("round_id", "incident_id", name="rating_items_once"),)
+
+    round_id: Mapped[int] = mapped_column(
+        ForeignKey("rating_rounds.round_id", ondelete="CASCADE"), primary_key=True
+    )
+    number: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
+    incident_id: Mapped[str] = mapped_column(String(128))
+    icd_level: Mapped[str] = mapped_column(String(16))
+    facts: Mapped[dict[str, Any]] = mapped_column(JSONB)
+
+
+class RatingRow(Base):
+    __tablename__ = "ratings"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["round_id", "number"],
+            ["rating_items.round_id", "rating_items.number"],
+            ondelete="CASCADE",
+        ),
+    )
+
+    round_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
+    number: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
+    rater: Mapped[str] = mapped_column(String(64), primary_key=True)
+    level: Mapped[str] = mapped_column(String(16))
+    note: Mapped[str | None] = mapped_column(Text)
+    rated_at: Mapped[datetime] = mapped_column(Timestamp)

@@ -22,6 +22,9 @@ On the branch `claude/aisoc-parity`, on top of pull request #79. Not merged; CI 
 | Detection rules | IMPLEMENTED AND VERIFIED | 17 rules, each with a test that fires and one that stays silent | How often they are wrong in a normal network is not measured |
 | Alerts, correlation, incidents | IMPLEMENTED AND VERIFIED | Alert list and page, reasons for each link, related incidents. An attack above 500 events becomes the fewest equal parts, which name their group | One view over all parts of a very large attack |
 | Risk and assets | IMPLEMENTED AND VERIFIED | Rating by NIST SP 800-30 with visible parts, business profile, verified weaknesses, projected risk after a response, risk register with signed acceptance | Ratings by several people to check the scales |
+| After the incident | IMPLEMENTED AND VERIFIED | Breach clock, response team, review, mean times, record for a GRC tool | A lawyer has to confirm the laws; public holidays are not known; no push into a GRC tool |
+| Governance | IMPLEMENTED AND VERIFIED | Standards and gaps, mappings, new regulation from PDF, policies, AI model register, budget, recovery sites, contract check | Clause numbers compared with the originals; a test with a real law; real costs |
+| Blind rating | IMPLEMENTED AND VERIFIED (the tool) | Rounds with hidden levels and agreement figures | Real ratings by three or more people. Until then the accuracy of the risk is not known |
 | AI investigation: path, citations, failure | IMPLEMENTED AND VERIFIED | Checked citations, observed and assumed kept apart, retries, escalation | |
 | AI investigation: quality of a real model | IMPLEMENTED BUT NOT FULLY VERIFIED | Prompt v3 with alerts and assets | Prompt v3 was only run with the stand-in model |
 | Response with approval | IMPLEMENTED AND VERIFIED (simulation) | Dry run, approval, refusal, simulated action, response center | |

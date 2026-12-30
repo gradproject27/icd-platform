@@ -113,6 +113,13 @@ An incident cannot be closed without a verdict. A closed incident can be opened 
 
 An auditor opens **Audit Log** and can check two things: the **chain** (was any record changed?) and a **report file** (is it exactly what ICD created?). The check of a file happens in the browser and needs HTTPS, or `localhost`.
 
+## 11. After the incident, and governance
+
+- **Personal data exposed?** Open the incident, tab **Tasks and playbooks**. A manager or Risk Owner confirms the breach, and the clocks for the reports start ([details](after-the-incident.md)).
+- **Learn from it.** Tab **Review**: ICD drafts what went well and what to improve, the team adds the cause and the actions, a manager approves.
+- **Laws, policies, AI models and budget** are on **Governance** ([details](governance.md)).
+- **Do people agree with ICD?** On **Blind Rating** three or more people rate incidents without seeing ICD's level ([details](blind-rating.md)).
+
 ## When something is not as expected
 
 | You see | Reason |

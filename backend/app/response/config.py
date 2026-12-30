@@ -2,7 +2,8 @@
 
 import ipaddress
 import tomllib
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+from enum import StrEnum
 from pathlib import Path
 
 from app.contracts import ScenarioId
@@ -11,6 +12,13 @@ DEFAULT_RESPONSE_CONFIG_PATH = Path(__file__).with_name("response.toml")
 
 Network = ipaddress.IPv4Network | ipaddress.IPv6Network
 NEEDS = frozenset({"source_ip", "account"})
+
+
+class Rule(StrEnum):
+    """What opens a response window. The safety gate and a person's decision stay the same."""
+
+    RISK_HIGH = "risk_high"
+    ATTACK = "attack"
 
 
 @dataclass(frozen=True)
@@ -32,6 +40,7 @@ class ResponseConfig:
     # Safety gate (P0-08). The defaults allow nothing automatic.
     automatic_tiers: frozenset[int] = frozenset()
     protected_networks: tuple[Network, ...] = ()
+    rule: Rule = Rule.RISK_HIGH
 
     def __post_init__(self) -> None:
         if not 0 < self.confidence_threshold <= 1:
@@ -46,6 +55,11 @@ class ResponseConfig:
             if not self.scenarios[scenario_id].automatic:
                 raise ValueError(f"{scenario_id} is not automatic, so it cannot be selected")
 
+    def with_rule(self, rule: Rule) -> "ResponseConfig":
+        base = self.config_version.removesuffix(f"-{Rule.ATTACK}")
+        version = base if rule == Rule.RISK_HIGH else f"{base}-{rule}"
+        return replace(self, rule=rule, config_version=version)
+
     def is_internal(self, address: ipaddress.IPv4Address | ipaddress.IPv6Address) -> bool:
         return any(address in network for network in self.internal_networks)
 
@@ -59,7 +73,8 @@ def load_response_config(path: Path = DEFAULT_RESPONSE_CONFIG_PATH) -> ResponseC
             raise ValueError(f"{key}: unknown needs {sorted(needs - NEEDS)}")
         scenario_id = ScenarioId(key)
         scenarios[scenario_id] = Scenario(scenario_id, value["title"], needs, value["automatic"])
-    return ResponseConfig(
+    rule = Rule(raw["freeze"]["rule"])
+    config = ResponseConfig(
         config_version=raw["config_version"],
         confidence_threshold=float(raw["freeze"]["confidence_threshold"]),
         window_seconds=int(raw["freeze"]["window_seconds"]),
@@ -71,3 +86,4 @@ def load_response_config(path: Path = DEFAULT_RESPONSE_CONFIG_PATH) -> ResponseC
             ipaddress.ip_network(n) for n in raw["safety"]["protected_networks"]
         ),
     )
+    return config.with_rule(rule)

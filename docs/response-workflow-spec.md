@@ -126,6 +126,8 @@ A freeze starts only when **all** of these hold (FR-43, NFR-SF-06):
 | 3 | **Confidence ≥ 0.75.** Confidence is a value from 0 to 1, computed by the analysis component from the share of report claims that pass the grounding validator plus evidence completeness (key fields present). It is not the model's self-rating: the LLM's own rating is stored but never drives the gate. It is not a calibrated probability. | OD-16 |
 | 4 | No response window is already open for this incident. At most one window is open per incident. | OD-17 |
 
+**A second rule, off by default (30 Dec 2026, NR-18, waits for the supervisor).** With `ICD_RESPONSE_RULE=attack`, condition 2 also holds when certainty and harm of the target are both High or above. Reason: a tier 3 or 4 asset rarely reaches High risk, and only there may ICD act alone. Conditions 1, 3 and 4 and the safety gate stay. The Response Center shows for both rules how many stored incidents would open a window. The audit record names the rule.
+
 Every other combination starts **no freeze and no automatic action** (OD-18). FR-24 stays on hold.
 
 | Valid analysis | Risk level | Confidence | Outcome |

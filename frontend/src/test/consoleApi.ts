@@ -26,8 +26,24 @@ import vulnerabilities from "../../../docs/api/examples/vulnerability-page.json"
 import work from "../../../docs/api/examples/case-work.json";
 import copilot from "../../../docs/api/examples/copilot-thread.json";
 import knowledge from "../../../docs/api/examples/incident-knowledge.json";
+import breach from "../../../docs/api/examples/breach-file.json";
+import csirt from "../../../docs/api/examples/csirt-roles.json";
+import review from "../../../docs/api/examples/incident-review.json";
+import responseRules from "../../../docs/api/examples/response-rules.json";
+import responseTimes from "../../../docs/api/examples/response-time-report.json";
 import risks from "../../../docs/api/examples/risk-register.json";
 import search from "../../../docs/api/examples/search-results.json";
+import governance from "../../../docs/api/examples/governance.json";
+import mappings from "../../../docs/api/examples/mappings.json";
+import regulationList from "../../../docs/api/examples/regulation-list.json";
+import regulationText from "../../../docs/api/examples/regulation-text.json";
+import policyList from "../../../docs/api/examples/policy-list.json";
+import aiModels from "../../../docs/api/examples/ai-models.json";
+import budgetPlan from "../../../docs/api/examples/budget-plan.json";
+import recoverySites from "../../../docs/api/examples/recovery-sites.json";
+import ratingRounds from "../../../docs/api/examples/rating-rounds.json";
+import ratingSheet from "../../../docs/api/examples/rating-sheet.json";
+import ratingResults from "../../../docs/api/examples/rating-results.json";
 import { jsonResponse } from "./fetch";
 import { pathOf } from "./incidentApi";
 
@@ -59,10 +75,24 @@ const ANSWERS: Record<string, unknown> = {
   "/sla/targets": targets,
   "/vulnerabilities": vulnerabilities,
   "/risk-register": risks,
+  "/csirt": csirt,
+  "/governance": governance,
+  "/governance/mappings": mappings,
+  "/governance/regulations": regulationList,
+  "/governance/regulations/1": regulationText,
+  "/governance/policies": policyList,
+  "/governance/ai-models": aiModels,
+  "/governance/budget": budgetPlan,
+  "/governance/recovery-sites": recoverySites,
+  "/rating-rounds": ratingRounds,
+  "/rating-rounds/1": ratingSheet,
+  "/rating-rounds/2/results": ratingResults,
+  "/response-rules": responseRules,
+  "/metrics/response-times": responseTimes,
   "/search": search,
   "/saved-views": { items: [] },
 };
-const OF_AN_INCIDENT: Record<string, unknown> = { work, copilot, context: knowledge };
+const OF_AN_INCIDENT: Record<string, unknown> = { work, copilot, context: knowledge, breach, review };
 
 /** Answers every read of the console pages; null for other paths and for writes. */
 export function answerConsole(url: unknown, init?: RequestInit): Response | null {

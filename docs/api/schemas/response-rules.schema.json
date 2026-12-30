@@ -1,0 +1,175 @@
+{
+  "$defs": {
+    "Level": {
+      "description": "The five levels of NIST SP 800-30, lowest first (contracts 1.9).",
+      "enum": [
+        "very_low",
+        "low",
+        "moderate",
+        "high",
+        "very_high"
+      ],
+      "title": "Level",
+      "type": "string"
+    },
+    "Rule": {
+      "description": "What opens a response window. The safety gate and a person's decision stay the same.",
+      "enum": [
+        "risk_high",
+        "attack"
+      ],
+      "title": "Rule",
+      "type": "string"
+    },
+    "RuleDifference": {
+      "additionalProperties": false,
+      "properties": {
+        "asset_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Asset Id"
+        },
+        "automatic_allowed": {
+          "description": "false: the window opens and waits for a person.",
+          "title": "Automatic Allowed",
+          "type": "boolean"
+        },
+        "certainty": {
+          "$ref": "#/$defs/Level"
+        },
+        "harm": {
+          "$ref": "#/$defs/Level"
+        },
+        "host": {
+          "minLength": 1,
+          "title": "Host",
+          "type": "string"
+        },
+        "incident_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Incident Id",
+          "type": "string"
+        },
+        "incident_type": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Incident Type"
+        },
+        "risk": {
+          "$ref": "#/$defs/Level"
+        },
+        "safety_reasons": {
+          "items": {
+            "$ref": "#/$defs/SafetyReason"
+          },
+          "title": "Safety Reasons",
+          "type": "array"
+        },
+        "tier": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Tier"
+        }
+      },
+      "required": [
+        "incident_id",
+        "incident_type",
+        "host",
+        "asset_id",
+        "tier",
+        "certainty",
+        "harm",
+        "risk",
+        "automatic_allowed",
+        "safety_reasons"
+      ],
+      "title": "RuleDifference",
+      "type": "object"
+    },
+    "SafetyReason": {
+      "enum": [
+        "no_target",
+        "protected_asset",
+        "protected_network",
+        "critical_asset",
+        "asset_unknown",
+        "asset_uncertain",
+        "impact_unconfirmed"
+      ],
+      "title": "SafetyReason",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "What opens a window now, and what the other rule would have opened. Nothing is done.",
+  "properties": {
+    "active": {
+      "$ref": "#/$defs/Rule"
+    },
+    "analysed": {
+      "description": "Incidents with a valid analysis and a known target.",
+      "minimum": 0,
+      "title": "Analysed",
+      "type": "integer"
+    },
+    "confidence_threshold": {
+      "title": "Confidence Threshold",
+      "type": "number"
+    },
+    "only_by_attack": {
+      "description": "Incidents where the two rules differ, newest first.",
+      "items": {
+        "$ref": "#/$defs/RuleDifference"
+      },
+      "maxItems": 200,
+      "title": "Only By Attack",
+      "type": "array"
+    },
+    "opened_by_attack": {
+      "minimum": 0,
+      "title": "Opened By Attack",
+      "type": "integer"
+    },
+    "opened_by_risk": {
+      "minimum": 0,
+      "title": "Opened By Risk",
+      "type": "integer"
+    },
+    "policy_version": {
+      "minLength": 1,
+      "title": "Policy Version",
+      "type": "string"
+    }
+  },
+  "required": [
+    "active",
+    "policy_version",
+    "confidence_threshold",
+    "analysed",
+    "opened_by_risk",
+    "opened_by_attack",
+    "only_by_attack"
+  ],
+  "title": "ResponseRules",
+  "type": "object"
+}

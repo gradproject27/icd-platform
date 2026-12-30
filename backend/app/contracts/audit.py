@@ -84,6 +84,21 @@ class AuditEventType(StrEnum):
     CSIRT_CHANGED = "csirt.changed"
     REVIEW_WRITTEN = "review.written"
     REVIEW_APPROVED = "review.approved"
+    # contracts 1.13, additive (governance: laws, policies, AI models, budget)
+    GOVERNANCE_LINK_ADDED = "governance.link_added"
+    GOVERNANCE_MAPPING_PROPOSED = "governance.mapping_proposed"
+    GOVERNANCE_MAPPING_DECIDED = "governance.mapping_decided"
+    GOVERNANCE_REGULATION_ADDED = "governance.regulation_added"
+    GOVERNANCE_CLAUSES_REVIEWED = "governance.clauses_reviewed"
+    GOVERNANCE_POLICY_CHANGED = "governance.policy_changed"
+    GOVERNANCE_POLICY_APPROVED = "governance.policy_approved"
+    GOVERNANCE_MODEL_DESCRIBED = "governance.model_described"
+    GOVERNANCE_MODEL_APPROVED = "governance.model_approved"
+    GOVERNANCE_OPTION_CHANGED = "governance.option_changed"
+    # contracts 1.14, additive (blind ratings by people)
+    RATING_ROUND_STARTED = "rating.round_started"
+    RATING_GIVEN = "rating.given"
+    RATING_ROUND_ENDED = "rating.round_ended"
 
 
 SIMULATED_EVENT_TYPES = frozenset(

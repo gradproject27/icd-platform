@@ -53,6 +53,8 @@ import { DecoysPage, ThreatIntelPage } from "./pages/ThreatIntelPage";
 import { TuningPage } from "./pages/TuningPage";
 import { UploadPage } from "./pages/UploadPage";
 import { UsersPage } from "./pages/UsersPage";
+import { BlindRatingPage } from "./pages/BlindRatingPage";
+import { GovernancePage } from "./pages/GovernancePage";
 import { ResponseTeamPage } from "./pages/ResponseTeamPage";
 import { RiskRegisterPage } from "./pages/RiskRegisterPage";
 import { VulnerabilitiesPage } from "./pages/VulnerabilitiesPage";
@@ -113,6 +115,7 @@ export function App() {
             <Route element={<RequirePermission permission="compliance.read" what="the compliance pages" />}>
               <Route path="compliance" element={<CompliancePage />} />
               <Route path="access-review" element={<AccessReviewPage />} />
+              <Route path="governance" element={<GovernancePage />} />
             </Route>
             <Route element={<RequirePermission permission="soc.manage" what="the workload of the team" />}>
               <Route path="team" element={<TeamPage />} />
@@ -129,6 +132,7 @@ export function App() {
             <Route path="roles" element={<RolesPage />} />
             <Route path="vulnerabilities" element={<VulnerabilitiesPage />} />
             <Route path="risk-register" element={<RiskRegisterPage />} />
+              <Route path="blind-rating" element={<BlindRatingPage />} />
             <Route path="assets" element={<AssetsPage />} />
             <Route path="configuration" element={<ConfigurationPage />} />
             <Route element={<RequirePermission permission="audit.read" what="the audit log" />}>

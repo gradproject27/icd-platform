@@ -458,6 +458,12 @@ Frozen at version 1.4 on 26 Nov 2026 (M1 gate; agreed at 1.3 on 25 Nov 2026, the
 
 **Contracts 1.11 (30 Dec 2026, additive, proposed).** `AssetRisk.success_seen` says that a rule confirmed a success on this asset, also when another event decides its risk; default false. Five audit event types for the risk register: `risk.registered`, `risk.treatment_chosen`, `risk.acceptance_decided`, `risk.acceptance_ended`, `risk.closed`. By the change rule it needs AI1's review.
 
+**Contracts 1.12 to 1.14 (30 Dec 2026, additive, proposed).** Only new audit event types; no field changes.
+
+- 1.12, after the incident: `breach.confirmed`, `breach.withdrawn`, `csirt.changed`, `review.written`, `review.approved`.
+- 1.13, governance: `governance.link_added`, `governance.mapping_proposed`, `governance.mapping_decided`, `governance.regulation_added`, `governance.clauses_reviewed`, `governance.policy_changed`, `governance.policy_approved`, `governance.model_described`, `governance.model_approved`, `governance.option_changed`.
+- 1.14, blind ratings: `rating.round_started`, `rating.given` (without the level), `rating.round_ended`.
+
 ## 8. Review questions for AI1 (T1-09)
 
 1. **Model input.** Which EvidencePackage fields should the model receive? The proposal is everything except `package_id` and `masked`, with the masked entity values.

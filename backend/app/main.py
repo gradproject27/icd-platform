@@ -14,6 +14,7 @@ from app.api.schemas import ErrorCode
 from app.auth.access import auth_mode, authorize, warn_about_mode
 from app.auth.routes import router as auth_router
 from app.db import check_database
+from app.grc import controls, documents, planning
 from app.settings import get_settings
 from app.soc import (
     aftermath,
@@ -26,6 +27,7 @@ from app.soc import (
     intel,
     metrics,
     posture,
+    ratings,
     risks,
     search,
     vulnerabilities,
@@ -58,10 +60,14 @@ for _module in (
     intel,
     metrics,
     posture,
+    ratings,
     risks,
     search,
     vulnerabilities,
     work,
+    controls,
+    documents,
+    planning,
 ):
     app.include_router(_module.router)
 
