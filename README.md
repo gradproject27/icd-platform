@@ -175,7 +175,6 @@ Found on `main` on 29 December 2026:
 
 | Problem | What to do |
 |---|---|
-| `tools/acceptance/run_acceptance.py` stops at step 11 of 17 with "the analysis did not fail" | The test script is out of date, not ICD: its second attack now joins the first incident. Steps 1 to 10 are valid |
 | `ICD_ANALYSIS_BACKEND=replay` (recorded answers of the 27B model) gives no AI report: 0 of 13 incidents | Use `stub` or a real model. The recordings no longer match the evidence format |
 | Some pictures in the user guide show an older design | The steps are the same; page names may differ |
 
@@ -261,7 +260,7 @@ cd backend
 pytest -q
 ```
 
-Expected result without a database: **1769 passed, 432 skipped**. The skipped tests need PostgreSQL (`/health` against a real database, the upload API and the worker); they need `DATABASE_URL` with the migrations applied (`alembic upgrade head`) and run in CI. With a database the result is **2201 passed** (CI on `main`, 29 Dec 2026). The frontend suite (`npm test`) has **483** tests.
+Expected result without a database: **1769 passed, 433 skipped**. The skipped tests need PostgreSQL (`/health` against a real database, the upload API and the worker); they need `DATABASE_URL` with the migrations applied (`alembic upgrade head`) and run in CI. With a database the result is **2202 passed** (30 Dec 2026). The frontend suite (`npm test`) has **483** tests.
 
 The tests cover:
 
@@ -368,7 +367,7 @@ The engine is created on first use, so the app starts even when `DATABASE_URL` i
 
 ## Upload a file with the API
 
-`POST /uploads` stores the file, queues a job and answers **202** with a job ID at once; the worker processes it. With the stack running:
+`POST /uploads` stores the file, queues a job and answers **202** with a job ID at once; the worker processes it. With the stack running, in a Linux or macOS shell (on Windows, use the Upload page):
 
 ```bash
 export ICD_COOKIE=$(ICD_USER=analyst ICD_PASSWORD=... python tools/c1/login.py)
