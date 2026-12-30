@@ -22,6 +22,7 @@ from app.contracts.common import Id, NonEmptyStr, UtcDatetime, _Contract
 from app.db import get_engine
 from app.detection.models import AlertRow
 from app.incidents.models import IncidentRow
+from app.incidents.store import RISK_ORDER
 from app.jobs.queue import utcnow
 from app.models import EventRow, JobRow, QuarantineRow, UploadRow
 from app.response.models import AuditRow, IncidentLifecycleRow, StatusHistoryRow
@@ -364,12 +365,24 @@ DEFAULT_TARGETS = {
     RiskLevel.MEDIUM: (240, 1440),
     RiskLevel.LOW: (1440, 4320),
 }
+# Detect, contain, recover. Like the ones above, a start that the team changes, not a standard.
+RESPONSE_TARGETS = {
+    RiskLevel.HIGH: (60, 240, 1440),
+    RiskLevel.MEDIUM: (240, 1440, 4320),
+    RiskLevel.LOW: (1440, 4320, 10080),
+}
+
+
+Minutes = Annotated[int, Field(ge=1, le=60 * 24 * 90)]
 
 
 class SlaTarget(_Contract):
     level: RiskLevel
-    take_minutes: int = Field(ge=1, le=60 * 24 * 90)
-    decide_minutes: int = Field(ge=1, le=60 * 24 * 90)
+    take_minutes: Minutes
+    decide_minutes: Minutes
+    detect_minutes: Minutes | None = Field(default=None, description="null keeps the target.")
+    contain_minutes: Minutes | None = None
+    recover_minutes: Minutes | None = None
 
 
 class SlaTargetState(SlaTarget):
@@ -416,10 +429,16 @@ def targets(session: Session) -> dict[str, SlaTargetState]:
     found = {}
     for level, (take, decide) in DEFAULT_TARGETS.items():
         row = stored.get(level.value)
+        names = ("detect_minutes", "contain_minutes", "recover_minutes")
+        response = {
+            name: (getattr(row, name) if row else None) or default
+            for name, default in zip(names, RESPONSE_TARGETS[level], strict=True)
+        }
         found[level.value] = SlaTargetState(
             level=level,
             take_minutes=row.take_minutes if row else take,
             decide_minutes=row.decide_minutes if row else decide,
+            **response,
             changed_by=row.changed_by if row else None,
             changed_at=row.changed_at if row else None,
         )
@@ -497,15 +516,26 @@ def set_targets(body: SlaTargets, who: CurrentIdentity) -> SlaReport:
         changed = {}
         for item in body.items:
             old = have[item.level.value]
-            values = (item.take_minutes, item.decide_minutes)
-            if values == (old.take_minutes, old.decide_minutes):
+            values = {
+                name: value
+                for name, value in item.model_dump(exclude={"level"}).items()
+                if value is not None and value != getattr(old, name)
+            }
+            final = {**old.model_dump(), **values}
+            if final["contain_minutes"] > final["recover_minutes"]:
+                raise invalid("An attack is contained before the work is restored.")
+            if not values:
                 continue
-            row = session.get(SlaTargetRow, item.level.value) or SlaTargetRow(level=item.level)
-            row.take_minutes, row.decide_minutes = values
+            row = session.get(SlaTargetRow, item.level.value) or SlaTargetRow(
+                level=item.level,
+                take_minutes=old.take_minutes,
+                decide_minutes=old.decide_minutes,
+            )
+            for name, value in values.items():
+                setattr(row, name, value)
+                changed[f"{item.level.value}_{name}"] = value
             row.changed_by, row.changed_at = who.user, now
             session.add(row)
-            changed[f"{item.level.value}_take_minutes"] = item.take_minutes
-            changed[f"{item.level.value}_decide_minutes"] = item.decide_minutes
         return None, changed or None
 
     change(who, AuditEventType.SLA_TARGETS_CHANGED, work)
@@ -627,7 +657,7 @@ def digest(days: Annotated[int, Query(ge=1, le=92)] = 7) -> Digest:
         notable = session.scalars(
             select(IncidentRow)
             .where(IncidentRow.created_at >= start, IncidentRow.risk_score.is_not(None))
-            .order_by(IncidentRow.risk_score.desc(), IncidentRow.incident_id)
+            .order_by(*RISK_ORDER, IncidentRow.incident_id)
             .limit(5)
         ).all()
         return Digest(

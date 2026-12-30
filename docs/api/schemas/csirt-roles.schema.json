@@ -1,0 +1,126 @@
+{
+  "$defs": {
+    "CsirtRole": {
+      "additionalProperties": false,
+      "properties": {
+        "called": {
+          "description": "When this role is called.",
+          "minLength": 1,
+          "title": "Called",
+          "type": "string"
+        },
+        "changed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Changed At"
+        },
+        "changed_by": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Changed By"
+        },
+        "contact": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Contact"
+        },
+        "deputy": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Deputy"
+        },
+        "duty": {
+          "minLength": 1,
+          "title": "Duty",
+          "type": "string"
+        },
+        "person": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "null = nobody is named.",
+          "title": "Person"
+        },
+        "role": {
+          "$ref": "#/$defs/Role"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "role",
+        "title",
+        "duty",
+        "called",
+        "person",
+        "deputy",
+        "contact",
+        "changed_by",
+        "changed_at"
+      ],
+      "title": "CsirtRole",
+      "type": "object"
+    },
+    "Role": {
+      "description": "The incident response team (CSIRT). A person holds a role; an ICD account is not needed.",
+      "enum": [
+        "incident_lead",
+        "technical_lead",
+        "data_protection_officer",
+        "legal",
+        "communications",
+        "management"
+      ],
+      "title": "Role",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "items": {
+      "items": {
+        "$ref": "#/$defs/CsirtRole"
+      },
+      "title": "Items",
+      "type": "array"
+    }
+  },
+  "required": [
+    "items"
+  ],
+  "title": "CsirtRoles",
+  "type": "object"
+}

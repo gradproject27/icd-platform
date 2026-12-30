@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 import assetPage from "../../../docs/api/examples/asset-page.json";
+import overview from "../../../docs/api/examples/business-overview.json";
 import auditPage from "../../../docs/api/examples/audit-page.json";
 import verification from "../../../docs/api/examples/audit-verification.json";
 import users from "../../../docs/api/examples/user-list.json";
@@ -40,7 +41,60 @@ const type = (label: string | RegExp, value: string) => fireEvent.change(screen.
 
 describe("AssetsPage", () => {
   const web = assetPage.items[0]!;
-  const list = { "GET /api/assets": () => jsonResponse(assetPage) };
+  const list = {
+    "GET /api/assets": () => jsonResponse(assetPage),
+    "GET /api/business-profile": () => jsonResponse(overview),
+  };
+
+  it("shows the company, its services and what is still to do", async () => {
+    open(<AssetsPage />, "soc_analyst", list);
+    expect(await screen.findByRole("heading", { name: "Demo Shop" })).toBeInTheDocument();
+    expect(within(screen.getByRole("table", { name: "Services" })).getByRole("row", { name: /Store and orders/ })).toHaveTextContent("Very high");
+    expect(screen.getByText(/Waiting for the Risk Owner/).closest("li")).toHaveTextContent("web-01");
+    expect(await screen.findByText("High, waiting for the Risk Owner")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /company|Confirm/ })).not.toBeInTheDocument();
+  });
+
+  it("lets only the Risk Owner confirm an impact, with a reason", async () => {
+    const sent = open(<AssetsPage />, "risk_owner", { ...list, "POST /api/assets/web-01/confirmation": () => jsonResponse(web) });
+    fireEvent.click(await screen.findByRole("button", { name: "Confirm the impact of web-01" }));
+    expect(screen.getByText("High impact, tier 2.")).toBeInTheDocument();
+    type("Why is this right?", "The shop stops without it");
+    fireEvent.click(screen.getByRole("button", { name: "Confirm" }));
+    expect(await screen.findByText("The impact of web-01 is confirmed.")).toBeInTheDocument();
+    expect(sent("POST")).toEqual({ version: web.version, note: "The shop stops without it" });
+  });
+
+  it("does not offer the confirmation to an administrator", async () => {
+    open(<AssetsPage />, "system_administrator", list);
+    expect(await screen.findByRole("button", { name: "Edit web-01" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Confirm the impact/ })).not.toBeInTheDocument();
+  });
+
+  it("describes the company", async () => {
+    const sent = open(<AssetsPage />, "risk_owner", { ...list, "PUT /api/business-profile/company": () => jsonResponse(overview.company) });
+    fireEvent.click(await screen.findByRole("button", { name: "Edit the company" }));
+    type("Company name", "New Shop");
+    fireEvent.click(screen.getByRole("button", { name: "Save the company" }));
+    expect(await screen.findByText("The company is saved.")).toBeInTheDocument();
+    expect(sent("PUT")).toEqual({ name: "New Shop", sector: "E-commerce", size: "medium" });
+  });
+
+  it("sends the business profile, and takes it away only when asked", async () => {
+    const sent = open(<AssetsPage />, "risk_owner", { ...list, "PUT /api/assets/web-01": () => jsonResponse(web) });
+    fireEvent.click(await screen.findByRole("button", { name: "Edit web-01" }));
+    type("Maximum downtime, MTD (minutes)", "100");
+    type("Needs these assets", "shop-db-01, login-01");
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await screen.findByText(/web-01 saved/);
+    expect(sent("PUT").profile).toEqual({ ...web.profile, max_downtime_minutes: 100, depends_on: ["shop-db-01", "login-01"] });
+    expect(sent("PUT")).not.toHaveProperty("rating");
+
+    fireEvent.click(await screen.findByRole("button", { name: "Edit web-01" }));
+    fireEvent.click(screen.getByLabelText(/Has a business/));
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(sent("PUT").profile).toBeNull());
+  });
 
   it("shows the register read-only to a Security Analyst", async () => {
     open(<AssetsPage />, "soc_analyst", list);

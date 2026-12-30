@@ -44,6 +44,7 @@ from app.api.schemas import AnalysisOutcome, ErrorCode, JobKind, JobStage, JobSt
 from app.contracts import IncidentStatus
 from app.evidence.store import IncidentNotStored, load_incident_events
 from app.incidents.models import IncidentRow
+from app.incidents.store import RISK_ORDER
 from app.jobs.errors import JobFailure, JobLost, JobRetry
 from app.jobs.queue import new_job, set_progress, utcnow
 from app.models import JobRow
@@ -88,11 +89,7 @@ def analysis_jobs_for_upload(
         ids = session.scalars(
             select(IncidentRow.incident_id)
             .where(IncidentRow.upload_id == upload_id)
-            .order_by(
-                IncidentRow.risk_score.desc().nulls_last(),
-                IncidentRow.first_event_at,
-                IncidentRow.incident_id,
-            )
+            .order_by(*RISK_ORDER, IncidentRow.first_event_at, IncidentRow.incident_id)
         ).all()
     return [
         new_job(
@@ -183,9 +180,7 @@ def backfill(engine: Engine, now: datetime, max_attempts: int) -> list[str]:
             ).all()
         )
         ids = session.scalars(
-            select(IncidentRow.incident_id).order_by(
-                IncidentRow.risk_score.desc().nulls_last(), IncidentRow.incident_id
-            )
+            select(IncidentRow.incident_id).order_by(*RISK_ORDER, IncidentRow.incident_id)
         ).all()
     todo = [i for i in ids if i not in analysed]
     with Session(engine) as session, session.begin():

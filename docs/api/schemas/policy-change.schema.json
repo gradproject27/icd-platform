@@ -1,0 +1,30 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "body": {
+      "maxLength": 20000,
+      "minLength": 1,
+      "title": "Body",
+      "type": "string"
+    },
+    "title": {
+      "maxLength": 300,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+    },
+    "version": {
+      "description": "The version that was read.",
+      "minimum": 1,
+      "title": "Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "title",
+    "body",
+    "version"
+  ],
+  "title": "PolicyChange",
+  "type": "object"
+}

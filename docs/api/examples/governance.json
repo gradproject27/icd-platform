@@ -1,0 +1,1740 @@
+{
+  "library_version": "library-1",
+  "checked_at": "2026-12-30T00:26:51.384305Z",
+  "controls": [
+    {
+      "key": "policies",
+      "title": "Policies are written, approved and kept",
+      "clauses": [
+        {
+          "clause": "iso27001:A.5.1",
+          "title": "Write security policies, approve and review them",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "gdpr:Art. 5(2)",
+          "title": "Be able to prove that the rules are kept",
+          "reason": null,
+          "linked_by": null
+        }
+      ],
+      "policies": [],
+      "evidence": {
+        "state": "attention",
+        "finding": "Approved documents: 1 of 63."
+      },
+      "drift": [],
+      "risks": [],
+      "result": "attention"
+    },
+    {
+      "key": "login",
+      "title": "Everybody signs in with their own account",
+      "clauses": [
+        {
+          "clause": "iso27001:A.5.15",
+          "title": "Set and apply rules for access",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "iso27001:A.8.5",
+          "title": "Sign in securely",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "pci:7.2.1",
+          "title": "Define access by job and by need",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "nist80053:AC-2",
+          "title": "Manage accounts",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "nist80053:AC-6",
+          "title": "Give only the rights that are needed",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "gdpr:Art. 32",
+          "title": "Secure the processing according to the risk",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "pdpl:Art. 4",
+          "title": "Duties of the controller: protect, record, delete, hold a licence",
+          "reason": null,
+          "linked_by": null
+        }
+      ],
+      "policies": [],
+      "evidence": {
+        "state": "ok",
+        "finding": "Sign-in is required and five roles separate the duties."
+      },
+      "drift": [
+        {
+          "incident_id": "inc-5bef20abcfd10853",
+          "attack": "Valid Accounts",
+          "asset": "web-01"
+        }
+      ],
+      "risks": [],
+      "result": "drift"
+    },
+    {
+      "key": "mfa",
+      "title": "A second factor at sign-in",
+      "clauses": [
+        {
+          "clause": "iso27001:A.8.5",
+          "title": "Sign in securely",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "pci:8.4.2",
+          "title": "Ask a second factor for all access to the card data environment",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "nist80053:IA-2",
+          "title": "Identify and authenticate users, with more than one factor",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "gdpr:Art. 32",
+          "title": "Secure the processing according to the risk",
+          "reason": null,
+          "linked_by": null
+        }
+      ],
+      "policies": [
+        {
+          "policy_id": 1,
+          "tier": "policy",
+          "approved": true
+        },
+        {
+          "policy_id": 2,
+          "tier": "standard",
+          "approved": false
+        },
+        {
+          "policy_id": 3,
+          "tier": "procedure",
+          "approved": false
+        }
+      ],
+      "evidence": {
+        "state": "attention",
+        "finding": "ICD has no second factor yet. Protect the address with your VPN or reverse proxy."
+      },
+      "drift": [
+        {
+          "incident_id": "inc-5bef20abcfd10853",
+          "attack": "Valid Accounts",
+          "asset": "web-01"
+        }
+      ],
+      "risks": [],
+      "result": "drift"
+    },
+    {
+      "key": "access-review",
+      "title": "Accounts are reviewed",
+      "clauses": [
+        {
+          "clause": "iso27001:A.5.18",
+          "title": "Give, review and take away access rights",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "pci:7.2.4",
+          "title": "Review user accounts at least every six months",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "nist80053:AC-2",
+          "title": "Manage accounts",
+          "reason": null,
+          "linked_by": null
+        }
+      ],
+      "policies": [],
+      "evidence": {
+        "state": "attention",
+        "finding": "Unused, or without a review in the last 90 days: 6 active accounts."
+      },
+      "drift": [
+        {
+          "incident_id": "inc-5bef20abcfd10853",
+          "attack": "Valid Accounts",
+          "asset": "web-01"
+        }
+      ],
+      "risks": [],
+      "result": "drift"
+    },
+    {
+      "key": "audit",
+      "title": "The audit trail is complete and unchanged",
+      "clauses": [
+        {
+          "clause": "iso27001:A.8.15",
+          "title": "Record what happens, protect and read the logs",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "iso27001:A.5.28",
+          "title": "Collect and keep evidence",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "pci:10.2.1",
+          "title": "Write audit logs for all systems in scope",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "nist80053:AU-2",
+          "title": "Decide which events are logged",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "nist80053:AU-9",
+          "title": "Protect audit information",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "gdpr:Art. 5(2)",
+          "title": "Be able to prove that the rules are kept",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "iso42001:A.6.2.8",
+          "title": "Record the events of an AI system",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "doc1:Article 1",
+          "title": "Every shop shall keep a log of its sales.",
+          "reason": "The audit trail is a log that nobody can change",
+          "linked_by": "soc-manager"
+        }
+      ],
+      "policies": [],
+      "evidence": {
+        "state": "ok",
+        "finding": "73 records checked just now; the chain of hashes holds."
+      },
+      "drift": [],
+      "risks": [],
+      "result": "holds"
+    },
+    {
+      "key": "raw",
+      "title": "Personal data in logs is masked and its reading recorded",
+      "clauses": [
+        {
+          "clause": "iso27001:A.8.11",
+          "title": "Mask data where people need not see it",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "iso27001:A.5.34",
+          "title": "Protect personal data as the law asks",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "gdpr:Art. 25",
+          "title": "Build data protection into systems from the start",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "pdpl:Art. 4",
+          "title": "Duties of the controller: protect, record, delete, hold a licence",
+          "reason": null,
+          "linked_by": null
+        }
+      ],
+      "policies": [],
+      "evidence": {
+        "state": "ok",
+        "finding": "Only three roles may read log lines. Recorded so far: 0 readings."
+      },
+      "drift": [],
+      "risks": [],
+      "result": "holds"
+    },
+    {
+      "key": "assets",
+      "title": "Assets are registered with an owner and a confirmed impact",
+      "clauses": [
+        {
+          "clause": "iso27001:A.5.9",
+          "title": "Keep a list of assets with their owners",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "pci:12.5.1",
+          "title": "Keep an inventory of the systems in scope",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "nist80053:CM-8",
+          "title": "Keep an inventory of components",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "nist80030:Task 2-5",
+          "title": "Determine the impact",
+          "reason": null,
+          "linked_by": null
+        }
+      ],
+      "policies": [],
+      "evidence": {
+        "state": "ok",
+        "finding": "12 assets are registered, each with an owner and a criticality."
+      },
+      "drift": [],
+      "risks": [],
+      "result": "holds"
+    },
+    {
+      "key": "monitoring",
+      "title": "Logs arrive and are checked",
+      "clauses": [
+        {
+          "clause": "iso27001:A.8.16",
+          "title": "Watch systems for unusual behaviour",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "pci:10.4.1",
+          "title": "Review security logs at least once a day",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "nist80053:SI-4",
+          "title": "Watch systems for attacks",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "nist80030:Task 2-2",
+          "title": "Identify threat events",
+          "reason": null,
+          "linked_by": null
+        }
+      ],
+      "policies": [],
+      "evidence": {
+        "state": "ok",
+        "finding": "3 live log files arrived in the last 2 days."
+      },
+      "drift": [],
+      "risks": [],
+      "result": "holds"
+    },
+    {
+      "key": "incidents",
+      "title": "Incidents are decided and closed",
+      "clauses": [
+        {
+          "clause": "iso27001:A.5.24",
+          "title": "Prepare for incidents: plans, roles, contacts",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "iso27001:A.5.26",
+          "title": "Respond to incidents by a written procedure",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "pci:12.10.1",
+          "title": "Have an incident response plan that is ready to use",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "nist80053:IR-4",
+          "title": "Handle incidents, and use the lessons",
+          "reason": null,
+          "linked_by": null
+        }
+      ],
+      "policies": [],
+      "evidence": {
+        "state": "ok",
+        "finding": "Open for more than 7 days: 0 incidents."
+      },
+      "drift": [],
+      "risks": [],
+      "result": "holds"
+    },
+    {
+      "key": "breach",
+      "title": "A breach of personal data is reported in time",
+      "clauses": [
+        {
+          "clause": "gdpr:Art. 33",
+          "title": "Report a breach to the authority within 72 hours",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "gdpr:Art. 34",
+          "title": "Tell the affected people when the risk for them is high",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "pdpl:Art. 7",
+          "title": "Report a breach to the centre within 72 hours, then tell the people",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "pdpl:Art. 8",
+          "title": "Appoint and register a data protection officer",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "nist80053:IR-6",
+          "title": "Report incidents in time",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "iso27001:A.5.24",
+          "title": "Prepare for incidents: plans, roles, contacts",
+          "reason": null,
+          "linked_by": null
+        }
+      ],
+      "policies": [],
+      "evidence": {
+        "state": "attention",
+        "finding": "Roles of the response team without a person: 6 of 6."
+      },
+      "drift": [],
+      "risks": [],
+      "result": "attention"
+    },
+    {
+      "key": "review",
+      "title": "The company learns from incidents",
+      "clauses": [
+        {
+          "clause": "iso27001:A.5.27",
+          "title": "Learn from incidents",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "nist80053:IR-4",
+          "title": "Handle incidents, and use the lessons",
+          "reason": null,
+          "linked_by": null
+        }
+      ],
+      "policies": [],
+      "evidence": {
+        "state": "unknown",
+        "finding": "No incident with a High risk has ended yet."
+      },
+      "drift": [],
+      "risks": [],
+      "result": "unknown"
+    },
+    {
+      "key": "vulnerabilities",
+      "title": "Known weaknesses are repaired",
+      "clauses": [
+        {
+          "clause": "iso27001:A.8.8",
+          "title": "Find and handle technical weaknesses",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "pci:6.3.3",
+          "title": "Install patches; critical ones within one month",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "pci:11.3.1",
+          "title": "Scan for internal weaknesses at least every three months",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "nist80053:RA-5",
+          "title": "Scan for weaknesses",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "nist80053:SI-2",
+          "title": "Repair flaws",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "gdpr:Art. 32",
+          "title": "Secure the processing according to the risk",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "nist80030:Task 2-3",
+          "title": "Identify weaknesses and conditions",
+          "reason": null,
+          "linked_by": null
+        }
+      ],
+      "policies": [],
+      "evidence": {
+        "state": "unknown",
+        "finding": "No vulnerability was ever entered or imported, so nothing can be said."
+      },
+      "drift": [
+        {
+          "incident_id": "inc-fb591c26fa67edfe",
+          "attack": "OS Credential Dumping",
+          "asset": "ws-07.corp.example"
+        },
+        {
+          "incident_id": "inc-a3b3608ec5ad5041",
+          "attack": "Exploit Public-Facing Application",
+          "asset": "web-01"
+        }
+      ],
+      "risks": [
+        {
+          "risk_id": 1,
+          "title": "Indicator Removal",
+          "level": "high",
+          "state": "open"
+        }
+      ],
+      "result": "drift"
+    },
+    {
+      "key": "secure-coding",
+      "title": "Software is written so that common attacks fail",
+      "clauses": [
+        {
+          "clause": "iso27001:A.8.28",
+          "title": "Write software securely",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "pci:6.2.4",
+          "title": "Prevent common attacks when software is written",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "nist80053:SI-10",
+          "title": "Check what users type in",
+          "reason": null,
+          "linked_by": null
+        }
+      ],
+      "policies": [],
+      "evidence": {
+        "state": "unknown",
+        "finding": "ICD cannot see this from inside. A person must check it."
+      },
+      "drift": [
+        {
+          "incident_id": "inc-a3b3608ec5ad5041",
+          "attack": "Exploit Public-Facing Application",
+          "asset": "web-01"
+        }
+      ],
+      "risks": [],
+      "result": "drift"
+    },
+    {
+      "key": "intel",
+      "title": "Threat intelligence is used",
+      "clauses": [
+        {
+          "clause": "iso27001:A.5.7",
+          "title": "Collect and use threat intelligence",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "nist80053:PM-16",
+          "title": "Share and use knowledge about threats",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "nist80030:Task 2-1",
+          "title": "Identify threat sources",
+          "reason": null,
+          "linked_by": null
+        }
+      ],
+      "policies": [],
+      "evidence": {
+        "state": "attention",
+        "finding": "0 indicators are compared with the logs."
+      },
+      "drift": [],
+      "risks": [],
+      "result": "attention"
+    },
+    {
+      "key": "backup",
+      "title": "Backups exist and can be restored",
+      "clauses": [
+        {
+          "clause": "iso27001:A.8.13",
+          "title": "Make backups and test them",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "nist80053:CP-9",
+          "title": "Back up systems",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "gdpr:Art. 32",
+          "title": "Secure the processing according to the risk",
+          "reason": null,
+          "linked_by": null
+        }
+      ],
+      "policies": [],
+      "evidence": {
+        "state": "unknown",
+        "finding": "ICD cannot see your backups from inside. The administrator checks them with docs/deployment.md."
+      },
+      "drift": [],
+      "risks": [],
+      "result": "unknown"
+    },
+    {
+      "key": "recovery",
+      "title": "Recovery times fit the business",
+      "clauses": [
+        {
+          "clause": "iso27001:A.5.30",
+          "title": "Prepare IT for the continuity of the business",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "nist80053:CP-2",
+          "title": "Have a contingency plan",
+          "reason": null,
+          "linked_by": null
+        }
+      ],
+      "policies": [],
+      "evidence": {
+        "state": "ok",
+        "finding": "Assets with recovery times that were checked: 12 of 12."
+      },
+      "drift": [],
+      "risks": [],
+      "result": "holds"
+    },
+    {
+      "key": "risk",
+      "title": "Risks are rated, treated and signed",
+      "clauses": [
+        {
+          "clause": "iso27001:6.1.2",
+          "title": "Assess information security risks by a fixed method",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "iso27001:6.1.3",
+          "title": "Treat the risks, and let the risk owners approve what remains",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "pci:12.3.1",
+          "title": "Document targeted risk analyses",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "nist80053:RA-3",
+          "title": "Assess risks",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "nist80030:Task 2-4",
+          "title": "Determine the likelihood",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "nist80030:Task 2-6",
+          "title": "Determine the risk",
+          "reason": null,
+          "linked_by": null
+        }
+      ],
+      "policies": [],
+      "evidence": {
+        "state": "attention",
+        "finding": "Risks without a decision: 1. Overdue treatments: 0."
+      },
+      "drift": [],
+      "risks": [],
+      "result": "attention"
+    },
+    {
+      "key": "ai-register",
+      "title": "AI models are registered, limited and approved",
+      "clauses": [
+        {
+          "clause": "iso42001:A.2.2",
+          "title": "Have a policy for the use of AI",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "iso42001:A.3.2",
+          "title": "Name who is responsible for each AI system",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "iso42001:A.5.2",
+          "title": "Assess what an AI system can do to people",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "iso42001:A.6.2.4",
+          "title": "Verify and validate an AI system",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "iso42001:A.6.2.6",
+          "title": "Watch an AI system while it is used",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "iso42001:A.7.5",
+          "title": "Know where the data of an AI system comes from",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "iso42001:A.9.4",
+          "title": "Use an AI system only for its purpose",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "gdpr:Art. 25",
+          "title": "Build data protection into systems from the start",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "gdpr:Art. 35",
+          "title": "Assess the impact before risky processing",
+          "reason": null,
+          "linked_by": null
+        }
+      ],
+      "policies": [],
+      "evidence": {
+        "state": "ok",
+        "finding": "Models in use without an approval: 0 of 1."
+      },
+      "drift": [],
+      "risks": [],
+      "result": "holds"
+    },
+    {
+      "key": "retention",
+      "title": "Data is kept as long as needed, and then deleted",
+      "clauses": [
+        {
+          "clause": "iso27001:A.8.10",
+          "title": "Delete information that is no longer needed",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "iso27001:A.5.33",
+          "title": "Protect records against loss and misuse",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "pci:3.2.1",
+          "title": "Store card data only as long as needed, and delete it",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "pci:10.5.1",
+          "title": "Keep audit logs 12 months, the last three at hand",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "gdpr:Art. 5(1)(e)",
+          "title": "Keep personal data no longer than needed",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "gdpr:Art. 17",
+          "title": "Erase personal data when a person has the right to it",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "pdpl:Art. 3",
+          "title": "Keep data correct, safe, for a clear purpose, and not longer than needed",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "nist80053:AU-11",
+          "title": "Keep audit records for a set time",
+          "reason": null,
+          "linked_by": null
+        }
+      ],
+      "policies": [],
+      "evidence": {
+        "state": "unknown",
+        "finding": "ICD cannot see this from inside. A person must check it."
+      },
+      "drift": [],
+      "risks": [],
+      "result": "unknown"
+    },
+    {
+      "key": "lawful",
+      "title": "Personal data is processed on a legal basis",
+      "clauses": [
+        {
+          "clause": "gdpr:Art. 6",
+          "title": "Process personal data only on a legal basis",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "pdpl:Art. 2",
+          "title": "Collect and process only with consent, or where the law allows it",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "pdpl:Art. 12",
+          "title": "Sensitive data needs a licence and written consent",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "pdpl:Art. 14",
+          "title": "Send data abroad only with enough protection and a licence",
+          "reason": null,
+          "linked_by": null
+        }
+      ],
+      "policies": [],
+      "evidence": {
+        "state": "unknown",
+        "finding": "ICD cannot see this from inside. A person must check it."
+      },
+      "drift": [],
+      "risks": [],
+      "result": "unknown"
+    },
+    {
+      "key": "suppliers",
+      "title": "Suppliers are bound by a contract",
+      "clauses": [
+        {
+          "clause": "iso27001:A.5.20",
+          "title": "Put security into agreements with suppliers",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "pci:12.8.2",
+          "title": "Have written agreements with service providers",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "nist80053:SA-9",
+          "title": "Control the services of outside providers",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "gdpr:Art. 28",
+          "title": "Bind processors by a contract",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "pdpl:Art. 5",
+          "title": "Duties of the processor: follow instructions, protect, delete",
+          "reason": null,
+          "linked_by": null
+        }
+      ],
+      "policies": [],
+      "evidence": {
+        "state": "unknown",
+        "finding": "ICD cannot see this from inside. A person must check it."
+      },
+      "drift": [],
+      "risks": [],
+      "result": "unknown"
+    }
+  ],
+  "standards": [
+    {
+      "key": "iso27001",
+      "title": "ISO/IEC 27001:2022",
+      "about": "Information security management",
+      "kind": "standard",
+      "url": "https://www.iso.org/standard/27001",
+      "clauses": [
+        {
+          "clause": "iso27001:6.1.2",
+          "title": "Assess information security risks by a fixed method",
+          "controls": [
+            "risk"
+          ],
+          "result": "attention"
+        },
+        {
+          "clause": "iso27001:6.1.3",
+          "title": "Treat the risks, and let the risk owners approve what remains",
+          "controls": [
+            "risk"
+          ],
+          "result": "attention"
+        },
+        {
+          "clause": "iso27001:A.5.1",
+          "title": "Write security policies, approve and review them",
+          "controls": [
+            "policies"
+          ],
+          "result": "attention"
+        },
+        {
+          "clause": "iso27001:A.5.7",
+          "title": "Collect and use threat intelligence",
+          "controls": [
+            "intel"
+          ],
+          "result": "attention"
+        },
+        {
+          "clause": "iso27001:A.5.9",
+          "title": "Keep a list of assets with their owners",
+          "controls": [
+            "assets"
+          ],
+          "result": "holds"
+        },
+        {
+          "clause": "iso27001:A.5.15",
+          "title": "Set and apply rules for access",
+          "controls": [
+            "login"
+          ],
+          "result": "drift"
+        },
+        {
+          "clause": "iso27001:A.5.18",
+          "title": "Give, review and take away access rights",
+          "controls": [
+            "access-review"
+          ],
+          "result": "drift"
+        },
+        {
+          "clause": "iso27001:A.5.20",
+          "title": "Put security into agreements with suppliers",
+          "controls": [
+            "suppliers"
+          ],
+          "result": "unknown"
+        },
+        {
+          "clause": "iso27001:A.5.24",
+          "title": "Prepare for incidents: plans, roles, contacts",
+          "controls": [
+            "incidents",
+            "breach"
+          ],
+          "result": "attention"
+        },
+        {
+          "clause": "iso27001:A.5.26",
+          "title": "Respond to incidents by a written procedure",
+          "controls": [
+            "incidents"
+          ],
+          "result": "holds"
+        },
+        {
+          "clause": "iso27001:A.5.27",
+          "title": "Learn from incidents",
+          "controls": [
+            "review"
+          ],
+          "result": "unknown"
+        },
+        {
+          "clause": "iso27001:A.5.28",
+          "title": "Collect and keep evidence",
+          "controls": [
+            "audit"
+          ],
+          "result": "holds"
+        },
+        {
+          "clause": "iso27001:A.5.30",
+          "title": "Prepare IT for the continuity of the business",
+          "controls": [
+            "recovery"
+          ],
+          "result": "holds"
+        },
+        {
+          "clause": "iso27001:A.5.33",
+          "title": "Protect records against loss and misuse",
+          "controls": [
+            "retention"
+          ],
+          "result": "unknown"
+        },
+        {
+          "clause": "iso27001:A.5.34",
+          "title": "Protect personal data as the law asks",
+          "controls": [
+            "raw"
+          ],
+          "result": "holds"
+        },
+        {
+          "clause": "iso27001:A.8.5",
+          "title": "Sign in securely",
+          "controls": [
+            "login",
+            "mfa"
+          ],
+          "result": "drift"
+        },
+        {
+          "clause": "iso27001:A.8.8",
+          "title": "Find and handle technical weaknesses",
+          "controls": [
+            "vulnerabilities"
+          ],
+          "result": "drift"
+        },
+        {
+          "clause": "iso27001:A.8.10",
+          "title": "Delete information that is no longer needed",
+          "controls": [
+            "retention"
+          ],
+          "result": "unknown"
+        },
+        {
+          "clause": "iso27001:A.8.11",
+          "title": "Mask data where people need not see it",
+          "controls": [
+            "raw"
+          ],
+          "result": "holds"
+        },
+        {
+          "clause": "iso27001:A.8.13",
+          "title": "Make backups and test them",
+          "controls": [
+            "backup"
+          ],
+          "result": "unknown"
+        },
+        {
+          "clause": "iso27001:A.8.15",
+          "title": "Record what happens, protect and read the logs",
+          "controls": [
+            "audit"
+          ],
+          "result": "holds"
+        },
+        {
+          "clause": "iso27001:A.8.16",
+          "title": "Watch systems for unusual behaviour",
+          "controls": [
+            "monitoring"
+          ],
+          "result": "holds"
+        },
+        {
+          "clause": "iso27001:A.8.28",
+          "title": "Write software securely",
+          "controls": [
+            "secure-coding"
+          ],
+          "result": "drift"
+        }
+      ]
+    },
+    {
+      "key": "iso42001",
+      "title": "ISO/IEC 42001:2023",
+      "about": "Management of artificial intelligence",
+      "kind": "standard",
+      "url": "https://www.iso.org/standard/42001",
+      "clauses": [
+        {
+          "clause": "iso42001:A.2.2",
+          "title": "Have a policy for the use of AI",
+          "controls": [
+            "ai-register"
+          ],
+          "result": "holds"
+        },
+        {
+          "clause": "iso42001:A.3.2",
+          "title": "Name who is responsible for each AI system",
+          "controls": [
+            "ai-register"
+          ],
+          "result": "holds"
+        },
+        {
+          "clause": "iso42001:A.5.2",
+          "title": "Assess what an AI system can do to people",
+          "controls": [
+            "ai-register"
+          ],
+          "result": "holds"
+        },
+        {
+          "clause": "iso42001:A.6.2.4",
+          "title": "Verify and validate an AI system",
+          "controls": [
+            "ai-register"
+          ],
+          "result": "holds"
+        },
+        {
+          "clause": "iso42001:A.6.2.6",
+          "title": "Watch an AI system while it is used",
+          "controls": [
+            "ai-register"
+          ],
+          "result": "holds"
+        },
+        {
+          "clause": "iso42001:A.6.2.8",
+          "title": "Record the events of an AI system",
+          "controls": [
+            "audit"
+          ],
+          "result": "holds"
+        },
+        {
+          "clause": "iso42001:A.7.5",
+          "title": "Know where the data of an AI system comes from",
+          "controls": [
+            "ai-register"
+          ],
+          "result": "holds"
+        },
+        {
+          "clause": "iso42001:A.9.4",
+          "title": "Use an AI system only for its purpose",
+          "controls": [
+            "ai-register"
+          ],
+          "result": "holds"
+        }
+      ]
+    },
+    {
+      "key": "pci",
+      "title": "PCI DSS 4.0.1",
+      "about": "Payment card data",
+      "kind": "standard",
+      "url": "https://www.pcisecuritystandards.org/document_library/",
+      "clauses": [
+        {
+          "clause": "pci:3.2.1",
+          "title": "Store card data only as long as needed, and delete it",
+          "controls": [
+            "retention"
+          ],
+          "result": "unknown"
+        },
+        {
+          "clause": "pci:6.2.4",
+          "title": "Prevent common attacks when software is written",
+          "controls": [
+            "secure-coding"
+          ],
+          "result": "drift"
+        },
+        {
+          "clause": "pci:6.3.3",
+          "title": "Install patches; critical ones within one month",
+          "controls": [
+            "vulnerabilities"
+          ],
+          "result": "drift"
+        },
+        {
+          "clause": "pci:7.2.1",
+          "title": "Define access by job and by need",
+          "controls": [
+            "login"
+          ],
+          "result": "drift"
+        },
+        {
+          "clause": "pci:7.2.4",
+          "title": "Review user accounts at least every six months",
+          "controls": [
+            "access-review"
+          ],
+          "result": "drift"
+        },
+        {
+          "clause": "pci:8.4.2",
+          "title": "Ask a second factor for all access to the card data environment",
+          "controls": [
+            "mfa"
+          ],
+          "result": "drift"
+        },
+        {
+          "clause": "pci:10.2.1",
+          "title": "Write audit logs for all systems in scope",
+          "controls": [
+            "audit"
+          ],
+          "result": "holds"
+        },
+        {
+          "clause": "pci:10.4.1",
+          "title": "Review security logs at least once a day",
+          "controls": [
+            "monitoring"
+          ],
+          "result": "holds"
+        },
+        {
+          "clause": "pci:10.5.1",
+          "title": "Keep audit logs 12 months, the last three at hand",
+          "controls": [
+            "retention"
+          ],
+          "result": "unknown"
+        },
+        {
+          "clause": "pci:11.3.1",
+          "title": "Scan for internal weaknesses at least every three months",
+          "controls": [
+            "vulnerabilities"
+          ],
+          "result": "drift"
+        },
+        {
+          "clause": "pci:12.3.1",
+          "title": "Document targeted risk analyses",
+          "controls": [
+            "risk"
+          ],
+          "result": "attention"
+        },
+        {
+          "clause": "pci:12.5.1",
+          "title": "Keep an inventory of the systems in scope",
+          "controls": [
+            "assets"
+          ],
+          "result": "holds"
+        },
+        {
+          "clause": "pci:12.8.2",
+          "title": "Have written agreements with service providers",
+          "controls": [
+            "suppliers"
+          ],
+          "result": "unknown"
+        },
+        {
+          "clause": "pci:12.10.1",
+          "title": "Have an incident response plan that is ready to use",
+          "controls": [
+            "incidents"
+          ],
+          "result": "holds"
+        }
+      ]
+    },
+    {
+      "key": "gdpr",
+      "title": "GDPR (EU) 2016/679",
+      "about": "Personal data of people in the European Union",
+      "kind": "law",
+      "url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
+      "clauses": [
+        {
+          "clause": "gdpr:Art. 5(1)(e)",
+          "title": "Keep personal data no longer than needed",
+          "controls": [
+            "retention"
+          ],
+          "result": "unknown"
+        },
+        {
+          "clause": "gdpr:Art. 5(2)",
+          "title": "Be able to prove that the rules are kept",
+          "controls": [
+            "policies",
+            "audit"
+          ],
+          "result": "attention"
+        },
+        {
+          "clause": "gdpr:Art. 6",
+          "title": "Process personal data only on a legal basis",
+          "controls": [
+            "lawful"
+          ],
+          "result": "unknown"
+        },
+        {
+          "clause": "gdpr:Art. 17",
+          "title": "Erase personal data when a person has the right to it",
+          "controls": [
+            "retention"
+          ],
+          "result": "unknown"
+        },
+        {
+          "clause": "gdpr:Art. 25",
+          "title": "Build data protection into systems from the start",
+          "controls": [
+            "raw",
+            "ai-register"
+          ],
+          "result": "holds"
+        },
+        {
+          "clause": "gdpr:Art. 28",
+          "title": "Bind processors by a contract",
+          "controls": [
+            "suppliers"
+          ],
+          "result": "unknown"
+        },
+        {
+          "clause": "gdpr:Art. 32",
+          "title": "Secure the processing according to the risk",
+          "controls": [
+            "login",
+            "mfa",
+            "vulnerabilities",
+            "backup"
+          ],
+          "result": "drift"
+        },
+        {
+          "clause": "gdpr:Art. 33",
+          "title": "Report a breach to the authority within 72 hours",
+          "controls": [
+            "breach"
+          ],
+          "result": "attention"
+        },
+        {
+          "clause": "gdpr:Art. 34",
+          "title": "Tell the affected people when the risk for them is high",
+          "controls": [
+            "breach"
+          ],
+          "result": "attention"
+        },
+        {
+          "clause": "gdpr:Art. 35",
+          "title": "Assess the impact before risky processing",
+          "controls": [
+            "ai-register"
+          ],
+          "result": "holds"
+        }
+      ]
+    },
+    {
+      "key": "pdpl",
+      "title": "Egypt PDPL, Law 151 of 2020",
+      "about": "Personal data of people in Egypt",
+      "kind": "law",
+      "url": "https://eg.andersen.com/translation-law-151-2020/",
+      "clauses": [
+        {
+          "clause": "pdpl:Art. 2",
+          "title": "Collect and process only with consent, or where the law allows it",
+          "controls": [
+            "lawful"
+          ],
+          "result": "unknown"
+        },
+        {
+          "clause": "pdpl:Art. 3",
+          "title": "Keep data correct, safe, for a clear purpose, and not longer than needed",
+          "controls": [
+            "retention"
+          ],
+          "result": "unknown"
+        },
+        {
+          "clause": "pdpl:Art. 4",
+          "title": "Duties of the controller: protect, record, delete, hold a licence",
+          "controls": [
+            "login",
+            "raw"
+          ],
+          "result": "drift"
+        },
+        {
+          "clause": "pdpl:Art. 5",
+          "title": "Duties of the processor: follow instructions, protect, delete",
+          "controls": [
+            "suppliers"
+          ],
+          "result": "unknown"
+        },
+        {
+          "clause": "pdpl:Art. 7",
+          "title": "Report a breach to the centre within 72 hours, then tell the people",
+          "controls": [
+            "breach"
+          ],
+          "result": "attention"
+        },
+        {
+          "clause": "pdpl:Art. 8",
+          "title": "Appoint and register a data protection officer",
+          "controls": [
+            "breach"
+          ],
+          "result": "attention"
+        },
+        {
+          "clause": "pdpl:Art. 12",
+          "title": "Sensitive data needs a licence and written consent",
+          "controls": [
+            "lawful"
+          ],
+          "result": "unknown"
+        },
+        {
+          "clause": "pdpl:Art. 14",
+          "title": "Send data abroad only with enough protection and a licence",
+          "controls": [
+            "lawful"
+          ],
+          "result": "unknown"
+        }
+      ]
+    },
+    {
+      "key": "nist80053",
+      "title": "NIST SP 800-53 Rev. 5",
+      "about": "Catalogue of security and privacy controls",
+      "kind": "guide",
+      "url": "https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final",
+      "clauses": [
+        {
+          "clause": "nist80053:AC-2",
+          "title": "Manage accounts",
+          "controls": [
+            "login",
+            "access-review"
+          ],
+          "result": "drift"
+        },
+        {
+          "clause": "nist80053:AC-6",
+          "title": "Give only the rights that are needed",
+          "controls": [
+            "login"
+          ],
+          "result": "drift"
+        },
+        {
+          "clause": "nist80053:AU-2",
+          "title": "Decide which events are logged",
+          "controls": [
+            "audit"
+          ],
+          "result": "holds"
+        },
+        {
+          "clause": "nist80053:AU-9",
+          "title": "Protect audit information",
+          "controls": [
+            "audit"
+          ],
+          "result": "holds"
+        },
+        {
+          "clause": "nist80053:AU-11",
+          "title": "Keep audit records for a set time",
+          "controls": [
+            "retention"
+          ],
+          "result": "unknown"
+        },
+        {
+          "clause": "nist80053:CM-8",
+          "title": "Keep an inventory of components",
+          "controls": [
+            "assets"
+          ],
+          "result": "holds"
+        },
+        {
+          "clause": "nist80053:CP-2",
+          "title": "Have a contingency plan",
+          "controls": [
+            "recovery"
+          ],
+          "result": "holds"
+        },
+        {
+          "clause": "nist80053:CP-9",
+          "title": "Back up systems",
+          "controls": [
+            "backup"
+          ],
+          "result": "unknown"
+        },
+        {
+          "clause": "nist80053:IA-2",
+          "title": "Identify and authenticate users, with more than one factor",
+          "controls": [
+            "mfa"
+          ],
+          "result": "drift"
+        },
+        {
+          "clause": "nist80053:IR-4",
+          "title": "Handle incidents, and use the lessons",
+          "controls": [
+            "incidents",
+            "review"
+          ],
+          "result": "unknown"
+        },
+        {
+          "clause": "nist80053:IR-6",
+          "title": "Report incidents in time",
+          "controls": [
+            "breach"
+          ],
+          "result": "attention"
+        },
+        {
+          "clause": "nist80053:PM-16",
+          "title": "Share and use knowledge about threats",
+          "controls": [
+            "intel"
+          ],
+          "result": "attention"
+        },
+        {
+          "clause": "nist80053:RA-3",
+          "title": "Assess risks",
+          "controls": [
+            "risk"
+          ],
+          "result": "attention"
+        },
+        {
+          "clause": "nist80053:RA-5",
+          "title": "Scan for weaknesses",
+          "controls": [
+            "vulnerabilities"
+          ],
+          "result": "drift"
+        },
+        {
+          "clause": "nist80053:SA-9",
+          "title": "Control the services of outside providers",
+          "controls": [
+            "suppliers"
+          ],
+          "result": "unknown"
+        },
+        {
+          "clause": "nist80053:SI-2",
+          "title": "Repair flaws",
+          "controls": [
+            "vulnerabilities"
+          ],
+          "result": "drift"
+        },
+        {
+          "clause": "nist80053:SI-4",
+          "title": "Watch systems for attacks",
+          "controls": [
+            "monitoring"
+          ],
+          "result": "holds"
+        },
+        {
+          "clause": "nist80053:SI-10",
+          "title": "Check what users type in",
+          "controls": [
+            "secure-coding"
+          ],
+          "result": "drift"
+        }
+      ]
+    },
+    {
+      "key": "nist80030",
+      "title": "NIST SP 800-30 Rev. 1",
+      "about": "How to assess risk; the method of ICD's rating",
+      "kind": "guide",
+      "url": "https://csrc.nist.gov/pubs/sp/800/30/r1/final",
+      "clauses": [
+        {
+          "clause": "nist80030:Task 2-1",
+          "title": "Identify threat sources",
+          "controls": [
+            "intel"
+          ],
+          "result": "attention"
+        },
+        {
+          "clause": "nist80030:Task 2-2",
+          "title": "Identify threat events",
+          "controls": [
+            "monitoring"
+          ],
+          "result": "holds"
+        },
+        {
+          "clause": "nist80030:Task 2-3",
+          "title": "Identify weaknesses and conditions",
+          "controls": [
+            "vulnerabilities"
+          ],
+          "result": "drift"
+        },
+        {
+          "clause": "nist80030:Task 2-4",
+          "title": "Determine the likelihood",
+          "controls": [
+            "risk"
+          ],
+          "result": "attention"
+        },
+        {
+          "clause": "nist80030:Task 2-5",
+          "title": "Determine the impact",
+          "controls": [
+            "assets"
+          ],
+          "result": "holds"
+        },
+        {
+          "clause": "nist80030:Task 2-6",
+          "title": "Determine the risk",
+          "controls": [
+            "risk"
+          ],
+          "result": "attention"
+        }
+      ]
+    },
+    {
+      "key": "doc1",
+      "title": "Shop Law",
+      "about": "Read from shop-law.pdf by soc-manager",
+      "kind": "uploaded",
+      "url": null,
+      "clauses": [
+        {
+          "clause": "doc1:Article 1",
+          "title": "Every shop shall keep a log of its sales.",
+          "controls": [
+            "audit"
+          ],
+          "result": "holds"
+        },
+        {
+          "clause": "doc1:Article 2",
+          "title": "A shop must not keep card data.",
+          "controls": [],
+          "result": "gap"
+        }
+      ]
+    }
+  ]
+}

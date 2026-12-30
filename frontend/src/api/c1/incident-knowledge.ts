@@ -9,14 +9,18 @@
 export type Severity = "critical" | "high" | "medium" | "low" | "info";
 
 /**
- * What ICD knows about the values of an incident. For the reader only: neither the risk score
- * nor the model's input uses it.
+ * What ICD knows about the values of an incident, for the reader. The risk has already used
+ * the verified weaknesses that the attack uses, and nothing else of this.
  */
 export interface IncidentKnowledge {
   incident_id: string;
   indicators: KnownValue[];
   /**
-   * Open ones, of the assets involved.
+   * Registered assets of the incident for which no weakness was ever recorded.
+   */
+  no_information: string[];
+  /**
+   * Not repaired, of the assets involved; verified ones first.
    */
   weaknesses: KnownWeakness[];
 }
@@ -45,7 +49,14 @@ export interface KnownWeakness {
   asset_id: string;
   cve: string;
   cvss: number | null;
+  epss: number | null;
+  epss_on: string | null;
   severity: Severity;
+  status: "open" | "accepted";
   title: string;
+  /**
+   * Only a verified one can raise the harm in a risk.
+   */
+  verified: boolean;
   vulnerability_id: number;
 }

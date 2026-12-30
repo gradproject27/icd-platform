@@ -333,6 +333,8 @@ The type is recomputed whenever the incident is updated. The list of attack type
 
 ## 9. Risk score
 
+> **Since 30 Dec 2026 ICD rates risk by NIST SP 800-30: section 9B.** Sections 9 and 9A are the history of the formula before it.
+>
 > **`risk-v0`, replaced by `risk-v1` on 25 Nov 2026 (section 9A, decisions RV1-D1 to RV1-D7).** This section is kept unchanged as the decision history. Where section 9A changes a term, section 9A applies; every term section 9A does not change still follows this section.
 
 **Method: team decision of 29 Oct 2026.** It replaces the weighted factor sum proposed in Week 1 (sections 9 and 10 of earlier versions). The score is still computed in code from configured values (OD-04, OD-05); the LLM writes only the justification (FR-19). Code: `backend/app/correlation/risk.py`; values: `backend/app/correlation/risk.toml`.
@@ -469,6 +471,82 @@ One reviewed table per dataset, pinned to ATT&CK v20: dataset label, technique I
 ### 9A.6 Still open (RV1-D7)
 
 Outcome `O` (R2), asset impact `I` (R3), severity for unknown types (R4), score range and completeness (R5) and the validation plan (R6) are not decided. Options and recommendations: decision document "Risk score inputs: recommendations" of 25 Nov 2026. A better `C` alone does not fix the high share of High incidents on UNSW-NB15, because `I` is still 1.0 there.
+
+## 9B. Incident risk by NIST SP 800-30 (`nist-v2`, 30 Dec 2026)
+
+Direction of the project owner (NR-1). It replaces sections 9 and 9A. Code: `nist.py`, `levels.py` and `risk.py` in `backend/app/correlation/`; every value is in `risk.toml`. The LLM never sets a risk.
+
+### 9B.1 Method
+
+Worked out for each attacked asset, from its events:
+
+| Step | Answers | From |
+|---|---|---|
+| 1. Certainty | Is it a real attack? | Confidence: 0.9 Very high, 0.7 High, 0.5 Moderate, 0.3 Low, else Very low. One level more when the incident shows two known attack stages |
+| 2. Harm | Did it cause harm? | The attack's stage, and whether it was blocked, is not known, or is confirmed |
+| 3. Likelihood | 1 and 2 | NIST SP 800-30 Rev. 1, Table G-5 |
+| 4. Impact | What is the asset worth to the business? | The impact that the Risk Owner confirmed. DoS: the availability part only |
+| 5. Risk | 3 and 4 | Table I-2 |
+
+The five levels score 0, 20, 50, 80 and 100. Below 40 is Low, below 70 Medium, else High. **The incident takes its highest asset.** Events are never added up, so more events of the same kind change nothing. Age does not lower a risk.
+
+NIST gives the two tables. The certainty and harm scales are the team's own (NR-5): NIST does not say how a log becomes a likelihood.
+
+### 9B.2 Harm
+
+| Stage | Blocked | Not known | Confirmed |
+|---|---|---|---|
+| Not known | Low | Moderate | Very high |
+| Reconnaissance | Very low | Low | Low |
+| Exploitation | Low | Moderate | Very high |
+| Installation, propagation, stolen credentials | Moderate | High | Very high |
+| Actions on objectives | Low | High | Very high |
+
+*Confirmed* needs a hit of one of the six rules in `[proof]`. An allowed connection or a `200 OK` proves nothing. A web answer of 500 or more is an error, not a refusal, so the result is not known.
+
+**Weakness.** When the attack uses a weakness of the asset that a person verified and that was not repaired before, harm is one level higher, except for a blocked attempt ([asset-register.md](asset-register.md)). CVSS and EPSS never enter the risk.
+
+### 9B.3 What is not known
+
+| Missing | What ICD does | Flag |
+|---|---|---|
+| Asset not registered, or not certain | Impact High, assumed | `asset_unknown` |
+| Impact never confirmed | Impact High, assumed | `impact_unconfirmed` |
+| Impact changed, not confirmed yet | The last confirmed impact | `impact_unconfirmed` |
+| Result of the attack | The *Not known* column | `outcome_unknown` |
+| Attack type | The *Not known* row | `attack_type_unknown` |
+
+Each incident stores every step with its level and its reason (`RiskAssessment.nist`, contracts 1.9), and the page shows them.
+
+### 9B.4 When it is computed
+
+As in 9A.3, and also when a Risk Owner confirms an impact or a verified weakness changes: then the undecided incidents of that asset are rated again. After a change of the method, `python -m app.incidents.rerate` does the same for all undecided incidents. Decided ones keep their risk.
+
+### 9B.5 Limits
+
+- With a High certainty, a blocked exploit and one with an unknown result both reach likelihood Moderate, so both are Medium on an asset of High impact. The list only sorts them apart.
+- Only a comparison with ratings by several people can show whether the scales are right. That has not been done yet.
+- The link between a weakness and an attack is as good as the person who enters it.
+- The projected risk is a rule, not a measurement: ICD isolates nothing for real.
+
+### 9B.6 The risk after a response
+
+A response that isolates the host (S1, S2, S3) has a projected risk, shown as before, after and the reason (`backend/app/incidents/projection.py`).
+
+- Harm on the isolated asset is Low at most. Certainty and impact stay.
+- When a rule confirmed that an attack worked there, the risk falls by one level at most, because that harm stays (`AssetRisk.success_seen`).
+- Another attacked asset that is not isolated keeps its risk, and the highest one decides.
+- After S4, or when the simulated action failed, there is no projected risk.
+
+| Incident of the design | Now | Projected |
+|---|---|---|
+| Passwords read from memory, payment processing | 100 | 80 |
+| Sign-in that worked after many failures, login service | 80 | 50 |
+| Secret file read, HR system | 80 | 50 |
+| SQL injection with unknown result, website | 50 | 50 |
+| Denial of service, HR system | 20 | 20 |
+
+It is worked out at every read from the stored rating and the state of the host, so it is never out of date. The risk of the incident itself never changes by a response. A score of an older formula has no projection.
 
 ## 10. Decision record
 

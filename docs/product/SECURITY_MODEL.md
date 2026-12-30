@@ -32,6 +32,7 @@
 | Upload files | yes | | | | yes |
 | Read assets and configuration | yes | yes | yes | yes | yes |
 | Change assets | | | yes | | yes |
+| Confirm the business impact of an asset | | | yes | | |
 | Read and verify the whole audit trail | | | | yes | yes |
 | Manage accounts | | | | | yes |
 

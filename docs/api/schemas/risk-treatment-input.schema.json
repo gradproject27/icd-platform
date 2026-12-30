@@ -1,0 +1,49 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "choice": {
+      "enum": [
+        "mitigate",
+        "transfer",
+        "avoid",
+        "accept"
+      ],
+      "title": "Choice",
+      "type": "string"
+    },
+    "party": {
+      "anyOf": [
+        {
+          "maxLength": 120,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Needed to transfer, and only then.",
+      "title": "Party"
+    },
+    "plan": {
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Plan",
+      "type": "string"
+    },
+    "until": {
+      "description": "Done by this day; for accept, the last day it would hold.",
+      "format": "date",
+      "title": "Until",
+      "type": "string"
+    }
+  },
+  "required": [
+    "choice",
+    "plan",
+    "until"
+  ],
+  "title": "TreatmentInput",
+  "type": "object"
+}

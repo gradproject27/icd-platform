@@ -1,0 +1,104 @@
+{
+  "items": [
+    {
+      "risk_id": 1,
+      "source": "incident",
+      "incident_id": "inc-351739ba4cd0cb3f",
+      "vulnerability_id": null,
+      "asset_id": "web-01",
+      "title": "Exploitation",
+      "description": "Customer data was read",
+      "owner": "Head of sales",
+      "level": "high",
+      "level_reason": "Rated by ICD from the evidence, score 80",
+      "after_response": {
+        "incident_id": "inc-351739ba4cd0cb3f",
+        "projected": {
+          "host": "web-01",
+          "before": "high",
+          "before_score": 80,
+          "after": "moderate",
+          "after_score": 50,
+          "after_level": "medium",
+          "reason": "Isolating web-01 would stop further harm there. The attack had already worked, and that harm stays: one level less at most."
+        },
+        "scenario_id": "S1",
+        "explanation": "After the simulated action S1. No real system was changed."
+      },
+      "state": "treated",
+      "overdue": false,
+      "treatments": [
+        {
+          "treatment_id": 1,
+          "choice": "mitigate",
+          "plan": "Rate limit on the search page",
+          "party": null,
+          "until": "2027-01-31",
+          "state": "active",
+          "proposed_by": "mona",
+          "proposed_at": "2026-12-30T09:00:00Z",
+          "signed_by": null,
+          "signed_at": null,
+          "sign_reason": null,
+          "accepted_level": null,
+          "ended_at": null,
+          "end_reason": null
+        }
+      ],
+      "created_by": "mona",
+      "created_at": "2026-12-30T08:55:00Z",
+      "closed_by": null,
+      "closed_at": null,
+      "close_reason": null
+    },
+    {
+      "risk_id": 2,
+      "source": "weakness",
+      "incident_id": null,
+      "vulnerability_id": 7,
+      "asset_id": "web-01",
+      "title": "CWE-89: SQL injection in the search",
+      "description": "Anybody on the internet can reach it",
+      "owner": "Head of sales",
+      "level": "high",
+      "level_reason": "Likelihood high by mona, impact high confirmed by the Risk Owner",
+      "after_response": null,
+      "state": "accepted",
+      "overdue": false,
+      "treatments": [
+        {
+          "treatment_id": 2,
+          "choice": "accept",
+          "plan": "The page is replaced in January",
+          "party": null,
+          "until": "2027-01-31",
+          "state": "active",
+          "proposed_by": "mona",
+          "proposed_at": "2026-12-30T09:00:00Z",
+          "signed_by": "omar",
+          "signed_at": "2026-12-30T10:00:00Z",
+          "sign_reason": "The sale ends first, and the filter is on",
+          "accepted_level": "high",
+          "ended_at": null,
+          "end_reason": null
+        }
+      ],
+      "created_by": "mona",
+      "created_at": "2026-12-30T08:55:00Z",
+      "closed_by": null,
+      "closed_at": null,
+      "close_reason": null
+    }
+  ],
+  "total": 2,
+  "by_state": {
+    "pending": 0,
+    "open": 0,
+    "treated": 1,
+    "accepted": 1,
+    "closed": 0
+  },
+  "max_accepted_days": 365,
+  "limit": 50,
+  "offset": 0
+}

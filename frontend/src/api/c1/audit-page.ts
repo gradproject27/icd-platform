@@ -68,7 +68,32 @@ export type AuditEventType =
   | "sla.targets_changed"
   | "connector.changed"
   | "access.reviewed"
-  | "copilot.asked";
+  | "copilot.asked"
+  | "asset.rating_confirmed"
+  | "company.changed"
+  | "risk.registered"
+  | "risk.treatment_chosen"
+  | "risk.acceptance_decided"
+  | "risk.acceptance_ended"
+  | "risk.closed"
+  | "breach.confirmed"
+  | "breach.withdrawn"
+  | "csirt.changed"
+  | "review.written"
+  | "review.approved"
+  | "governance.link_added"
+  | "governance.mapping_proposed"
+  | "governance.mapping_decided"
+  | "governance.regulation_added"
+  | "governance.clauses_reviewed"
+  | "governance.policy_changed"
+  | "governance.policy_approved"
+  | "governance.model_described"
+  | "governance.model_approved"
+  | "governance.option_changed"
+  | "rating.round_started"
+  | "rating.given"
+  | "rating.round_ended";
 /**
  * Outcome of the audited operation.
  *

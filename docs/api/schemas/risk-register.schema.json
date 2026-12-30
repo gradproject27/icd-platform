@@ -1,0 +1,530 @@
+{
+  "$defs": {
+    "Level": {
+      "description": "The five levels of NIST SP 800-30, lowest first (contracts 1.9).",
+      "enum": [
+        "very_low",
+        "low",
+        "moderate",
+        "high",
+        "very_high"
+      ],
+      "title": "Level",
+      "type": "string"
+    },
+    "ProjectedRisk": {
+      "additionalProperties": false,
+      "description": "What isolating one host would do to the risk. A projection: no real system is touched.",
+      "properties": {
+        "after": {
+          "$ref": "#/$defs/Level"
+        },
+        "after_level": {
+          "$ref": "#/$defs/RiskLevel"
+        },
+        "after_score": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "After Score",
+          "type": "integer"
+        },
+        "before": {
+          "$ref": "#/$defs/Level"
+        },
+        "before_score": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Before Score",
+          "type": "integer"
+        },
+        "host": {
+          "description": "The host that is isolated.",
+          "minLength": 1,
+          "title": "Host",
+          "type": "string"
+        },
+        "reason": {
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "host",
+        "before",
+        "before_score",
+        "after",
+        "after_score",
+        "after_level",
+        "reason"
+      ],
+      "title": "ProjectedRisk",
+      "type": "object"
+    },
+    "Risk": {
+      "additionalProperties": false,
+      "properties": {
+        "after_response": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/RiskAfterResponse"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "For an incident only."
+        },
+        "asset_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Asset Id"
+        },
+        "close_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Close Reason"
+        },
+        "closed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Closed At"
+        },
+        "closed_by": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Closed By"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "created_by": {
+          "minLength": 1,
+          "title": "Created By",
+          "type": "string"
+        },
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "incident_id": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "pattern": "^[A-Za-z0-9._:-]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Incident Id"
+        },
+        "level": {
+          "$ref": "#/$defs/Level",
+          "description": "As it is now, before any response or treatment."
+        },
+        "level_reason": {
+          "minLength": 1,
+          "title": "Level Reason",
+          "type": "string"
+        },
+        "overdue": {
+          "description": "The day of the treatment has passed.",
+          "title": "Overdue",
+          "type": "boolean"
+        },
+        "owner": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Business owner of the risk; null = nobody is named.",
+          "title": "Owner"
+        },
+        "risk_id": {
+          "title": "Risk Id",
+          "type": "integer"
+        },
+        "source": {
+          "enum": [
+            "incident",
+            "weakness"
+          ],
+          "title": "Source",
+          "type": "string"
+        },
+        "state": {
+          "description": "open: no treatment yet. pending: waits for a signature.",
+          "enum": [
+            "open",
+            "pending",
+            "treated",
+            "accepted",
+            "closed"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "treatments": {
+          "description": "Newest first.",
+          "items": {
+            "$ref": "#/$defs/Treatment"
+          },
+          "title": "Treatments",
+          "type": "array"
+        },
+        "vulnerability_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Vulnerability Id"
+        }
+      },
+      "required": [
+        "risk_id",
+        "source",
+        "incident_id",
+        "vulnerability_id",
+        "asset_id",
+        "title",
+        "description",
+        "owner",
+        "level",
+        "level_reason",
+        "after_response",
+        "state",
+        "overdue",
+        "treatments",
+        "created_by",
+        "created_at",
+        "closed_by",
+        "closed_at",
+        "close_reason"
+      ],
+      "title": "Risk",
+      "type": "object"
+    },
+    "RiskAfterResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "explanation": {
+          "minLength": 1,
+          "title": "Explanation",
+          "type": "string"
+        },
+        "incident_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Incident Id",
+          "type": "string"
+        },
+        "projected": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProjectedRisk"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "null while nothing is isolated."
+        },
+        "scenario_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ScenarioId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The simulated action behind it; null while a response window holds the host."
+        }
+      },
+      "required": [
+        "incident_id",
+        "projected",
+        "scenario_id",
+        "explanation"
+      ],
+      "title": "RiskAfterResponse",
+      "type": "object"
+    },
+    "RiskLevel": {
+      "description": "Risk level derived from the score by C3's configurable thresholds (FR-20).",
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "title": "RiskLevel",
+      "type": "string"
+    },
+    "ScenarioId": {
+      "description": "Simulated response catalogue v0 (OD-20). Anything else is rejected (FR-44).",
+      "enum": [
+        "S1",
+        "S2",
+        "S3",
+        "S4"
+      ],
+      "title": "ScenarioId",
+      "type": "string"
+    },
+    "Treatment": {
+      "additionalProperties": false,
+      "properties": {
+        "accepted_level": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Level"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The risk that was signed."
+        },
+        "choice": {
+          "enum": [
+            "mitigate",
+            "transfer",
+            "avoid",
+            "accept"
+          ],
+          "title": "Choice",
+          "type": "string"
+        },
+        "end_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "End Reason"
+        },
+        "ended_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Ended At"
+        },
+        "party": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Who takes a transferred risk, such as an insurer.",
+          "title": "Party"
+        },
+        "plan": {
+          "description": "What will be done, or why the risk can be accepted.",
+          "minLength": 1,
+          "title": "Plan",
+          "type": "string"
+        },
+        "proposed_at": {
+          "format": "date-time",
+          "title": "Proposed At",
+          "type": "string"
+        },
+        "proposed_by": {
+          "minLength": 1,
+          "title": "Proposed By",
+          "type": "string"
+        },
+        "sign_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Sign Reason"
+        },
+        "signed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Signed At"
+        },
+        "signed_by": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The second person, who signed or refused.",
+          "title": "Signed By"
+        },
+        "state": {
+          "description": "Only accept starts as pending: it counts after a second person has signed.",
+          "enum": [
+            "pending",
+            "active",
+            "refused",
+            "ended"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "treatment_id": {
+          "title": "Treatment Id",
+          "type": "integer"
+        },
+        "until": {
+          "description": "Done by this day; for accept, the last day it holds.",
+          "format": "date",
+          "title": "Until",
+          "type": "string"
+        }
+      },
+      "required": [
+        "treatment_id",
+        "choice",
+        "plan",
+        "party",
+        "until",
+        "state",
+        "proposed_by",
+        "proposed_at",
+        "signed_by",
+        "signed_at",
+        "sign_reason",
+        "accepted_level",
+        "ended_at",
+        "end_reason"
+      ],
+      "title": "Treatment",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "by_state": {
+      "additionalProperties": {
+        "minimum": 0,
+        "type": "integer"
+      },
+      "description": "Before the filter by state.",
+      "propertyNames": {
+        "enum": [
+          "open",
+          "pending",
+          "treated",
+          "accepted",
+          "closed"
+        ]
+      },
+      "title": "By State",
+      "type": "object"
+    },
+    "items": {
+      "description": "Highest risk first.",
+      "items": {
+        "$ref": "#/$defs/Risk"
+      },
+      "title": "Items",
+      "type": "array"
+    },
+    "limit": {
+      "minimum": 0,
+      "title": "Limit",
+      "type": "integer"
+    },
+    "max_accepted_days": {
+      "minimum": 0,
+      "title": "Max Accepted Days",
+      "type": "integer"
+    },
+    "offset": {
+      "minimum": 0,
+      "title": "Offset",
+      "type": "integer"
+    },
+    "total": {
+      "minimum": 0,
+      "title": "Total",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "items",
+    "total",
+    "by_state",
+    "max_accepted_days",
+    "limit",
+    "offset"
+  ],
+  "title": "RiskRegister",
+  "type": "object"
+}

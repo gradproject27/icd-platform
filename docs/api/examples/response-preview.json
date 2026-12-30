@@ -25,7 +25,16 @@
       },
       "impact": "medium",
       "revert": "Only an analyst ends the isolation (S4, response spec section 9).",
-      "comment_required": false
+      "comment_required": false,
+      "risk_after": {
+        "host": "web-01",
+        "before": "high",
+        "before_score": 80,
+        "after": "moderate",
+        "after_score": 50,
+        "after_level": "medium",
+        "reason": "Isolating web-01 would stop further harm there. The attack had already worked, and that harm stays: one level less at most."
+      }
     },
     {
       "scenario_id": "S2",
@@ -45,7 +54,16 @@
       },
       "impact": "high",
       "revert": "The simulated IP block ends on its own after 60, 120 or 240 minutes (containment.toml); only an analyst ends the isolation (S4).",
-      "comment_required": false
+      "comment_required": false,
+      "risk_after": {
+        "host": "web-01",
+        "before": "high",
+        "before_score": 80,
+        "after": "moderate",
+        "after_score": 50,
+        "after_level": "medium",
+        "reason": "Isolating web-01 would stop further harm there. The attack had already worked, and that harm stays: one level less at most."
+      }
     },
     {
       "scenario_id": "S3",
@@ -65,7 +83,16 @@
       },
       "impact": "high",
       "revert": "Only an analyst ends the isolation (S4) and re-enables the account; nothing ends on its own.",
-      "comment_required": false
+      "comment_required": false,
+      "risk_after": {
+        "host": "web-01",
+        "before": "high",
+        "before_score": 80,
+        "after": "moderate",
+        "after_score": 50,
+        "after_level": "medium",
+        "reason": "Isolating web-01 would stop further harm there. The attack had already worked, and that harm stays: one level less at most."
+      }
     },
     {
       "scenario_id": "S4",
@@ -85,7 +112,8 @@
       },
       "impact": "low",
       "revert": "An analyst can isolate the host again with S1, S2 or S3.",
-      "comment_required": false
+      "comment_required": false,
+      "risk_after": null
     }
   ]
 }

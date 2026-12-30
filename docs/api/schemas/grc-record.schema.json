@@ -1,0 +1,440 @@
+{
+  "$defs": {
+    "GrcAlert": {
+      "additionalProperties": false,
+      "properties": {
+        "alert_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Alert Id",
+          "type": "string"
+        },
+        "first_event_at": {
+          "format": "date-time",
+          "title": "First Event At",
+          "type": "string"
+        },
+        "mitre_technique_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Mitre Technique Id"
+        },
+        "severity": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Severity"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "alert_id",
+        "title",
+        "severity",
+        "mitre_technique_id",
+        "first_event_at"
+      ],
+      "title": "GrcAlert",
+      "type": "object"
+    },
+    "Level": {
+      "description": "The five levels of NIST SP 800-30, lowest first (contracts 1.9).",
+      "enum": [
+        "very_low",
+        "low",
+        "moderate",
+        "high",
+        "very_high"
+      ],
+      "title": "Level",
+      "type": "string"
+    },
+    "ProjectedRisk": {
+      "additionalProperties": false,
+      "description": "What isolating one host would do to the risk. A projection: no real system is touched.",
+      "properties": {
+        "after": {
+          "$ref": "#/$defs/Level"
+        },
+        "after_level": {
+          "$ref": "#/$defs/RiskLevel"
+        },
+        "after_score": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "After Score",
+          "type": "integer"
+        },
+        "before": {
+          "$ref": "#/$defs/Level"
+        },
+        "before_score": {
+          "maximum": 100,
+          "minimum": 0,
+          "title": "Before Score",
+          "type": "integer"
+        },
+        "host": {
+          "description": "The host that is isolated.",
+          "minLength": 1,
+          "title": "Host",
+          "type": "string"
+        },
+        "reason": {
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "host",
+        "before",
+        "before_score",
+        "after",
+        "after_score",
+        "after_level",
+        "reason"
+      ],
+      "title": "ProjectedRisk",
+      "type": "object"
+    },
+    "RiskAfterResponse": {
+      "additionalProperties": false,
+      "properties": {
+        "explanation": {
+          "minLength": 1,
+          "title": "Explanation",
+          "type": "string"
+        },
+        "incident_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Incident Id",
+          "type": "string"
+        },
+        "projected": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProjectedRisk"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "null while nothing is isolated."
+        },
+        "scenario_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ScenarioId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The simulated action behind it; null while a response window holds the host."
+        }
+      },
+      "required": [
+        "incident_id",
+        "projected",
+        "scenario_id",
+        "explanation"
+      ],
+      "title": "RiskAfterResponse",
+      "type": "object"
+    },
+    "RiskLevel": {
+      "description": "Risk level derived from the score by C3's configurable thresholds (FR-20).",
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "title": "RiskLevel",
+      "type": "string"
+    },
+    "ScenarioId": {
+      "description": "Simulated response catalogue v0 (OD-20). Anything else is rejected (FR-44).",
+      "enum": [
+        "S1",
+        "S2",
+        "S3",
+        "S4"
+      ],
+      "title": "ScenarioId",
+      "type": "string"
+    },
+    "Severity": {
+      "description": "How serious a detection is by itself, before the asset is known (contracts 1.6).",
+      "enum": [
+        "critical",
+        "high",
+        "medium",
+        "low",
+        "info"
+      ],
+      "title": "Severity",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "One incident in the words of a GRC tool (M01-05). ICD offers it and sends it nowhere.",
+  "properties": {
+    "alerts": {
+      "items": {
+        "$ref": "#/$defs/GrcAlert"
+      },
+      "title": "Alerts",
+      "type": "array"
+    },
+    "breach": {
+      "enum": [
+        "none",
+        "confirmed",
+        "withdrawn"
+      ],
+      "title": "Breach",
+      "type": "string"
+    },
+    "containment_action": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "S1 to S3; null = no isolation chosen.",
+      "title": "Containment Action"
+    },
+    "containment_status": {
+      "enum": [
+        "not_contained",
+        "contained_simulated"
+      ],
+      "title": "Containment Status",
+      "type": "string"
+    },
+    "exercise_run_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Exercise Run Id"
+    },
+    "explanation": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Summary by the AI; a draft, never a decision.",
+      "title": "Explanation"
+    },
+    "explanation_by": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The model.",
+      "title": "Explanation By"
+    },
+    "format": {
+      "const": "icd-grc-incident-1",
+      "default": "icd-grc-incident-1",
+      "title": "Format",
+      "type": "string"
+    },
+    "generated_at": {
+      "format": "date-time",
+      "title": "Generated At",
+      "type": "string"
+    },
+    "incident_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Incident Id",
+      "type": "string"
+    },
+    "incident_type": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Incident Type"
+    },
+    "mitre_technique_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Of the first alert that names one.",
+      "title": "Mitre Technique Id"
+    },
+    "mitre_technique_ids": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Mitre Technique Ids",
+      "type": "array"
+    },
+    "mttc_sec": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Mttc Sec"
+    },
+    "mttd_sec": {
+      "minimum": 0,
+      "title": "Mttd Sec",
+      "type": "number"
+    },
+    "mttr_sec": {
+      "anyOf": [
+        {
+          "minimum": 0,
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Mttr Sec"
+    },
+    "residual": {
+      "$ref": "#/$defs/RiskAfterResponse",
+      "description": "Always projected: actions are simulated."
+    },
+    "residual_status": {
+      "description": "The level after the response, or none.",
+      "minLength": 1,
+      "title": "Residual Status",
+      "type": "string"
+    },
+    "review_approved": {
+      "title": "Review Approved",
+      "type": "boolean"
+    },
+    "risk_level": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Of the five levels of NIST SP 800-30.",
+      "title": "Risk Level"
+    },
+    "risk_reasons": {
+      "description": "Of the asset that decides the risk.",
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Risk Reasons",
+      "type": "array"
+    },
+    "status": {
+      "minLength": 1,
+      "title": "Status",
+      "type": "string"
+    },
+    "target_asset": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "ID in the asset register.",
+      "title": "Target Asset"
+    },
+    "target_host": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Target Host"
+    }
+  },
+  "required": [
+    "generated_at",
+    "incident_id",
+    "exercise_run_id",
+    "incident_type",
+    "status",
+    "target_asset",
+    "target_host",
+    "mitre_technique_id",
+    "mitre_technique_ids",
+    "alerts",
+    "risk_level",
+    "risk_reasons",
+    "explanation",
+    "explanation_by",
+    "mttd_sec",
+    "mttc_sec",
+    "mttr_sec",
+    "containment_action",
+    "containment_status",
+    "residual_status",
+    "residual",
+    "breach",
+    "review_approved"
+  ],
+  "title": "GrcRecord",
+  "type": "object"
+}

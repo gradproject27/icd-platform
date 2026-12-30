@@ -1,0 +1,57 @@
+{
+  "regulation": {
+    "regulation_id": 1,
+    "title": "Shop Law",
+    "issuer": "Example",
+    "filename": "shop-law.pdf",
+    "sha256": "ce385b6d380e6a2382fc917811ddb10b7d6751c2a4b69fb3bcf005d76bda7585",
+    "pages": 2,
+    "added_by": "soc-manager",
+    "added_at": "2026-12-30T00:26:50.907603Z",
+    "clauses": 3,
+    "duties": 2,
+    "waiting": 1
+  },
+  "clauses": [
+    {
+      "clause_id": 1,
+      "clause": "doc1:Article 1",
+      "ref": "Article 1",
+      "page": 1,
+      "text": "Every shop shall keep a log of its sales.",
+      "duties": [
+        {
+          "kind": "must",
+          "text": "Every shop shall keep a log of its sales."
+        }
+      ],
+      "state": "confirmed",
+      "reviewed_by": "soc-manager"
+    },
+    {
+      "clause_id": 2,
+      "clause": "doc1:Article 2",
+      "ref": "Article 2",
+      "page": 2,
+      "text": "A shop must not keep card data.",
+      "duties": [
+        {
+          "kind": "must_not",
+          "text": "A shop must not keep card data."
+        }
+      ],
+      "state": "confirmed",
+      "reviewed_by": "soc-manager"
+    },
+    {
+      "clause_id": 3,
+      "clause": "doc1:Article 3",
+      "ref": "Article 3",
+      "page": 2,
+      "text": "This law has three parts.",
+      "duties": [],
+      "state": "found",
+      "reviewed_by": null
+    }
+  ]
+}

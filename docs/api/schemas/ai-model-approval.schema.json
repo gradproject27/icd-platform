@@ -1,0 +1,22 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "model_id": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Model Id",
+      "type": "string"
+    },
+    "version": {
+      "minimum": 1,
+      "title": "Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "model_id",
+    "version"
+  ],
+  "title": "AiModelApproval",
+  "type": "object"
+}

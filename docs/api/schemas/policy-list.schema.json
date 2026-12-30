@@ -1,0 +1,148 @@
+{
+  "$defs": {
+    "PolicyClause": {
+      "additionalProperties": false,
+      "properties": {
+        "clause": {
+          "minLength": 1,
+          "title": "Clause",
+          "type": "string"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "clause",
+        "title"
+      ],
+      "title": "PolicyClause",
+      "type": "object"
+    },
+    "PolicyDocument": {
+      "additionalProperties": false,
+      "properties": {
+        "approved_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Approved At"
+        },
+        "approved_by": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Approved By"
+        },
+        "body": {
+          "minLength": 1,
+          "title": "Body",
+          "type": "string"
+        },
+        "clauses": {
+          "description": "Where the document comes from.",
+          "items": {
+            "$ref": "#/$defs/PolicyClause"
+          },
+          "title": "Clauses",
+          "type": "array"
+        },
+        "control": {
+          "minLength": 1,
+          "title": "Control",
+          "type": "string"
+        },
+        "control_title": {
+          "minLength": 1,
+          "title": "Control Title",
+          "type": "string"
+        },
+        "policy_id": {
+          "title": "Policy Id",
+          "type": "integer"
+        },
+        "tier": {
+          "enum": [
+            "policy",
+            "standard",
+            "procedure"
+          ],
+          "title": "Tier",
+          "type": "string"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "version": {
+          "title": "Version",
+          "type": "integer"
+        },
+        "written_at": {
+          "format": "date-time",
+          "title": "Written At",
+          "type": "string"
+        },
+        "written_by": {
+          "minLength": 1,
+          "title": "Written By",
+          "type": "string"
+        }
+      },
+      "required": [
+        "policy_id",
+        "control",
+        "control_title",
+        "tier",
+        "title",
+        "body",
+        "clauses",
+        "version",
+        "written_by",
+        "written_at",
+        "approved_by",
+        "approved_at"
+      ],
+      "title": "PolicyDocument",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "items": {
+      "items": {
+        "$ref": "#/$defs/PolicyDocument"
+      },
+      "title": "Items",
+      "type": "array"
+    },
+    "without": {
+      "description": "Controls that have no documents yet.",
+      "items": {
+        "$ref": "#/$defs/PolicyClause"
+      },
+      "title": "Without",
+      "type": "array"
+    }
+  },
+  "required": [
+    "items",
+    "without"
+  ],
+  "title": "PolicyList",
+  "type": "object"
+}

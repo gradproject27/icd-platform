@@ -30,6 +30,10 @@ export interface RatedAsset {
   environment?: string | null;
   explanation: string;
   /**
+   * The Risk Owner has confirmed the present impact of the asset; null when no asset is certain, or the match was stored before ICD kept this.
+   */
+  impact_confirmed?: boolean | null;
+  /**
    * The host or address in the events that was looked up.
    */
   name: string;

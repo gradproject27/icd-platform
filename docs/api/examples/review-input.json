@@ -1,0 +1,13 @@
+{
+  "root_cause": "The search field of the shop was not checked",
+  "lessons": "Test every form before a release",
+  "actions": [
+    {
+      "text": "Repair the search field",
+      "owner": "Head of E-commerce",
+      "due": "2027-01-10"
+    }
+  ],
+  "exercise_run_id": null,
+  "version": 0
+}

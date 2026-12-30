@@ -14,6 +14,18 @@
           "title": "Business Function",
           "type": "string"
         },
+        "confirmation": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Confirmation"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The last one."
+        },
         "created_at": {
           "format": "date-time",
           "title": "Created At",
@@ -52,11 +64,47 @@
           "title": "Owner",
           "type": "string"
         },
+        "profile": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/BusinessProfile"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Business facts behind the impact; null until entered."
+        },
         "protected": {
           "default": false,
           "description": "Never isolated, blocked or disabled automatically.",
           "title": "Protected",
           "type": "boolean"
+        },
+        "rating": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ImpactRating"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Worked out from the profile; null without one."
+        },
+        "rating_status": {
+          "default": "none",
+          "description": "none: no profile. unconfirmed: never confirmed. changed: the rating is not the one that was confirmed. confirmed: the Risk Owner agreed with this rating.",
+          "enum": [
+            "none",
+            "unconfirmed",
+            "changed",
+            "confirmed"
+          ],
+          "title": "Rating Status",
+          "type": "string"
         },
         "recovery_point_minutes": {
           "anyOf": [
@@ -173,6 +221,172 @@
       ],
       "title": "AssetIdentifier",
       "type": "object"
+    },
+    "BusinessProfile": {
+      "additionalProperties": false,
+      "description": "What a person enters. The recovery time (RTO) and point (RPO) are the asset's own.",
+      "properties": {
+        "catch_up_minutes": {
+          "description": "WRT: time to check and catch up afterwards.",
+          "maximum": 5256000,
+          "minimum": 0,
+          "title": "Catch Up Minutes",
+          "type": "integer"
+        },
+        "copy_interval_minutes": {
+          "description": "How often its data is copied.",
+          "maximum": 5256000,
+          "minimum": 0,
+          "title": "Copy Interval Minutes",
+          "type": "integer"
+        },
+        "data_class": {
+          "description": "The most sensitive data it holds.",
+          "enum": [
+            "payment",
+            "customer_personal",
+            "staff_personal",
+            "credentials",
+            "limited_personal",
+            "internal",
+            "encrypted_copies",
+            "public",
+            "synthetic"
+          ],
+          "title": "Data Class",
+          "type": "string"
+        },
+        "depends_on": {
+          "description": "Assets it cannot work without.",
+          "items": {
+            "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$",
+            "type": "string"
+          },
+          "maxItems": 64,
+          "title": "Depends On",
+          "type": "array"
+        },
+        "integrity": {
+          "$ref": "#/$defs/Level",
+          "description": "The damage that wrong or changed data would cause."
+        },
+        "max_downtime_minutes": {
+          "description": "MTD: the longest the business can be without it.",
+          "maximum": 5256000,
+          "minimum": 0,
+          "title": "Max Downtime Minutes",
+          "type": "integer"
+        },
+        "service": {
+          "description": "The business service it belongs to, such as Payments.",
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Service",
+          "type": "string"
+        },
+        "standards": {
+          "items": {
+            "maxLength": 80,
+            "minLength": 1,
+            "pattern": "^[^;]+$",
+            "type": "string"
+          },
+          "maxItems": 64,
+          "title": "Standards",
+          "type": "array"
+        }
+      },
+      "required": [
+        "service",
+        "data_class",
+        "integrity",
+        "catch_up_minutes",
+        "max_downtime_minutes",
+        "copy_interval_minutes"
+      ],
+      "title": "BusinessProfile",
+      "type": "object"
+    },
+    "Confirmation": {
+      "additionalProperties": false,
+      "description": "The Risk Owner's agreement with a rating, as it was then.",
+      "properties": {
+        "confirmed_at": {
+          "format": "date-time",
+          "title": "Confirmed At",
+          "type": "string"
+        },
+        "confirmed_by": {
+          "title": "Confirmed By",
+          "type": "string"
+        },
+        "note": {
+          "title": "Note",
+          "type": "string"
+        },
+        "rating": {
+          "$ref": "#/$defs/ImpactRating"
+        }
+      },
+      "required": [
+        "confirmed_by",
+        "confirmed_at",
+        "note",
+        "rating"
+      ],
+      "title": "Confirmation",
+      "type": "object"
+    },
+    "ImpactRating": {
+      "additionalProperties": false,
+      "description": "Worked out by code from the profile, never typed in.",
+      "properties": {
+        "availability": {
+          "$ref": "#/$defs/Level"
+        },
+        "confidentiality": {
+          "$ref": "#/$defs/Level"
+        },
+        "impact": {
+          "$ref": "#/$defs/Level",
+          "description": "The highest of the three."
+        },
+        "integrity": {
+          "$ref": "#/$defs/Level"
+        },
+        "rules_version": {
+          "default": "impact-v1",
+          "title": "Rules Version",
+          "type": "string"
+        },
+        "tier": {
+          "maximum": 4,
+          "minimum": 1,
+          "title": "Tier",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "confidentiality",
+        "integrity",
+        "availability",
+        "impact",
+        "tier"
+      ],
+      "title": "ImpactRating",
+      "type": "object"
+    },
+    "Level": {
+      "description": "The five levels of NIST SP 800-30, lowest first (contracts 1.9).",
+      "enum": [
+        "very_low",
+        "low",
+        "moderate",
+        "high",
+        "very_high"
+      ],
+      "title": "Level",
+      "type": "string"
     }
   },
   "additionalProperties": false,

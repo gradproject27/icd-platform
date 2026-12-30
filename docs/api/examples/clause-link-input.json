@@ -1,0 +1,5 @@
+{
+  "clause": "doc1:Article 1",
+  "control": "audit",
+  "reason": "The audit trail is a log that nobody can change"
+}

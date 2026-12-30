@@ -14,6 +14,7 @@ from pydantic import ValidationError
 from app.analysis.backends import BackendError
 from app.contracts import Event
 from app.correlation import correlate, load_config, load_risk_config, score_incident
+from app.correlation.levels import DEFAULT_RISK_CONFIG_PATH
 from app.opinion.calibration import (
     Calibrator,
     auc,
@@ -100,7 +101,8 @@ def _event(
 @pytest.mark.parametrize("incident", INCIDENTS, ids=lambda i: i.incident_id)
 def test_groups_are_c3_risk_groups(incident):
     """Same keys as C3's risk score: its top contributors are groups, and the counts agree."""
-    risk = score_incident(incident, BY_ID, NOW, NOW, load_risk_config(), load_config())
+    archived = load_risk_config(DEFAULT_RISK_CONFIG_PATH.with_name("risk-v0.3.toml"))
+    risk = score_incident(incident, BY_ID, NOW, NOW, archived, load_config())
     keys = {g.key for g in incident_groups(incident, BY_ID)}
     assert {(c.technique, c.entity) for c in risk.top_contributors} <= keys
     likelihood = next(f for f in risk.factors if f.name == "likelihood")

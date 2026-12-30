@@ -69,7 +69,9 @@ def test_from_the_upload_to_the_closed_incident(db, people, run_worker):
     assert first["risk"]["level"] == "high"
     assert "asset_unknown" not in first["risk"]["flags"]
     impact = next(f for f in first["risk"]["factors"] if f["name"] == "impact")
-    assert "tier 2 in the asset register" in impact["reason"]
+    # Registered, but the Risk Owner has confirmed no impact: High, and shown as assumed.
+    assert "assumed: the Risk Owner has not confirmed" in impact["reason"]
+    assert "impact_unconfirmed" in first["risk"]["flags"]
     evaluation = analyst.get(f"{url}/evaluation").json()
     assert evaluation["confidence"] >= 0.75
     assert evaluation["basis"] is not None

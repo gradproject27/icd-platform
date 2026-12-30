@@ -1,0 +1,38 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "contact": {
+      "description": "How to reach this person at night too.",
+      "maxLength": 300,
+      "minLength": 1,
+      "title": "Contact",
+      "type": "string"
+    },
+    "deputy": {
+      "anyOf": [
+        {
+          "maxLength": 120,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Deputy"
+    },
+    "person": {
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Person",
+      "type": "string"
+    }
+  },
+  "required": [
+    "person",
+    "contact"
+  ],
+  "title": "CsirtInput",
+  "type": "object"
+}

@@ -1,0 +1,63 @@
+{
+  "$defs": {
+    "Law": {
+      "enum": [
+        "egypt_pdpl",
+        "gdpr",
+        "pci_dss"
+      ],
+      "title": "Law",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "aware_at": {
+      "format": "date-time",
+      "title": "Aware At",
+      "type": "string"
+    },
+    "high_risk": {
+      "title": "High Risk",
+      "type": "boolean"
+    },
+    "laws": {
+      "items": {
+        "$ref": "#/$defs/Law"
+      },
+      "maxItems": 3,
+      "minItems": 1,
+      "title": "Laws",
+      "type": "array"
+    },
+    "people": {
+      "anyOf": [
+        {
+          "maximum": 2000000000,
+          "minimum": 0,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "People"
+    },
+    "what": {
+      "description": "Which data was exposed, and how that is known.",
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "What",
+      "type": "string"
+    }
+  },
+  "required": [
+    "what",
+    "laws",
+    "high_risk",
+    "aware_at"
+  ],
+  "title": "BreachInput",
+  "type": "object"
+}

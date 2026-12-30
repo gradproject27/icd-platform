@@ -1,0 +1,11 @@
+{
+  "title": "Filter in front of the web shop",
+  "cost": 40000,
+  "effects": [
+    {
+      "risk_id": 1,
+      "level_after": "moderate"
+    }
+  ],
+  "reason": "The supplier's test blocked this attack"
+}

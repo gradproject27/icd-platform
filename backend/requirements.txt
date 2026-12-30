@@ -7,3 +7,4 @@ psycopg[binary]==3.3.6
 python-multipart==0.0.32
 websockets==17.4
 argon2-cffi==25.1.0
+pypdf==7.4.2
