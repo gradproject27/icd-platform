@@ -8,7 +8,7 @@
 # confidence: how far a hit is trusted (0 to 1), an engineering judgement, not a measured rate.
 # attack_type: the ATT&CK technique name; its kill-chain stage and tactic are in
 # app/correlation/correlation.toml and tactics.toml.
-config_version = "detection-v3"  # v3: fortigate and suricata (findings, network scan rules)
+config_version = "detection-v4"  # v4: windows-kerberoasting; v3: fortigate and suricata
 
 # Findings of other security tools. Wazuh's levels run from 0 to 15; below min_level a finding is
 # stored as an event but does not raise an alert.
@@ -44,6 +44,7 @@ T1098 = "Account Manipulation"
 T1543 = "Create or Modify System Process"
 T1003 = "OS Credential Dumping"
 T1070 = "Indicator Removal"
+T1558 = "Steal or Forge Kerberos Tickets"
 
 # ---- sign-ins (Linux and Windows) ----------------------------------------------------------------
 
@@ -351,6 +352,30 @@ group_by = ["host"]
 window_minutes = 15
 false_positives = "Some installers."
 advice = "Stop the service and examine the program that it starts."
+
+[[rules]]
+id = "windows-kerberoasting"
+version = 1
+title = "One account asked for weak Kerberos tickets to many services"
+description = "Successful service tickets (4769) with RC4 encryption for at least 3 different service accounts, for one account from one address within 10 minutes."
+sources = ["windows-events", "otrf"]
+severity = "high"
+confidence = 0.7
+technique = "T1558"
+match = [
+  { field = "event_type", op = "is", value = ["credential_validation"] },
+  { field = "extra.EventID", op = "is", value = [4769] },
+  { field = "extra.TicketEncryptionType", op = "is", value = ["0x17", "0x18", "23", "24"] },
+  { field = "extra.Status", op = "is", value = ["0x0", "0"] },
+  # Not krbtgt and not a computer account (name ends with $): those tickets are normal.
+  { field = "extra.ServiceName", op = "regex", value = ['^(?!krbtgt$)(?!.*\$$).+$'] },
+]
+group_by = ["user", "src_ip"]
+window_minutes = 10
+min_events = 3
+distinct = "extra.ServiceName"
+false_positives = "Old systems or applications that still use RC4; one admin tool that lists many services."
+advice = "Check which service accounts were asked for, give them long random passwords and turn off RC4 for them."
 
 # ---- network devices (firewall and IDS) ----------------------------------------------------------
 

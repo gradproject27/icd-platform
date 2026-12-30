@@ -12,7 +12,7 @@
 # names (dataset page), not definitions we could read, so a row maps only what its name clearly
 # implies, each with a representative technique of that tactic from the same STIX data. When the
 # name implies nothing certain, the row is empty: no tactic is guessed.
-config_version = "tactics-v2"  # v2: techniques of the detection rules
+config_version = "tactics-v3"  # v3: T1558; v2: techniques of the detection rules
 
 [tactics]
 TA0001 = "Initial Access"
@@ -49,6 +49,7 @@ DoS = ["TA0040"]                   # T1498 Network Denial of Service
 "Valid Accounts" = ["TA0001"]                       # T1078
 "Brute Force" = ["TA0006"]                          # T1110
 "OS Credential Dumping" = ["TA0006"]                # T1003
+"Steal or Forge Kerberos Tickets" = ["TA0006"]      # T1558
 "Command and Scripting Interpreter" = ["TA0002"]    # T1059
 "Create Account" = ["TA0003"]                       # T1136
 "Create or Modify System Process" = ["TA0003"]      # T1543
