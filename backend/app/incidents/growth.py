@@ -17,7 +17,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
-from sqlalchemy import exists, func, select
+from sqlalchemy import ColumnElement, exists, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -36,6 +36,7 @@ from app.incidents.store import (
     _register,
     _snapshots,
     link_rows,
+    risk_key,
     write_incidents,
 )
 from app.jobs.queue import unfinished_uploads
@@ -70,6 +71,22 @@ def _reach(config: CorrelationConfig) -> timedelta:
     return max(config.window, config.escalated_window)
 
 
+def undecided() -> ColumnElement[bool]:
+    """Nobody has decided anything about the incident. The query must also hold its lifecycle row
+    and its case row, by outer joins."""
+    decided = exists().where(
+        StatusHistoryRow.incident_id == IncidentRow.incident_id,
+        StatusHistoryRow.transition_id.not_in(_UNDECIDED_STEPS),
+    )
+    return (
+        func.coalesce(IncidentLifecycleRow.status, IncidentStatus.NEW.value).in_(
+            [s.value for s in _UNDECIDED_STATES]
+        )
+        & ~decided
+        & IncidentCaseRow.verdict.is_(None)
+    )
+
+
 def _states(session: Session, upload_id: str, dataset_id: str, reach: timedelta) -> dict[str, bool]:
     """The stored incidents of the source that an event of this upload could be related to."""
     first, last = session.execute(
@@ -79,19 +96,8 @@ def _states(session: Session, upload_id: str, dataset_id: str, reach: timedelta)
     ).one()
     if first is None:
         return {}
-    decided = exists().where(
-        StatusHistoryRow.incident_id == IncidentRow.incident_id,
-        StatusHistoryRow.transition_id.not_in(_UNDECIDED_STEPS),
-    )
-    is_open = (
-        func.coalesce(IncidentLifecycleRow.status, IncidentStatus.NEW.value).in_(
-            [s.value for s in _UNDECIDED_STATES]
-        )
-        & ~decided
-        & IncidentCaseRow.verdict.is_(None)
-    )
     rows = session.execute(
-        select(IncidentRow.incident_id, is_open)
+        select(IncidentRow.incident_id, undecided())
         .join(UploadRow, UploadRow.upload_id == IncidentRow.upload_id)
         .outerjoin(
             IncidentLifecycleRow, IncidentLifecycleRow.incident_id == IncidentRow.incident_id
@@ -294,7 +300,7 @@ class Growth:
         _record_assessments(session, self.upload_id, plan.grown, plan.assets)
         changed = sorted(
             [*plan.grown, *plan.new],
-            key=lambda i: (-(i.risk.score if i.risk else -1), i.first_event_at, i.incident_id),
+            key=lambda i: (*risk_key(i), i.first_event_at, i.incident_id),
         )
         return [i.incident_id for i in changed]
 

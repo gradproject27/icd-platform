@@ -1,0 +1,79 @@
+{
+  "round": {
+    "round_id": 1,
+    "title": "First round",
+    "method": "nist-v2",
+    "state": "closed",
+    "items": 3,
+    "started_by": "soc-manager",
+    "started_at": "2026-12-30T00:26:49.866417Z",
+    "ended_at": "2026-12-30T00:26:50.669914Z",
+    "finished_raters": 3,
+    "other_raters": 0,
+    "rated_by_me": 0,
+    "may_rate": false
+  },
+  "raters": 3,
+  "exact": {
+    "count": 2,
+    "share": 0.6666666666666666,
+    "low": 0.2076595988078242,
+    "high": 0.9385080559790691
+  },
+  "within_one": {
+    "count": 3,
+    "share": 1.0,
+    "low": 0.43850296436068037,
+    "high": 1.0
+  },
+  "kappa": 0.0,
+  "people_exact": 0.3333333333333333,
+  "people_kappa": 0.4985294117647059,
+  "icd_lower": 0,
+  "icd_higher": 1,
+  "enough_items": false,
+  "items": [
+    {
+      "number": 3,
+      "incident_id": "inc-fb591c26fa67edfe",
+      "icd": "high",
+      "people": "moderate",
+      "votes": {
+        "very_low": 0,
+        "low": 1,
+        "moderate": 2,
+        "high": 0,
+        "very_high": 0
+      },
+      "steps": 1
+    },
+    {
+      "number": 1,
+      "incident_id": "inc-5bef20abcfd10853",
+      "icd": "high",
+      "people": "high",
+      "votes": {
+        "very_low": 0,
+        "low": 0,
+        "moderate": 0,
+        "high": 2,
+        "very_high": 1
+      },
+      "steps": 0
+    },
+    {
+      "number": 2,
+      "incident_id": "inc-a3b3608ec5ad5041",
+      "icd": "high",
+      "people": "high",
+      "votes": {
+        "very_low": 0,
+        "low": 0,
+        "moderate": 1,
+        "high": 2,
+        "very_high": 0
+      },
+      "steps": 0
+    }
+  ]
+}

@@ -1,0 +1,131 @@
+{
+  "incident_id": "inc-1e5e291d4cdbe276",
+  "breach": {
+    "what": "Rows of the order table were read",
+    "laws": [
+      "egypt_pdpl"
+    ],
+    "people": 120,
+    "high_risk": false,
+    "aware_at": "2026-12-29T23:11:30.731256Z",
+    "confirmed_by": "soc-manager",
+    "confirmed_at": "2026-12-30T00:11:30.735646Z",
+    "withdrawn_by": null,
+    "withdrawn_at": null,
+    "withdraw_reason": null
+  },
+  "withdrawn": [],
+  "personal_data": [],
+  "unknown_assets": 0,
+  "duties": [
+    {
+      "key": "pdpl_centre",
+      "law": "egypt_pdpl",
+      "clause": "Article 7",
+      "text": "Report the breach to the Personal Data Protection Centre.",
+      "period": "72 hours from awareness; at once when national security is concerned",
+      "role": "data_protection_officer",
+      "deadline_id": 1,
+      "due_at": "2027-01-01T23:11:30.731256Z",
+      "met_at": null,
+      "met_by": null
+    },
+    {
+      "key": "pdpl_people",
+      "law": "egypt_pdpl",
+      "clause": "Article 7",
+      "text": "Tell the affected people what happened and what was done.",
+      "period": "3 working days from the report to the centre; public holidays are not known to ICD",
+      "role": "communications",
+      "deadline_id": null,
+      "due_at": null,
+      "met_at": null,
+      "met_by": null
+    }
+  ],
+  "call_now": [
+    {
+      "role": "incident_lead",
+      "title": "Incident lead",
+      "duty": "Leads the case and keeps the order of the work.",
+      "called": "Every incident with a High risk",
+      "person": "Omar Adel",
+      "deputy": "Sara Nabil",
+      "contact": "Extension 101",
+      "changed_by": "soc-manager",
+      "changed_at": "2026-12-30T00:11:30.712032Z"
+    },
+    {
+      "role": "technical_lead",
+      "title": "Technical lead",
+      "duty": "Contains the attack, keeps the evidence and restores the systems.",
+      "called": "Every incident with a High risk",
+      "person": null,
+      "deputy": null,
+      "contact": null,
+      "changed_by": null,
+      "changed_at": null
+    },
+    {
+      "role": "data_protection_officer",
+      "title": "Data protection officer",
+      "duty": "Reports to the authority and keeps the breach record.",
+      "called": "A confirmed breach of personal data",
+      "person": "Nour Hassan",
+      "deputy": null,
+      "contact": "Extension 140",
+      "changed_by": "soc-manager",
+      "changed_at": "2026-12-30T00:11:30.725045Z"
+    },
+    {
+      "role": "legal",
+      "title": "Legal adviser",
+      "duty": "Says which laws and contracts apply, and checks every report.",
+      "called": "A confirmed breach of personal data",
+      "person": null,
+      "deputy": null,
+      "contact": null,
+      "changed_by": null,
+      "changed_at": null
+    },
+    {
+      "role": "communications",
+      "title": "Communications",
+      "duty": "Informs the affected people, customers and partners.",
+      "called": "A duty to inform people, or a report that is due within 24 hours",
+      "person": null,
+      "deputy": null,
+      "contact": null,
+      "changed_by": null,
+      "changed_at": null
+    },
+    {
+      "role": "management",
+      "title": "Management",
+      "duty": "Decides on money, on closing a service and on what is accepted.",
+      "called": "A High risk on a critical asset, or a report that is overdue",
+      "person": null,
+      "deputy": null,
+      "contact": null,
+      "changed_by": null,
+      "changed_at": null
+    }
+  ],
+  "laws": [
+    {
+      "law": "egypt_pdpl",
+      "title": "Egypt PDPL (Law 151 of 2020)",
+      "applies": "Personal data of people in Egypt"
+    },
+    {
+      "law": "gdpr",
+      "title": "GDPR",
+      "applies": "Personal data of people in the European Union"
+    },
+    {
+      "law": "pci_dss",
+      "title": "PCI DSS",
+      "applies": "Payment card data"
+    }
+  ]
+}

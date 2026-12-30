@@ -20,7 +20,13 @@ export interface SlaTargets {
  * via the `definition` "SlaTarget".
  */
 export interface SlaTarget {
+  contain_minutes?: number | null;
   decide_minutes: number;
+  /**
+   * null keeps the target.
+   */
+  detect_minutes?: number | null;
   level: RiskLevel;
+  recover_minutes?: number | null;
   take_minutes: number;
 }

@@ -16,6 +16,7 @@ export function answerSoc(url: unknown, { alerts = [], file = {}, related = [], 
   if (path === "/api/alerts") return jsonResponse({ items: alerts, total: alerts.length, limit: 200, offset: 0 });
   if (path === "/api/case-owners") return jsonResponse({ items: ["dana", "omar"] });
   if (path.endsWith("/related")) return jsonResponse({ items: related });
+  if (path.endsWith("/risk-after-response")) return jsonResponse({ incident_id: id, projected: null, scenario_id: null, explanation: "No response was carried out, so the risk is as it was rated." });
   if (path.endsWith("/case")) return jsonResponse(caseFile(id, file));
   if (path.endsWith("/response-preview")) {
     return jsonResponse({

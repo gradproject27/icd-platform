@@ -1,0 +1,6 @@
+{
+  "source": "gdpr:Art. 17",
+  "target": "iso27001:A.5.28",
+  "approve": true,
+  "decision": "The stricter rule is followed"
+}

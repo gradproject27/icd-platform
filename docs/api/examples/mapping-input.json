@@ -1,0 +1,7 @@
+{
+  "source": "pci:6.2.4",
+  "target": "gdpr:Art. 32",
+  "relation": "partial",
+  "reason": "Both ask for safe code",
+  "difference": "GDPR names no attack"
+}

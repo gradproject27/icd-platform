@@ -1,0 +1,127 @@
+{
+  "incident_id": "inc-1e5e291d4cdbe276",
+  "finished": true,
+  "what": "Exploit Public-Facing Application on web-01, risk high.",
+  "times": {
+    "first_event_at": "2026-12-28T02:51:01Z",
+    "detected_at": "2026-12-30T00:11:30.531044Z",
+    "contained_at": "2026-12-30T00:11:30.805058Z",
+    "recovered_at": "2026-12-30T00:11:30.805058Z",
+    "mttd_sec": 163229.531044,
+    "mttc_sec": 0.274014,
+    "mttr_sec": 0.274014
+  },
+  "checks": [
+    {
+      "step": "detect",
+      "seconds": 163229.531044,
+      "target_minutes": 60,
+      "met": false
+    },
+    {
+      "step": "contain",
+      "seconds": 0.274014,
+      "target_minutes": 240,
+      "met": true
+    },
+    {
+      "step": "recover",
+      "seconds": 0.274014,
+      "target_minutes": 1440,
+      "met": true
+    }
+  ],
+  "recovery_limit": "web-01 must work again within 60 minutes.",
+  "timeline": [
+    {
+      "at": "2026-12-28T02:51:01Z",
+      "text": "The first event of the attack",
+      "who": null
+    },
+    {
+      "at": "2026-12-28T03:24:58Z",
+      "text": "The last event of the attack",
+      "who": null
+    },
+    {
+      "at": "2026-12-30T00:11:30.644445Z",
+      "text": "The response window opened",
+      "who": null
+    },
+    {
+      "at": "2026-12-30T00:11:30.735646Z",
+      "text": "The breach of personal data was confirmed",
+      "who": "soc-manager"
+    },
+    {
+      "at": "2026-12-30T00:11:30.793254Z",
+      "text": "A decision was recorded",
+      "who": "soc-analyst"
+    },
+    {
+      "at": "2026-12-30T00:11:30.805058Z",
+      "text": "The host was isolated (simulated)",
+      "who": null
+    },
+    {
+      "at": "2026-12-30T00:11:30.805058Z",
+      "text": "The case was resolved",
+      "who": null
+    },
+    {
+      "at": "2026-12-30T00:11:30.828439Z",
+      "text": "The verdict was recorded",
+      "who": "soc-analyst"
+    },
+    {
+      "at": "2026-12-30T00:11:30.849166Z",
+      "text": "The case was closed",
+      "who": "soc-analyst"
+    }
+  ],
+  "findings": [
+    {
+      "kind": "improve",
+      "text": "The attack was detected after the target of 60 minutes.",
+      "proposal": "Send the logs more often, or add a rule that sees this attack earlier."
+    },
+    {
+      "kind": "good",
+      "text": "The attack was contained inside the target of 240 minutes.",
+      "proposal": null
+    },
+    {
+      "kind": "good",
+      "text": "The attack was closed inside the target of 1440 minutes.",
+      "proposal": null
+    },
+    {
+      "kind": "improve",
+      "text": "The attack worked on web-01.",
+      "proposal": "Find why it worked on web-01, repair it and test it again."
+    },
+    {
+      "kind": "improve",
+      "text": "No playbook was used.",
+      "proposal": "Write or choose a playbook for Exploit Public-Facing Application."
+    }
+  ],
+  "written": {
+    "root_cause": "The search field of the shop was not checked",
+    "lessons": "Test every form before a release",
+    "actions": [
+      {
+        "text": "Repair the search field",
+        "owner": "Head of E-commerce",
+        "due": "2027-01-10"
+      }
+    ],
+    "exercise_run_id": null,
+    "version": 1,
+    "written_by": "soc-analyst",
+    "written_at": "2026-12-30T00:11:30.759498Z",
+    "approved_by": "soc-manager",
+    "approved_at": "2026-12-30T00:11:30.867197Z"
+  },
+  "changed_since_approval": false
+}

@@ -1,0 +1,100 @@
+{
+  "$defs": {
+    "Regulation": {
+      "additionalProperties": false,
+      "properties": {
+        "added_at": {
+          "format": "date-time",
+          "title": "Added At",
+          "type": "string"
+        },
+        "added_by": {
+          "minLength": 1,
+          "title": "Added By",
+          "type": "string"
+        },
+        "clauses": {
+          "minimum": 0,
+          "title": "Clauses",
+          "type": "integer"
+        },
+        "duties": {
+          "minimum": 0,
+          "title": "Duties",
+          "type": "integer"
+        },
+        "filename": {
+          "minLength": 1,
+          "title": "Filename",
+          "type": "string"
+        },
+        "issuer": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Issuer"
+        },
+        "pages": {
+          "minimum": 0,
+          "title": "Pages",
+          "type": "integer"
+        },
+        "regulation_id": {
+          "title": "Regulation Id",
+          "type": "integer"
+        },
+        "sha256": {
+          "minLength": 1,
+          "title": "Sha256",
+          "type": "string"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "waiting": {
+          "description": "Articles that no person has looked at.",
+          "minimum": 0,
+          "title": "Waiting",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "regulation_id",
+        "title",
+        "issuer",
+        "filename",
+        "sha256",
+        "pages",
+        "added_by",
+        "added_at",
+        "clauses",
+        "duties",
+        "waiting"
+      ],
+      "title": "Regulation",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "items": {
+      "items": {
+        "$ref": "#/$defs/Regulation"
+      },
+      "title": "Items",
+      "type": "array"
+    }
+  },
+  "required": [
+    "items"
+  ],
+  "title": "RegulationList",
+  "type": "object"
+}

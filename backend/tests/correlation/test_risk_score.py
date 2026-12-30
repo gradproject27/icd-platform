@@ -1,4 +1,6 @@
-"""Risk score v0 (T2-09): the team's method of 29 Oct 2026, its goals and its edge cases."""
+"""The formula before NIST SP 800-30 (risk-v0.3.toml, kept so that older scores can be explained):
+the team's method of 29 Oct 2026, its goals and its edge cases. test_nist_risk.py has the present
+one."""
 
 import json
 import random
@@ -18,6 +20,7 @@ from app.correlation import (
     score_incident,
     score_incidents,
 )
+from app.correlation.levels import DEFAULT_RISK_CONFIG_PATH
 from app.correlation.risk import RiskConfig, _round_half_up, entity_of, event_strength
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -26,10 +29,11 @@ EVENTS = [
     Event.model_validate(e)
     for e in json.loads((FIXTURES / "events.json").read_text(encoding="utf-8"))
 ]
-EXPECTED_RISK = json.loads((FIXTURES / "expected-risk.json").read_text(encoding="utf-8"))
+EXPECTED_RISK = json.loads((FIXTURES / "expected-risk-v0.3.json").read_text(encoding="utf-8"))
 NOW = datetime(2026, 1, 16, tzinfo=UTC)
 CORRELATION = load_config()
-RISK = load_risk_config(assets_path=FIXTURES / "assets.toml")
+ARCHIVE = DEFAULT_RISK_CONFIG_PATH.with_name("risk-v0.3.toml")
+RISK = load_risk_config(ARCHIVE, FIXTURES / "assets.toml")
 T0 = datetime(2026, 1, 15, 9, 0, tzinfo=UTC)
 
 
@@ -366,7 +370,7 @@ def test_round_half_up():
 
 
 def test_production_config_has_no_assets_so_every_real_asset_is_unknown():
-    production = load_risk_config()
+    production = load_risk_config(ARCHIVE)
     assert production.assets == ()
     assert (
         RiskFlag.ASSET_UNKNOWN

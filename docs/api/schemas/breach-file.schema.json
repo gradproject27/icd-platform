@@ -1,0 +1,436 @@
+{
+  "$defs": {
+    "Breach": {
+      "additionalProperties": false,
+      "properties": {
+        "aware_at": {
+          "description": "When the organisation learned of it.",
+          "format": "date-time",
+          "title": "Aware At",
+          "type": "string"
+        },
+        "confirmed_at": {
+          "format": "date-time",
+          "title": "Confirmed At",
+          "type": "string"
+        },
+        "confirmed_by": {
+          "minLength": 1,
+          "title": "Confirmed By",
+          "type": "string"
+        },
+        "high_risk": {
+          "description": "A high risk for the people, by the judgement of a person.",
+          "title": "High Risk",
+          "type": "boolean"
+        },
+        "laws": {
+          "items": {
+            "$ref": "#/$defs/Law"
+          },
+          "title": "Laws",
+          "type": "array"
+        },
+        "people": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How many people; null = not known yet.",
+          "title": "People"
+        },
+        "what": {
+          "minLength": 1,
+          "title": "What",
+          "type": "string"
+        },
+        "withdraw_reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Withdraw Reason"
+        },
+        "withdrawn_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Withdrawn At"
+        },
+        "withdrawn_by": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Withdrawn By"
+        }
+      },
+      "required": [
+        "what",
+        "laws",
+        "people",
+        "high_risk",
+        "aware_at",
+        "confirmed_by",
+        "confirmed_at",
+        "withdrawn_by",
+        "withdrawn_at",
+        "withdraw_reason"
+      ],
+      "title": "Breach",
+      "type": "object"
+    },
+    "CsirtRole": {
+      "additionalProperties": false,
+      "properties": {
+        "called": {
+          "description": "When this role is called.",
+          "minLength": 1,
+          "title": "Called",
+          "type": "string"
+        },
+        "changed_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Changed At"
+        },
+        "changed_by": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Changed By"
+        },
+        "contact": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Contact"
+        },
+        "deputy": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Deputy"
+        },
+        "duty": {
+          "minLength": 1,
+          "title": "Duty",
+          "type": "string"
+        },
+        "person": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "null = nobody is named.",
+          "title": "Person"
+        },
+        "role": {
+          "$ref": "#/$defs/Role"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "role",
+        "title",
+        "duty",
+        "called",
+        "person",
+        "deputy",
+        "contact",
+        "changed_by",
+        "changed_at"
+      ],
+      "title": "CsirtRole",
+      "type": "object"
+    },
+    "Duty": {
+      "additionalProperties": false,
+      "description": "One thing that a law asks for. Without a fixed period there is no clock, only the duty.",
+      "properties": {
+        "clause": {
+          "minLength": 1,
+          "title": "Clause",
+          "type": "string"
+        },
+        "deadline_id": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The running deadline; null = no clock.",
+          "title": "Deadline Id"
+        },
+        "due_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Due At"
+        },
+        "key": {
+          "minLength": 1,
+          "title": "Key",
+          "type": "string"
+        },
+        "law": {
+          "$ref": "#/$defs/Law"
+        },
+        "met_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Met At"
+        },
+        "met_by": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Met By"
+        },
+        "period": {
+          "minLength": 1,
+          "title": "Period",
+          "type": "string"
+        },
+        "role": {
+          "$ref": "#/$defs/Role"
+        },
+        "text": {
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "law",
+        "clause",
+        "text",
+        "period",
+        "role",
+        "deadline_id",
+        "due_at",
+        "met_at",
+        "met_by"
+      ],
+      "title": "Duty",
+      "type": "object"
+    },
+    "Law": {
+      "enum": [
+        "egypt_pdpl",
+        "gdpr",
+        "pci_dss"
+      ],
+      "title": "Law",
+      "type": "string"
+    },
+    "LawChoice": {
+      "additionalProperties": false,
+      "properties": {
+        "applies": {
+          "minLength": 1,
+          "title": "Applies",
+          "type": "string"
+        },
+        "law": {
+          "$ref": "#/$defs/Law"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "law",
+        "title",
+        "applies"
+      ],
+      "title": "LawChoice",
+      "type": "object"
+    },
+    "PersonalData": {
+      "additionalProperties": false,
+      "properties": {
+        "asset_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Asset Id",
+          "type": "string"
+        },
+        "holds": {
+          "minLength": 1,
+          "title": "Holds",
+          "type": "string"
+        }
+      },
+      "required": [
+        "asset_id",
+        "holds"
+      ],
+      "title": "PersonalData",
+      "type": "object"
+    },
+    "Role": {
+      "description": "The incident response team (CSIRT). A person holds a role; an ICD account is not needed.",
+      "enum": [
+        "incident_lead",
+        "technical_lead",
+        "data_protection_officer",
+        "legal",
+        "communications",
+        "management"
+      ],
+      "title": "Role",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "ICD sends no report to anyone.",
+  "properties": {
+    "breach": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Breach"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "null: nobody confirmed that data was exposed."
+    },
+    "call_now": {
+      "description": "By the rules of each role, at this moment.",
+      "items": {
+        "$ref": "#/$defs/CsirtRole"
+      },
+      "title": "Call Now",
+      "type": "array"
+    },
+    "duties": {
+      "items": {
+        "$ref": "#/$defs/Duty"
+      },
+      "title": "Duties",
+      "type": "array"
+    },
+    "incident_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Incident Id",
+      "type": "string"
+    },
+    "laws": {
+      "items": {
+        "$ref": "#/$defs/LawChoice"
+      },
+      "title": "Laws",
+      "type": "array"
+    },
+    "personal_data": {
+      "description": "Attacked assets that hold personal data by the business profile. A reason to look, never a proof that data was exposed.",
+      "items": {
+        "$ref": "#/$defs/PersonalData"
+      },
+      "title": "Personal Data",
+      "type": "array"
+    },
+    "unknown_assets": {
+      "description": "Attacked assets whose data nobody has described.",
+      "minimum": 0,
+      "title": "Unknown Assets",
+      "type": "integer"
+    },
+    "withdrawn": {
+      "items": {
+        "$ref": "#/$defs/Breach"
+      },
+      "title": "Withdrawn",
+      "type": "array"
+    }
+  },
+  "required": [
+    "incident_id",
+    "breach",
+    "withdrawn",
+    "personal_data",
+    "unknown_assets",
+    "duties",
+    "call_now",
+    "laws"
+  ],
+  "title": "BreachFile",
+  "type": "object"
+}

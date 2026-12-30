@@ -89,6 +89,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { to: "/advisor", label: PAGE_LABELS.advisor, hint: "What ICD cannot see yet", icon: <IconCompass />, needs: "configuration.read" },
       { to: "/entities", label: PAGE_LABELS.entities, hint: "The riskiest hosts, accounts and addresses", icon: <IconReview />, needs: "incidents.read", key: "e" },
       { to: "/vulnerabilities", label: PAGE_LABELS.vulnerabilities, hint: "Known weaknesses of your assets", icon: <IconWeakness />, needs: "assets.read", key: "v" },
+      { to: "/risk-register", label: PAGE_LABELS.riskRegister, hint: "Mitigate, transfer, avoid or accept each risk", icon: <IconReview />, needs: "risks.read" },
     ],
   },
   {
@@ -96,6 +97,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { to: "/playbooks", label: PAGE_LABELS.playbooks, hint: "Steps to follow for a kind of incident", icon: <IconPlaybook />, needs: "configuration.read", key: "p" },
       { to: "/responses", label: PAGE_LABELS.responses, hint: "Simulated actions and blocks", icon: <IconSimulated />, needs: "incidents.read" },
+      { to: "/response-team", label: PAGE_LABELS.responseTeam, hint: "Who to call when something serious happens", icon: <IconTeam />, needs: "incidents.read" },
       { to: "/decoys", label: PAGE_LABELS.decoys, hint: "Bait that nobody should ever touch", icon: <IconDecoy />, needs: "incidents.read" },
       { to: "/file-integrity", label: PAGE_LABELS.fileIntegrity, hint: "Changed files, as Wazuh reported them", icon: <IconFileCheck />, needs: "incidents.read_raw" },
     ],
@@ -112,6 +114,8 @@ export const NAV_GROUPS: NavGroup[] = [
       { to: "/access-review", label: PAGE_LABELS.accessReview, hint: "Accounts that nobody uses or needs", icon: <IconReview />, needs: "compliance.read" },
       { to: "/expected-activity", label: PAGE_LABELS.expected, hint: "Activity your team has explained", icon: <IconShield />, needs: "incidents.read" },
       { to: "/compliance", label: PAGE_LABELS.compliance, hint: "What the platform can prove about itself", icon: <IconShield />, needs: "compliance.read" },
+      { to: "/governance", label: PAGE_LABELS.governance, hint: "Laws, controls, policies, AI models and budget", icon: <IconReview />, needs: "compliance.read" },
+      { to: "/blind-rating", label: PAGE_LABELS.blindRating, hint: "Do people agree with ICD's risk levels?", icon: <IconCompass />, needs: "risks.read" },
       { to: "/team", label: PAGE_LABELS.team, hint: "Who carries which work", icon: <IconTeam />, needs: "soc.manage" },
       { to: "/sla", label: PAGE_LABELS.sla, hint: "Targets for taking and deciding incidents", icon: <IconClock />, needs: "incidents.read" },
       { to: "/digest", label: PAGE_LABELS.digest, hint: "One page for people who do not use ICD", icon: <IconReport />, needs: "incidents.read" },

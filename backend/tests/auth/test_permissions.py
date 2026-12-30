@@ -31,6 +31,7 @@ EXPECTED = {
     "uploads.create": {A, P},
     "assets.read": {A, M, R, U, P},
     "assets.write": {R, P},
+    "assets.confirm": {R},
     "configuration.read": {A, M, R, U, P},
     "audit.read": {U, P},
     "users.manage": {P},
@@ -39,6 +40,13 @@ EXPECTED = {
     "connectors.manage": {P},
     "soc.manage": {M},
     "compliance.read": {M, R, U, P},
+    "risks.read": {A, M, R, U},
+    "risks.write": {A, M, R},
+    "risks.sign": {R},
+    "breaches.confirm": {M, R},
+    "governance.write": {M, R},
+    "governance.approve": {R},
+    "ratings.give": {A, M, R},
 }
 
 
@@ -82,7 +90,9 @@ def call(client, method, path):
     url = path.format(upload_id="x", job_id="x", incident_id="x", event_id="x", username="x",
                       asset_id="x", alert_id="x", sha256="0" * 64, rule_id="x",
                       entry_id=1, indicator_id=1, vulnerability_id=1, task_id=1, deadline_id=1,
-                      playbook_id="x", view_id=1, connector_id="x")  # fmt: skip
+                      playbook_id="x", view_id=1, risk_id=1, regulation_id=1,
+                      policy_id=1, round_id=1, number=1, option_id=1, connector_id="x",
+                      role="legal")  # fmt: skip
     return client.request(method, url)
 
 

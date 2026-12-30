@@ -110,6 +110,7 @@ export const SAFETY_REASON_LABELS: Record<SafetyReason, string> = {
   critical_asset: "the asset is critical (tier 1 or 2)",
   asset_unknown: "the asset is not in the register",
   asset_uncertain: "the register does not say for certain which asset it is",
+  impact_unconfirmed: "the Risk Owner has not confirmed the impact of the asset",
 };
 
 export const SEVERITY_UNAVAILABLE_LABEL = "Severity unavailable";
@@ -194,6 +195,31 @@ export const AUDIT_EVENT_LABELS: Record<AuditEventType, string> = {
   "connector.changed": "Connector changed",
   "access.reviewed": "Account reviewed",
   "copilot.asked": "Copilot asked",
+  "asset.rating_confirmed": "Asset impact confirmed",
+  "company.changed": "Company details changed",
+  "risk.registered": "Risk put on the register",
+  "risk.treatment_chosen": "Risk treatment chosen",
+  "risk.acceptance_decided": "Risk acceptance signed or refused",
+  "risk.acceptance_ended": "Risk acceptance ended",
+  "risk.closed": "Risk closed",
+  "breach.confirmed": "Breach of personal data confirmed",
+  "breach.withdrawn": "Breach withdrawn",
+  "csirt.changed": "Response team changed",
+  "review.written": "Review written",
+  "review.approved": "Review approved",
+  "governance.link_added": "Clause linked to a control",
+  "governance.mapping_proposed": "Mapping of two clauses proposed",
+  "governance.mapping_decided": "Mapping of two clauses decided",
+  "governance.regulation_added": "Regulation added",
+  "governance.clauses_reviewed": "Articles confirmed or rejected",
+  "governance.policy_changed": "Policy document changed",
+  "governance.policy_approved": "Policy document approved",
+  "governance.model_described": "AI model described",
+  "governance.model_approved": "AI model approved",
+  "governance.option_changed": "Budget option changed",
+  "rating.round_started": "Blind rating started",
+  "rating.given": "Blind rating given",
+  "rating.round_ended": "Blind rating ended",
 };
 
 export const AUDIT_RESULT_LABELS: Record<AuditResult, string> = {
@@ -227,6 +253,8 @@ export const RISK_FLAG_LABELS: Record<RiskFlag, string> = {
   needs_review: "Confidence uncertain at 95%: review the evidence",
   llm_pending: "Initial score: the LLM opinion has not run yet",
   llm_unavailable: "LLM opinion unavailable: initial score kept",
+  impact_unconfirmed: "Impact waiting for the Risk Owner: the last confirmed one is used, or High if there is none",
+  attack_type_unknown: "Attack type not known",
 };
 
 export const LINK_KEY_LABELS: Record<LinkKey, string> = {
@@ -239,6 +267,7 @@ export const LINK_KEY_LABELS: Record<LinkKey, string> = {
 export const NO_FREEZE_REASON_LABELS: Record<string, string> = {
   analysis_not_valid: "The analysis is not valid",
   risk_not_high: "Risk level is not High",
+  attack_not_clear: "Risk is not High, and the attack is not certain and harmful enough on the target",
   confidence_below_threshold: "Confidence is below 0.75",
   window_already_open: "A response window is already open",
   no_target_host: "No host to isolate",
@@ -268,6 +297,10 @@ export const PAGE_LABELS = {
   advisor: "Coverage Advisor",
   entities: "Entity Risk",
   vulnerabilities: "Vulnerabilities",
+  riskRegister: "Risk Register",
+  responseTeam: "Response Team",
+  governance: "Governance",
+  blindRating: "Blind Rating",
   playbooks: "Playbooks",
   responses: "Response Center",
   decoys: "Honeytokens",
@@ -300,6 +333,7 @@ export const INCIDENT_SUBPAGE_LABELS = {
   copilot: "Copilot",
   graph: "Entity graph",
   audit: "Audit trail",
+  review: "Review",
 } as const;
 
 // The first tab of the incident workspace (SOC UI phase 5): the incident detail page itself.

@@ -43,8 +43,25 @@ class AssetRow(Base):
     protected: Mapped[bool] = mapped_column(Boolean)
     recovery_time_minutes: Mapped[int | None] = mapped_column(Integer)
     recovery_point_minutes: Mapped[int | None] = mapped_column(Integer)
+    # Migration 0018: BusinessProfile, and the last Confirmation by the Risk Owner.
+    profile: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
+    confirmation: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
     version: Mapped[int] = mapped_column(Integer)
     created_at: Mapped[datetime] = mapped_column(Timestamp)
+    updated_at: Mapped[datetime] = mapped_column(Timestamp)
+    updated_by: Mapped[str] = mapped_column(String(128))
+
+
+class CompanyRow(Base):
+    """The one organisation this installation protects."""
+
+    __tablename__ = "company"
+    __table_args__ = (CheckConstraint("company_id = 1", name="company_only_one"),)
+
+    company_id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
+    name: Mapped[str] = mapped_column(Text)
+    sector: Mapped[str] = mapped_column(Text)
+    size: Mapped[str] = mapped_column(String(16))
     updated_at: Mapped[datetime] = mapped_column(Timestamp)
     updated_by: Mapped[str] = mapped_column(String(128))
 
@@ -77,7 +94,7 @@ class AssetRevisionRow(Base):
 
     asset_id: Mapped[str] = mapped_column(String(128), primary_key=True)
     version: Mapped[int] = mapped_column(Integer, primary_key=True)
-    source: Mapped[str] = mapped_column(String(16))  # manual or csv
+    source: Mapped[str] = mapped_column(String(16))  # manual, csv or confirmation
     changed_by: Mapped[str] = mapped_column(String(128))
     changed_at: Mapped[datetime] = mapped_column(Timestamp)
     data: Mapped[dict[str, Any]] = mapped_column(JSONB)

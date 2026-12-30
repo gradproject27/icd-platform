@@ -1,0 +1,139 @@
+{
+  "$defs": {
+    "SiteAdvice": {
+      "additionalProperties": false,
+      "properties": {
+        "affordable": {
+          "title": "Affordable",
+          "type": "boolean"
+        },
+        "asset_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Asset Id",
+          "type": "string"
+        },
+        "business_function": {
+          "minLength": 1,
+          "title": "Business Function",
+          "type": "string"
+        },
+        "max_downtime_minutes": {
+          "title": "Max Downtime Minutes",
+          "type": "integer"
+        },
+        "problem": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What follows when the budget does not reach it.",
+          "title": "Problem"
+        },
+        "reason": {
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        },
+        "recovery_point_minutes": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Recovery Point Minutes"
+        },
+        "shared": {
+          "description": "A place shared with other companies is enough.",
+          "title": "Shared",
+          "type": "boolean"
+        },
+        "site": {
+          "enum": [
+            "cold",
+            "warm",
+            "hot",
+            "mirrored"
+          ],
+          "title": "Site",
+          "type": "string"
+        }
+      },
+      "required": [
+        "asset_id",
+        "business_function",
+        "max_downtime_minutes",
+        "recovery_point_minutes",
+        "site",
+        "reason",
+        "shared",
+        "affordable",
+        "problem"
+      ],
+      "title": "SiteAdvice",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "By fixed limits on the maximum downtime and the recovery point; the prices are not ICD's.",
+  "properties": {
+    "items": {
+      "items": {
+        "$ref": "#/$defs/SiteAdvice"
+      },
+      "title": "Items",
+      "type": "array"
+    },
+    "limit": {
+      "description": "The most expensive kind that the budget allows.",
+      "enum": [
+        "cold",
+        "warm",
+        "hot",
+        "mirrored"
+      ],
+      "title": "Limit",
+      "type": "string"
+    },
+    "sites": {
+      "additionalProperties": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "propertyNames": {
+        "enum": [
+          "cold",
+          "warm",
+          "hot",
+          "mirrored"
+        ]
+      },
+      "title": "Sites",
+      "type": "object"
+    },
+    "without_profile": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Without Profile",
+      "type": "array"
+    }
+  },
+  "required": [
+    "limit",
+    "sites",
+    "items",
+    "without_profile"
+  ],
+  "title": "RecoverySites",
+  "type": "object"
+}

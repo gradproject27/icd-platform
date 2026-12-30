@@ -3,7 +3,10 @@
     {
       "level": "high",
       "take_minutes": 15,
-      "decide_minutes": 240
+      "decide_minutes": 240,
+      "detect_minutes": 60,
+      "contain_minutes": 240,
+      "recover_minutes": 1440
     }
   ]
 }

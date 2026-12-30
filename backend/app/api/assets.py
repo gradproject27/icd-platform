@@ -4,35 +4,52 @@ from typing import Annotated
 
 from fastapi import APIRouter, File, Query, UploadFile
 from fastapi.concurrency import run_in_threadpool
+from pydantic import ValidationError
 
 from app.api.errors import ApiException
+from app.api.incidents import EngineDep
 from app.api.schemas import ErrorCode
 from app.assets.schemas import (
     Asset,
     AssetCreate,
     AssetHistory,
     AssetPage,
+    AssetProfiles,
     AssetUpdate,
+    BusinessOverview,
+    Company,
+    CompanyInput,
+    ConfirmRequest,
     ImportResult,
 )
 from app.assets.store import (
     MAX_IMPORT_BYTES,
     AssetExists,
     AssetNotFound,
+    BrokenDependency,
     IdentifierTaken,
+    NothingToConfirm,
     StaleVersion,
+    confirm_rating,
     create_asset,
+    describe,
     get_asset,
     history,
     import_csv,
     list_assets,
+    overview,
+    published_profiles,
+    save_company,
     update_asset,
 )
 from app.auth.access import CurrentIdentity
 from app.db import get_engine
+from app.incidents.rerate import rerate_asset
 from app.jobs.queue import utcnow
+from app.settings import get_settings
 
 router = APIRouter(prefix="/assets")
+business = APIRouter(prefix="/business-profile")
 
 
 def _missing(asset_id: str) -> ApiException:
@@ -59,7 +76,7 @@ def get_assets(
 def post_asset(body: AssetCreate, who: CurrentIdentity) -> Asset:
     try:
         return create_asset(get_engine(), body, utcnow(), who.user, who.role)
-    except (AssetExists, IdentifierTaken) as exc:
+    except (AssetExists, IdentifierTaken, BrokenDependency) as exc:
         raise _conflict(exc) from None
 
 
@@ -73,6 +90,12 @@ async def post_import(
     return await run_in_threadpool(
         import_csv, get_engine(), content, utcnow(), who.user, who.role, dry_run=dry_run
     )
+
+
+@router.get("/profile", response_model=AssetProfiles)
+def get_profiles() -> AssetProfiles:
+    """Every asset with its tier, recovery limits and standards, for a GRC or other tool."""
+    return published_profiles(get_engine())
 
 
 @router.get("/{asset_id}", response_model=Asset)
@@ -91,8 +114,10 @@ def put_asset(asset_id: str, body: AssetUpdate, who: CurrentIdentity) -> Asset:
         )
     except AssetNotFound:
         raise _missing(asset_id) from None
-    except (StaleVersion, IdentifierTaken) as exc:
+    except (StaleVersion, IdentifierTaken, BrokenDependency) as exc:
         raise _conflict(exc) from None
+    except ValidationError as exc:  # the change does not fit the stored business profile
+        raise ApiException(422, ErrorCode.VALIDATION_ERROR, describe(exc)) from None
 
 
 @router.get("/{asset_id}/history", response_model=AssetHistory)
@@ -101,3 +126,33 @@ def get_history(asset_id: str) -> AssetHistory:
         return AssetHistory(items=history(get_engine(), asset_id))
     except AssetNotFound:
         raise _missing(asset_id) from None
+
+
+@router.post("/{asset_id}/confirmation", response_model=Asset)
+def post_confirmation(
+    asset_id: str, body: ConfirmRequest, who: CurrentIdentity, response: EngineDep
+) -> Asset:
+    """The Risk Owner agrees with the impact that the business profile gives. The undecided
+    incidents on the asset are rated again with it."""
+    now = utcnow()
+    try:
+        return confirm_rating(
+            get_engine(), asset_id, body.version, body.note, now, who.user, who.role,
+            then=lambda session, asset: rerate_asset(
+                session, asset, now, response, get_settings().job_max_attempts
+            ),
+        )  # fmt: skip
+    except AssetNotFound:
+        raise _missing(asset_id) from None
+    except (StaleVersion, NothingToConfirm) as exc:
+        raise _conflict(exc) from None
+
+
+@business.get("", response_model=BusinessOverview)
+def get_overview() -> BusinessOverview:
+    return overview(get_engine())
+
+
+@business.put("/company", response_model=Company)
+def put_company(body: CompanyInput, who: CurrentIdentity) -> Company:
+    return save_company(get_engine(), body, utcnow(), who.user, who.role)

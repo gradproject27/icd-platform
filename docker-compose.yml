@@ -25,6 +25,7 @@ x-worker-environment: &worker-environment
   JOB_MAX_RUNTIME_SECONDS: ${JOB_MAX_RUNTIME_SECONDS:-14400}
   # An archived risk configuration in app/correlation, for example risk-v0.toml; empty = current.
   ICD_RISK_CONFIG: ${ICD_RISK_CONFIG:-}
+  ICD_RESPONSE_RULE: ${ICD_RESPONSE_RULE:-}
   # Both workers read this: the ingest worker queues the confidence job, the ai worker runs it.
   ICD_CONFIDENCE_BACKEND: ${ICD_CONFIDENCE_BACKEND:-off}
 

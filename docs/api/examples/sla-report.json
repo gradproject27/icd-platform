@@ -6,7 +6,10 @@
         "take_minutes": 15,
         "decide_minutes": 240,
         "changed_by": "soc-manager",
-        "changed_at": "2026-12-29T14:15:37.997826Z"
+        "changed_at": "2026-12-29T14:15:37.997826Z",
+        "detect_minutes": 60,
+        "contain_minutes": 240,
+        "recover_minutes": 1440
       },
       "incidents": 1,
       "taken_in_time": 0,
@@ -22,7 +25,10 @@
         "take_minutes": 240,
         "decide_minutes": 1440,
         "changed_by": null,
-        "changed_at": null
+        "changed_at": null,
+        "detect_minutes": 240,
+        "contain_minutes": 1440,
+        "recover_minutes": 4320
       },
       "incidents": 1,
       "taken_in_time": 0,
@@ -38,7 +44,10 @@
         "take_minutes": 1440,
         "decide_minutes": 4320,
         "changed_by": null,
-        "changed_at": null
+        "changed_at": null,
+        "detect_minutes": 1440,
+        "contain_minutes": 4320,
+        "recover_minutes": 10080
       },
       "incidents": 0,
       "taken_in_time": 0,

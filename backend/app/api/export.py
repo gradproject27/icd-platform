@@ -20,7 +20,7 @@ from app.api.cases import (
     VerdictRequest,
 )
 from app.api.incidents import ConfidenceEvidence
-from app.api.responses import ResponseActionList, ResponsePreview
+from app.api.responses import ResponseActionList, ResponsePreview, ResponseRules
 from app.api.schemas import (
     AuditTrail,
     ContainmentList,
@@ -47,10 +47,19 @@ from app.api.schemas import (
     Upload,
     UploadAccepted,
 )
-from app.assets.schemas import AssetHistory, AssetPage, ImportResult
+from app.assets.schemas import (
+    AssetHistory,
+    AssetPage,
+    AssetProfiles,
+    BusinessOverview,
+    ImportResult,
+)
 from app.auth.schemas import UserList
 from app.contracts.export import schema_text
+from app.grc import controls, documents, planning
 from app.soc import (
+    aftermath,
+    breach,
     connectors,
     copilot,
     detections,
@@ -59,6 +68,8 @@ from app.soc import (
     intel,
     metrics,
     posture,
+    ratings,
+    risks,
     search,
     vulnerabilities,
     work,
@@ -93,6 +104,8 @@ SHAPES: dict[str, type[BaseModel]] = {
     "asset-page": AssetPage,
     "asset-history": AssetHistory,
     "asset-import-result": ImportResult,
+    "asset-profiles": AssetProfiles,
+    "business-overview": BusinessOverview,
     "audit-page": AuditPage,
     "audit-verification": AuditVerification,
     "user-list": UserList,
@@ -110,6 +123,7 @@ SHAPES: dict[str, type[BaseModel]] = {
     "export-check": ExportCheck,
     "response-action-list": ResponseActionList,
     "response-preview": ResponsePreview,
+    "response-rules": ResponseRules,
     # The console (app/soc)
     "connector-list": connectors.ConnectorList,
     "connector-created": connectors.ConnectorCreated,
@@ -143,9 +157,50 @@ SHAPES: dict[str, type[BaseModel]] = {
     "event-search": search.EventSearch,
     "event-facets": search.EventFacets,
     "search-results": search.SearchResults,
+    "risk-register": risks.RiskRegister,  # also holds RiskAfterResponse
+    "risk-input": risks.RiskInput,
+    "risk-treatment-input": risks.TreatmentInput,
+    "risk-acceptance-decision": risks.AcceptanceDecision,
+    "risk-closure": risks.RiskClosure,
+    "breach-file": breach.BreachFile,
+    "breach-input": breach.BreachInput,
+    "breach-withdrawal": breach.BreachWithdrawal,
+    "csirt-roles": breach.CsirtRoles,
+    "governance": controls.Governance,
+    "clause-link-input": controls.ClauseLinkInput,
+    "mappings": controls.Mappings,
+    "mapping-input": controls.MappingInput,
+    "mapping-decision": controls.MappingDecision,
+    "regulation-list": documents.RegulationList,
+    "regulation-text": documents.RegulationText,
+    "clause-review": documents.ClauseReview,
+    "policy-list": documents.PolicyList,
+    "policy-draft": documents.PolicyDraft,
+    "policy-change": documents.PolicyChange,
+    "version-approval": documents.VersionApproval,
+    "ai-models": documents.AiModels,
+    "ai-model-input": documents.AiModelInput,
+    "ai-model-approval": documents.AiModelApproval,
+    "budget-plan": planning.BudgetPlan,
+    "option-input": planning.OptionInput,
+    "recovery-sites": planning.RecoverySites,
+    "contract-input": planning.ContractInput,
+    "contract-check": planning.ContractCheck,
+    "rating-rounds": ratings.RoundList,
+    "rating-round-input": ratings.RoundInput,
+    "rating-round-end": ratings.RoundEnd,
+    "rating-sheet": ratings.RatingSheet,
+    "rating-input": ratings.RatingInput,
+    "rating-results": ratings.RatingResults,
+    "csirt-input": breach.CsirtInput,
+    "incident-review": aftermath.IncidentReview,
+    "review-input": aftermath.ReviewInput,
+    "response-time-report": aftermath.ResponseTimeReport,
+    "grc-record": aftermath.GrcRecord,
     "vulnerability-page": vulnerabilities.VulnerabilityPage,
     "vulnerability-input": vulnerabilities.VulnerabilityInput,
     "vulnerability-change": vulnerabilities.VulnerabilityChange,
+    "vulnerability-verification": vulnerabilities.Verification,
     "vulnerability-import": vulnerabilities.VulnerabilityImport,
     "case-work": work.CaseWork,
     "playbook-list": work.PlaybookList,

@@ -50,7 +50,7 @@ The sections below are the November demonstration of the countdown with the fixt
 
 ## 1. Data used
 
-`fixtures/correlation/events.json` (dataset `fixture`). It gives 13 incidents. With the stub model, one froze in November and two do since evidence-v1 and risk-v0.1 (29 Dec 2026, both High). The table is the November output:
+`fixtures/correlation/events.json` (dataset `fixture`). It gives 13 incidents. **Since `nist-v1` (30 Dec 2026)** five are High (80) and eight Medium (50), because no fixture host is in the asset register and the impact is assumed High. With the stub model three open a window. Import the assets and confirm them to see other levels. The table is the November output:
 
 | Incident starts at | Risk | Confidence | Freezes? | Why not |
 |---|---|---|---|---|

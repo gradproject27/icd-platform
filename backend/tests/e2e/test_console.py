@@ -284,9 +284,9 @@ def test_vulnerabilities_belong_to_registered_assets(server, analyst):
     assert unknown.status_code == 422
     assert "weak-critical" in {a["key"] for a in get(server, "/advice")["items"]}
     path = f"/vulnerabilities/{made['vulnerability_id']}"
-    assert server.put(path, json={"status": "accepted"}).status_code == 422
-    accepted = server.put(path, json={"status": "accepted", "note": "Behind a filter"})
-    assert accepted.json()["status"] == "accepted"
+    alone = server.put(path, json={"status": "accepted", "note": "Behind a filter"})
+    assert alone.status_code == 409, "an acceptance is signed on the risk register"
+    assert server.put(path, json={"status": "fixed"}).json()["status"] == "fixed"
     page = get(analyst, "/vulnerabilities")
     assert page["total"] == 1 and page["open_by_severity"]["critical"] == 0
 

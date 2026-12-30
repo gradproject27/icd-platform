@@ -12,7 +12,6 @@ import json
 import tomllib
 from collections import Counter, defaultdict
 from datetime import datetime, timedelta
-from decimal import ROUND_HALF_UP, Decimal
 from pathlib import Path
 
 import pytest
@@ -212,69 +211,68 @@ def test_hand_written_incident_matches_the_rules(index):
     assert _comparable(expected) == match, expected["label"]
 
 
-# Risk score (T2-09). An independent reference for the team's method of 29 Oct 2026 (design
-# note section 9), read straight from risk.toml, checks the hand-kept expected-risk.json.
+# Risk by NIST SP 800-30. An independent reference, written from the text of the method and with
+# NIST's two tables typed again here, checks the hand-kept expected-risk.json.
 
 RISK = tomllib.loads(
     (ROOT / "backend" / "app" / "correlation" / "risk.toml").read_text(encoding="utf-8")
 )
 ASSETS = tomllib.loads((FIXTURES / "assets.toml").read_text(encoding="utf-8"))
 EXPECTED_RISK = json.loads((FIXTURES / "expected-risk.json").read_text(encoding="utf-8"))
+FIVE = ["very_low", "low", "moderate", "high", "very_high"]
+G5 = {  # certainty -> harm VL, L, M, H, VH
+    "very_high": "low moderate high very_high very_high",
+    "high": "low moderate moderate high very_high",
+    "moderate": "low low moderate moderate high",
+    "low": "very_low low low moderate moderate",
+    "very_low": "very_low very_low low low low",
+}
+I2 = {  # likelihood -> impact VL, L, M, H, VH
+    "very_high": "very_low low moderate high very_high",
+    "high": "very_low low moderate high very_high",
+    "moderate": "very_low low moderate moderate high",
+    "low": "very_low low low low moderate",
+    "very_low": "very_low very_low very_low low low",
+}
+HARM_NOT_KNOWN = {0: "moderate", 1: "low", 2: "moderate", 3: "high", 4: "high", 5: "high"}
+SCORES = {"very_low": 0, "low": 20, "moderate": 50, "high": 80, "very_high": 100}
+
+
+def test_the_configuration_holds_nists_tables():
+    assert {k: " ".join(v) for k, v in RISK["likelihood"].items()} == G5
+    assert {k: " ".join(v) for k, v in RISK["risk"].items()} == I2
 
 
 def reference_risk(flagged_ids: list[str]) -> dict:
-    clock = max(BY_ID[i].timestamp for i in flagged_ids)  # the incident's own (risk-v0.2)
-    half_life = timedelta(hours=RISK["decay"]["half_life_hours"])
-    best: dict[tuple[str, str], tuple[float, str]] = {}
-    for event_id in sorted(flagged_ids, key=lambda i: order(BY_ID[i])):
-        e = BY_ID[event_id]
-        s = RISK["severity"]["stage"].get(str(stage(e)), RISK["severity"]["default"])
-        strong = e.label.attack_type in RISK["decay"]["strong_attack_types"]
-        d = 1.0 if strong else 0.5 ** ((clock - e.timestamp) / half_life)
-        q = s * RISK["confidence"]["default"] * RISK["outcome"]["unknown"] * d
-        if e.src_ip is not None:
-            entity = str(e.src_ip)
-        elif e.user and e.user.strip():
-            entity = e.user.strip().casefold()
-        else:
-            entity = e.host.strip().lower() if e.host and e.host.strip() else "none"
-        key = (e.label.attack_type or "unknown", entity)
-        if key not in best or q > best[key][0]:
-            best[key] = (q, event_id)
-    likelihood = 1.0
-    for q, _ in best.values():
-        likelihood *= 1 - q
-    likelihood = 1 - likelihood
-    impacts = []
+    """The fixture's labels have full confidence and no event says how its attack ended."""
+    rated = {}
     for event_id in flagged_ids:
         e = BY_ID[event_id]
-        if e.host and e.host.strip():
-            asset = e.host.strip().lower()
-        else:
-            asset = str(e.dst_ip) if e.dst_ip else None
-        levels = [v for p, v in ASSETS.items() if asset and fnmatch.fnmatchcase(asset, p)]
-        impacts.append(
-            max(RISK["impact"]["levels"][v] for v in levels)
-            if levels
-            else RISK["impact"]["unknown"]
-        )
-    impact = max(impacts)
-    score = int(Decimal(repr(100 * likelihood * impact)).quantize(Decimal(1), ROUND_HALF_UP))
-    thresholds = RISK["thresholds"]
-    level = (
-        "high"
-        if score >= thresholds["high"]
-        else "medium"
-        if score >= thresholds["medium"]
-        else "low"
-    )
-    top = sorted(best.items(), key=lambda kv: (-kv[1][0], kv[0]))[:3]
+        name = (e.host or "").strip().lower() or (str(e.dst_ip) if e.dst_ip else None)
+        known = [v for p, v in ASSETS.items() if name and fnmatch.fnmatchcase(name, p)]
+        impact = max(known, key=FIVE.index) if known else "high"
+        harm = HARM_NOT_KNOWN[stage(e)]
+        likelihood = G5["very_high"].split()[FIVE.index(harm)]
+        risk = I2[likelihood].split()[FIVE.index(impact)]
+        missing = ["outcome_unknown"]
+        missing += [] if known else ["asset_unknown"]
+        missing += [] if stage(e) else ["attack_type_unknown"]
+        order = [FIVE.index(v) for v in (risk, impact, harm, likelihood)]
+        if name not in rated or order > rated[name][0]:
+            rated[name] = (order, name, harm, likelihood, impact, risk, missing)
+    _, name, harm, likelihood, impact, risk, _ = max(rated.values(), key=lambda r: r[0])
+    score = SCORES[risk]
     return {
         "score": score,
-        "level": level,
-        "likelihood": round(likelihood, 4),
+        "level": "high" if score >= 70 else "medium" if score >= 40 else "low",
+        "asset": name,
+        "certainty": "very_high",
+        "harm": harm,
+        "likelihood": likelihood,
         "impact": impact,
-        "top_event_ids": [event_id for _, (_, event_id) in top],
+        "risk": risk,
+        "assets_rated": len(rated),
+        "flags": sorted({flag for r in rated.values() for flag in r[-1]}),
     }
 
 
@@ -292,10 +290,5 @@ def test_hand_kept_risk_matches_the_method(index):
         i for i in EXPECTED["incidents"] if i["start_event_id"] == expected["start_event_id"]
     )
     got = reference_risk([link["event_id"] for link in incident["flagged"]])
-    assert got == {
-        "score": expected["score"],
-        "level": expected["level"],
-        "likelihood": expected["likelihood"],
-        "impact": expected["impact"],
-        "top_event_ids": [c["event_id"] for c in expected["top_contributors"]],
-    }, expected["label"]
+    wanted = {k: v for k, v in expected.items() if k not in ("label", "start_event_id")}
+    assert got == wanted | {"flags": sorted(wanted["flags"])}, expected["label"]

@@ -40,6 +40,16 @@ class EventRole(StrEnum):
     CONTEXT = "context"
 
 
+class Level(StrEnum):
+    """The five levels of NIST SP 800-30, lowest first (contracts 1.9)."""
+
+    VERY_LOW = "very_low"
+    LOW = "low"
+    MODERATE = "moderate"
+    HIGH = "high"
+    VERY_HIGH = "very_high"
+
+
 class RiskLevel(StrEnum):
     """Risk level derived from the score by C3's configurable thresholds (FR-20)."""
 

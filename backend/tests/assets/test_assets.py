@@ -10,7 +10,8 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 
 from app.assets.matching import AssetIndex
-from app.assets.schemas import Asset, AssetCreate, AssetIdentifier
+from app.assets.profile import BusinessProfile, rate
+from app.assets.schemas import Asset, AssetCreate, AssetIdentifier, Confirmation
 from app.assets.store import (
     AssetExists,
     IdentifierTaken,
@@ -26,6 +27,7 @@ from app.assets.store import (
 )
 from app.contracts import Event, UserRole
 from app.correlation import correlate, load_config, load_risk_config, score_incidents
+from tests.conftest import profile_of
 
 T = datetime(2026, 6, 1, tzinfo=UTC)
 DAY = timedelta(days=1)
@@ -127,21 +129,32 @@ EVENTS = [
 ]
 
 
+def rated(a):
+    """The asset with a profile of its tier that the Risk Owner has confirmed."""
+    profile = BusinessProfile.model_validate(profile_of(a.criticality_tier))
+    note = Confirmation(confirmed_by="o", confirmed_at=T, note="ok", rating=rate(profile))
+    return a.model_copy(update={"profile": profile, "rating": note.rating, "confirmation": note,
+                                "rating_status": "confirmed"})  # fmt: skip
+
+
 def score_a(register):
     incidents = correlate(EVENTS, load_config(), T).incidents
     scored = score_incidents(incidents, EVENTS, T, load_risk_config(), register=register)
     return max(scored, key=lambda i: len(i.events)).risk
 
 
-def test_a_registered_tier_sets_the_impact_and_is_explained():
+def test_only_a_confirmed_rating_sets_the_impact_and_it_is_explained():
     hosts = sorted({e.host for e in EVENTS if e.host})
     unknown = score_a(AssetIndex())
-    assert unknown.impact == 1.0 and "asset_unknown" in unknown.flags
-    tier4 = score_a(AssetIndex.build([asset(h, 4, False, name(h)) for h in hosts]))
-    assert tier4.impact == 0.33 and "asset_unknown" not in tier4.flags
-    assert "tier 4 in the asset register" in tier4.factors[1].reason
+    assert unknown.impact == 0.8 and "asset_unknown" in unknown.flags
+    # A tier without a confirmed rating is still assumed to be High.
+    bare = score_a(AssetIndex.build([asset(h, 4, False, name(h)) for h in hosts]))
+    assert bare.impact == 0.8 and "impact_unconfirmed" in bare.flags
+    tier4 = score_a(AssetIndex.build([rated(asset(h, 4, False, name(h))) for h in hosts]))
+    assert tier4.impact == 0.2 and not {"asset_unknown", "impact_unconfirmed"} & set(tier4.flags)
+    assert "confirmed by the Risk Owner" in tier4.factors[1].reason
     # One critical host decides (high water mark).
-    mixed = [asset(h, 1 if h == "db-01" else 4, False, name(h)) for h in hosts]
+    mixed = [rated(asset(h, 1 if h == "db-01" else 4, False, name(h))) for h in hosts]
     assert score_a(AssetIndex.build(mixed)).impact == 1.0
     assert tier4.likelihood == unknown.likelihood  # the register never touches the evidence
 

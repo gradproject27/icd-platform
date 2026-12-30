@@ -17,6 +17,18 @@
           "title": "Due At",
           "type": "string"
         },
+        "duty": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Set when a confirmed breach started it.",
+          "title": "Duty"
+        },
         "met_at": {
           "anyOf": [
             {
@@ -58,7 +70,8 @@
         "due_at",
         "created_by",
         "met_at",
-        "met_by"
+        "met_by",
+        "duty"
       ],
       "title": "CaseDeadline",
       "type": "object"

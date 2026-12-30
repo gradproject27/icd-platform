@@ -5,7 +5,8 @@ A small hand-built event set for the correlation engine v0 (T2-08), the risk sco
 | File | Content |
 |---|---|
 | `events.json` | 43 events in the `Event` contract (v1.0): 24 flagged, 17 unflagged, 2 unlabelled. All on 15 Jan 2026, UTC |
-| `expected-risk.json` | The expected risk of each of the 13 incidents (score, level, `L`, `I`, flags, top 3 groups), under `backend/app/correlation/risk.toml` and `assets.toml` |
+| `expected-risk.json` | The expected risk of each of the 13 incidents by NIST SP 800-30, worked out by hand, under `backend/app/correlation/risk.toml` and `assets.toml` |
+| `expected-risk-v0.3.json` | The same for the archived formula `risk-v0.3.toml` |
 | `assets.toml` | Placeholder NIST FIPS 199 levels for the fixture hosts: `db-01` high, `web-01` and `file-01` moderate, `ws-*` low. Not real assets; the production asset table is empty |
 | `expected-incidents.json` | The 13 expected incidents (flagged events, context events, `link_keys`, times, incident type, hosts, attack types, privileged) and the 14 events that stay outside any incident, each with a reason |
 

@@ -21,6 +21,7 @@ export const ROLES_WITH = {
   "uploads.create": ["soc_analyst", "system_administrator"],
   "assets.read": ALL,
   "assets.write": ["risk_owner", "system_administrator"],
+  "assets.confirm": ["risk_owner"],
   "configuration.read": ALL,
   "audit.read": ["auditor", "system_administrator"],
   "users.manage": ["system_administrator"],
@@ -29,6 +30,13 @@ export const ROLES_WITH = {
   "connectors.manage": ["system_administrator"],
   "soc.manage": ["soc_manager"],
   "compliance.read": without("soc_analyst"),
+  "risks.read": without("system_administrator"),
+  "risks.write": ["soc_analyst", "soc_manager", "risk_owner"],
+  "risks.sign": ["risk_owner"],
+  "breaches.confirm": ["soc_manager", "risk_owner"],
+  "governance.write": ["soc_manager", "risk_owner"],
+  "governance.approve": ["risk_owner"],
+  "ratings.give": ["soc_analyst", "soc_manager", "risk_owner"],
 } as const satisfies Record<string, readonly UserRole[]>;
 
 export type Permission = keyof typeof ROLES_WITH;

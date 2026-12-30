@@ -20,6 +20,7 @@ from app.correlation.entity_risk import (
     load_entity_risk_config,
     rollup_score,
 )
+from app.correlation.levels import DEFAULT_RISK_CONFIG_PATH
 
 FIXTURES = Path(__file__).resolve().parents[3] / "fixtures" / "correlation"
 EVENTS = [
@@ -31,7 +32,10 @@ INCIDENTS = score_incidents(
     correlate(EVENTS, load_config(), NOW).incidents,
     EVENTS,
     evaluated_at=NOW,
-    config=load_risk_config(assets_path=FIXTURES / "assets.toml"),
+    # The roll-up takes any scores; the archived formula gives more different ones.
+    config=load_risk_config(
+        DEFAULT_RISK_CONFIG_PATH.with_name("risk-v0.3.toml"), FIXTURES / "assets.toml"
+    ),
 )
 CONFIG = load_entity_risk_config()
 

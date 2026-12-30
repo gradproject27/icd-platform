@@ -28,3 +28,6 @@ export function formText(form: HTMLFormElement): (name: string) => string {
   const data = new FormData(form);
   return (name) => String(data.get(name) ?? "").trim();
 }
+
+/** A moment as a datetime-local field wants it, in the reader's own time zone. */
+export const localInput = (date: Date) => new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);

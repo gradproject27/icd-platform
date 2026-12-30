@@ -1,0 +1,45 @@
+{
+  "company": {
+    "name": "Demo Shop",
+    "sector": "E-commerce",
+    "size": "medium",
+    "updated_at": "2026-12-30T09:00:00Z",
+    "updated_by": "risk.owner"
+  },
+  "services": [
+    {
+      "service": "Store and orders",
+      "impact": "very_high",
+      "assets": [
+        {
+          "asset_id": "shop-db-01",
+          "business_function": "Customer and order database",
+          "criticality_tier": 1,
+          "impact": "very_high",
+          "rating_status": "confirmed",
+          "stops": [
+            "ship-01",
+            "web-01"
+          ]
+        },
+        {
+          "asset_id": "web-01",
+          "business_function": "Website server",
+          "criticality_tier": 2,
+          "impact": "high",
+          "rating_status": "unconfirmed",
+          "stops": []
+        }
+      ]
+    }
+  ],
+  "without_profile": [
+    "pc-044"
+  ],
+  "waiting_for_confirmation": [
+    "web-01"
+  ],
+  "single_points_of_failure": [
+    "shop-db-01"
+  ]
+}

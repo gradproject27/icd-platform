@@ -1,0 +1,272 @@
+{
+  "round": {
+    "round_id": 1,
+    "title": "First round",
+    "method": "nist-v2",
+    "state": "open",
+    "items": 3,
+    "started_by": "soc-manager",
+    "started_at": "2026-12-30T00:34:26.894846Z",
+    "ended_at": null,
+    "finished_raters": 1,
+    "other_raters": 0,
+    "rated_by_me": 3,
+    "may_rate": true
+  },
+  "items": [
+    {
+      "number": 1,
+      "facts": {
+        "first_event_at": "2026-12-28T09:00:00Z",
+        "last_event_at": "2026-12-28T09:20:00Z",
+        "suspicious_events": 4,
+        "events": [
+          {
+            "at": "2026-12-28T09:12:00Z",
+            "times": 1,
+            "source": null,
+            "target": "host-01",
+            "accounts": [
+              "user-01"
+            ],
+            "attack": "Command and Scripting Interpreter",
+            "found_by": [
+              "ICD rule windows-encoded-powershell: PowerShell started with a hidden command"
+            ],
+            "summary": "process creation (Microsoft-Windows-Sysmon/Operational 1), program powershell.exe"
+          },
+          {
+            "at": "2026-12-28T09:13:00Z",
+            "times": 1,
+            "source": null,
+            "target": "host-01",
+            "accounts": [
+              "user-01"
+            ],
+            "attack": "OS Credential Dumping",
+            "found_by": [
+              "ICD rule windows-lsass-dump: Password memory (LSASS) dumped"
+            ],
+            "summary": "process creation (Microsoft-Windows-Sysmon/Operational 1), program rundll32.exe"
+          },
+          {
+            "at": "2026-12-28T09:13:02Z",
+            "times": 1,
+            "source": null,
+            "target": "host-01",
+            "accounts": [],
+            "attack": "OS Credential Dumping",
+            "found_by": [
+              "ICD rule windows-lsass-access: A process read the password memory (LSASS)"
+            ],
+            "summary": "process access (Microsoft-Windows-Sysmon/Operational 10)"
+          },
+          {
+            "at": "2026-12-28T09:20:00Z",
+            "times": 1,
+            "source": null,
+            "target": "host-01",
+            "accounts": [
+              "user-02"
+            ],
+            "attack": "Indicator Removal",
+            "found_by": [
+              "ICD rule windows-log-cleared: Security log cleared"
+            ],
+            "summary": "audit log cleared (Security 1102)"
+          }
+        ],
+        "assets": [
+          {
+            "name": "target-01",
+            "registered": false,
+            "business_function": null,
+            "environment": null,
+            "service": null,
+            "data_class": null,
+            "wrong_data_damage": null,
+            "max_downtime_minutes": null,
+            "open_weaknesses": []
+          }
+        ]
+      },
+      "mine": "high",
+      "note": "The file with the passwords was read"
+    },
+    {
+      "number": 2,
+      "facts": {
+        "first_event_at": "2026-12-28T02:51:01Z",
+        "last_event_at": "2026-12-28T03:24:58Z",
+        "suspicious_events": 22,
+        "events": [
+          {
+            "at": "2026-12-28T03:05:00Z",
+            "times": 18,
+            "source": "ip-01",
+            "target": "host-01",
+            "accounts": [],
+            "attack": "Active Scanning",
+            "found_by": [
+              "ICD rule web-scan: Web server scanned for hidden pages"
+            ],
+            "summary": "HTTP GET request, status 404"
+          },
+          {
+            "at": "2026-12-28T03:08:02Z",
+            "times": 2,
+            "source": "ip-01",
+            "target": "host-01",
+            "accounts": [],
+            "attack": "Exploit Public-Facing Application",
+            "found_by": [
+              "ICD rule web-sql-injection: SQL injection attempt"
+            ],
+            "summary": "HTTP GET request, status 500"
+          },
+          {
+            "at": "2026-12-28T03:09:01Z",
+            "times": 1,
+            "source": "ip-01",
+            "target": "host-01",
+            "accounts": [],
+            "attack": "Exploit Public-Facing Application",
+            "found_by": [
+              "ICD rule web-scan: Web server scanned for hidden pages",
+              "ICD rule web-path-traversal: Attempt to read files outside the web site"
+            ],
+            "summary": "HTTP GET request, status 400"
+          },
+          {
+            "at": "2026-12-28T03:10:04Z",
+            "times": 1,
+            "source": "ip-01",
+            "target": "host-01",
+            "accounts": [],
+            "attack": "Exploit Public-Facing Application",
+            "found_by": [
+              "ICD rule web-secret-file-read: Configuration or secret file downloaded"
+            ],
+            "summary": "HTTP GET request, status 200"
+          }
+        ],
+        "assets": [
+          {
+            "name": "host-01",
+            "registered": true,
+            "business_function": "Website server",
+            "environment": "production",
+            "service": "Store and orders",
+            "data_class": "internal",
+            "wrong_data_damage": "high",
+            "max_downtime_minutes": 120,
+            "open_weaknesses": []
+          }
+        ]
+      },
+      "mine": "moderate",
+      "note": null
+    },
+    {
+      "number": 3,
+      "facts": {
+        "first_event_at": "2026-12-28T03:17:00Z",
+        "last_event_at": "2026-12-28T03:31:00Z",
+        "suspicious_events": 16,
+        "events": [
+          {
+            "at": "2026-12-28T03:20:00Z",
+            "times": 12,
+            "source": "ip-01",
+            "target": "host-01",
+            "accounts": [
+              "user-01",
+              "user-02",
+              "user-03",
+              "user-04",
+              "user-05",
+              "user-06"
+            ],
+            "attack": "Brute Force",
+            "found_by": [
+              "ICD rule auth-brute-force: Repeated failed sign-ins from one address",
+              "ICD rule auth-password-spraying: One address tried many accounts"
+            ],
+            "summary": "SSH sign-in failed"
+          },
+          {
+            "at": "2026-12-28T03:22:31Z",
+            "times": 1,
+            "source": "ip-01",
+            "target": "host-01",
+            "accounts": [
+              "user-05"
+            ],
+            "attack": "Valid Accounts",
+            "found_by": [
+              "ICD rule auth-success-after-failures: Successful sign-in after repeated failures"
+            ],
+            "summary": "SSH sign-in succeeded"
+          },
+          {
+            "at": "2026-12-28T03:24:10Z",
+            "times": 1,
+            "source": null,
+            "target": "host-01",
+            "accounts": [
+              "user-05"
+            ],
+            "attack": "Abuse Elevation Control Mechanism",
+            "found_by": [
+              "ICD rule linux-sudo-sensitive: Sensitive command run with sudo"
+            ],
+            "summary": "Command run with sudo"
+          },
+          {
+            "at": "2026-12-28T03:26:02Z",
+            "times": 1,
+            "source": null,
+            "target": "host-01",
+            "accounts": [
+              "user-07"
+            ],
+            "attack": "Create Account",
+            "found_by": [
+              "ICD rule account-created: New local account created"
+            ],
+            "summary": "New local account created"
+          },
+          {
+            "at": "2026-12-28T03:26:20Z",
+            "times": 1,
+            "source": null,
+            "target": "host-01",
+            "accounts": [
+              "user-07"
+            ],
+            "attack": "Account Manipulation",
+            "found_by": [
+              "ICD rule privileged-group-change: Account added to an administrators group"
+            ],
+            "summary": "Account added to the group sudo"
+          }
+        ],
+        "assets": [
+          {
+            "name": "host-01",
+            "registered": true,
+            "business_function": "Website server",
+            "environment": "production",
+            "service": "Store and orders",
+            "data_class": "internal",
+            "wrong_data_damage": "high",
+            "max_downtime_minutes": 120,
+            "open_weaknesses": []
+          }
+        ]
+      },
+      "mine": "moderate",
+      "note": null
+    }
+  ]
+}

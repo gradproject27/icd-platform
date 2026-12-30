@@ -1,0 +1,144 @@
+{
+  "limit": "hot",
+  "sites": {
+    "cold": "An empty room with power and lines. Machines and data are brought there: days.",
+    "warm": "Machines wait there, the data is restored from a copy: hours to a day.",
+    "hot": "A running copy with fresh data that takes over: minutes to a few hours.",
+    "mirrored": "Two places work at the same time, so one can stop at any moment."
+  },
+  "items": [
+    {
+      "asset_id": "pay-db-01",
+      "business_function": "Transaction database",
+      "max_downtime_minutes": 60,
+      "recovery_point_minutes": 5,
+      "site": "mirrored",
+      "reason": "It may be down for 60 minutes.",
+      "shared": false,
+      "affordable": false,
+      "problem": "A hot site is too slow for it. Raise the budget, or let the business owner accept a longer downtime and the Risk Owner sign the risk."
+    },
+    {
+      "asset_id": "pay-gw-01",
+      "business_function": "Payment gateway",
+      "max_downtime_minutes": 60,
+      "recovery_point_minutes": 5,
+      "site": "mirrored",
+      "reason": "It may be down for 60 minutes.",
+      "shared": false,
+      "affordable": false,
+      "problem": "A hot site is too slow for it. Raise the budget, or let the business owner accept a longer downtime and the Risk Owner sign the risk."
+    },
+    {
+      "asset_id": "pay-proc-01",
+      "business_function": "Payment processing server",
+      "max_downtime_minutes": 60,
+      "recovery_point_minutes": 5,
+      "site": "mirrored",
+      "reason": "It may be down for 60 minutes.",
+      "shared": false,
+      "affordable": false,
+      "problem": "A hot site is too slow for it. Raise the budget, or let the business owner accept a longer downtime and the Risk Owner sign the risk."
+    },
+    {
+      "asset_id": "login-01",
+      "business_function": "Login service",
+      "max_downtime_minutes": 120,
+      "recovery_point_minutes": 30,
+      "site": "hot",
+      "reason": "It may be down for 120 minutes.",
+      "shared": false,
+      "affordable": true,
+      "problem": null
+    },
+    {
+      "asset_id": "shop-db-01",
+      "business_function": "Customer and order database",
+      "max_downtime_minutes": 120,
+      "recovery_point_minutes": 15,
+      "site": "hot",
+      "reason": "It may be down for 120 minutes.",
+      "shared": false,
+      "affordable": true,
+      "problem": null
+    },
+    {
+      "asset_id": "web-01",
+      "business_function": "Website server",
+      "max_downtime_minutes": 120,
+      "recovery_point_minutes": 60,
+      "site": "hot",
+      "reason": "It may be down for 120 minutes.",
+      "shared": false,
+      "affordable": true,
+      "problem": null
+    },
+    {
+      "asset_id": "inv-01",
+      "business_function": "Inventory management system",
+      "max_downtime_minutes": 480,
+      "recovery_point_minutes": 120,
+      "site": "hot",
+      "reason": "It may be down for 480 minutes.",
+      "shared": false,
+      "affordable": true,
+      "problem": null
+    },
+    {
+      "asset_id": "ship-01",
+      "business_function": "Shipping integration server",
+      "max_downtime_minutes": 480,
+      "recovery_point_minutes": 120,
+      "site": "hot",
+      "reason": "It may be down for 480 minutes.",
+      "shared": false,
+      "affordable": true,
+      "problem": null
+    },
+    {
+      "asset_id": "bkp-01",
+      "business_function": "Backup server",
+      "max_downtime_minutes": 1440,
+      "recovery_point_minutes": 1440,
+      "site": "warm",
+      "reason": "It may be down for 1440 minutes.",
+      "shared": false,
+      "affordable": true,
+      "problem": null
+    },
+    {
+      "asset_id": "mail-01",
+      "business_function": "Internal email server",
+      "max_downtime_minutes": 1440,
+      "recovery_point_minutes": 240,
+      "site": "warm",
+      "reason": "It may be down for 1440 minutes.",
+      "shared": false,
+      "affordable": true,
+      "problem": null
+    },
+    {
+      "asset_id": "hr-01",
+      "business_function": "Human resources system",
+      "max_downtime_minutes": 4320,
+      "recovery_point_minutes": 1440,
+      "site": "warm",
+      "reason": "It may be down for 4320 minutes.",
+      "shared": false,
+      "affordable": true,
+      "problem": null
+    },
+    {
+      "asset_id": "dev-01",
+      "business_function": "Test and development environment",
+      "max_downtime_minutes": 10080,
+      "recovery_point_minutes": 1440,
+      "site": "cold",
+      "reason": "It may be down for 10080 minutes.",
+      "shared": true,
+      "affordable": true,
+      "problem": null
+    }
+  ],
+  "without_profile": []
+}

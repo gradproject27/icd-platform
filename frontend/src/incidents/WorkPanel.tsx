@@ -8,12 +8,12 @@ import { counted } from "../components/count";
 import { Badge, Card, Loaded, Meter, NoticeLine } from "../components/Page";
 import { RelativeAbsoluteTime } from "../components/RelativeAbsoluteTime";
 import { formatLocalDateTime } from "../countdown/clock";
-import { formText, useAction } from "../hooks/useAction";
+import { formText, localInput, useAction } from "../hooks/useAction";
 import { useLoad } from "../hooks/useLoad";
+import { BreachCard } from "./BreachCard";
 
 /** Deadlines that laws and contracts often set, as a start. The person decides which one applies. */
 const DEADLINES = [["Report to the data protection authority", 72], ["First report to the customer", 24], ["Final report", 720]] as const;
-const localInput = (date: Date) => new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
 
 /** Tasks, playbooks and deadlines of one incident. A task records what a person did; it runs nothing. */
 export function WorkPanel({ incidentId, status }: { incidentId: string; status: IncidentStatus }) {
@@ -64,6 +64,7 @@ export function WorkPanel({ incidentId, status }: { incidentId: string; status: 
                   )}
                   <p className="card__note">A response is approved only on the decision page. Ticking a task changes no system.</p>
                 </Card>
+                <BreachCard incidentId={incidentId} version={JSON.stringify(deadlines)} onChanged={reload} />
               </div>
               <div className="workspace__aside">
                 {mayWork && (

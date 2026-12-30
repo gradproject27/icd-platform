@@ -1,0 +1,402 @@
+{
+  "$defs": {
+    "Level": {
+      "description": "The five levels of NIST SP 800-30, lowest first (contracts 1.9).",
+      "enum": [
+        "very_low",
+        "low",
+        "moderate",
+        "high",
+        "very_high"
+      ],
+      "title": "Level",
+      "type": "string"
+    },
+    "RatingAsset": {
+      "additionalProperties": false,
+      "description": "What people wrote about the asset. ICD's impact and tier are left out on purpose.",
+      "properties": {
+        "business_function": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Business Function"
+        },
+        "data_class": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Data Class"
+        },
+        "environment": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Environment"
+        },
+        "max_downtime_minutes": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Downtime Minutes"
+        },
+        "name": {
+          "description": "Masked, as in the events.",
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "open_weaknesses": {
+          "description": "Verified, and used by this attack.",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Open Weaknesses",
+          "type": "array"
+        },
+        "registered": {
+          "title": "Registered",
+          "type": "boolean"
+        },
+        "service": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Service"
+        },
+        "wrong_data_damage": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Level"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "By the business owner: the damage that wrong data would do."
+        }
+      },
+      "required": [
+        "name",
+        "registered"
+      ],
+      "title": "RatingAsset",
+      "type": "object"
+    },
+    "RatingEvent": {
+      "additionalProperties": false,
+      "description": "Suspicious events that say the same, in one line.",
+      "properties": {
+        "accounts": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Accounts",
+          "type": "array"
+        },
+        "at": {
+          "description": "The first of them.",
+          "format": "date-time",
+          "title": "At",
+          "type": "string"
+        },
+        "attack": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What the detection rule looks for.",
+          "title": "Attack"
+        },
+        "found_by": {
+          "description": "The rules that found it.",
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Found By",
+          "type": "array"
+        },
+        "source": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Masked: the same name is the same address.",
+          "title": "Source"
+        },
+        "summary": {
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        },
+        "target": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Target"
+        },
+        "times": {
+          "minimum": 1,
+          "title": "Times",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "at",
+        "times",
+        "source",
+        "target",
+        "accounts",
+        "attack",
+        "found_by",
+        "summary"
+      ],
+      "title": "RatingEvent",
+      "type": "object"
+    },
+    "RatingFacts": {
+      "additionalProperties": false,
+      "properties": {
+        "assets": {
+          "items": {
+            "$ref": "#/$defs/RatingAsset"
+          },
+          "title": "Assets",
+          "type": "array"
+        },
+        "events": {
+          "items": {
+            "$ref": "#/$defs/RatingEvent"
+          },
+          "title": "Events",
+          "type": "array"
+        },
+        "first_event_at": {
+          "format": "date-time",
+          "title": "First Event At",
+          "type": "string"
+        },
+        "last_event_at": {
+          "format": "date-time",
+          "title": "Last Event At",
+          "type": "string"
+        },
+        "suspicious_events": {
+          "minimum": 0,
+          "title": "Suspicious Events",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "first_event_at",
+        "last_event_at",
+        "suspicious_events",
+        "events",
+        "assets"
+      ],
+      "title": "RatingFacts",
+      "type": "object"
+    },
+    "RatingItem": {
+      "additionalProperties": false,
+      "properties": {
+        "facts": {
+          "$ref": "#/$defs/RatingFacts"
+        },
+        "mine": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Level"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Note"
+        },
+        "number": {
+          "title": "Number",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "number",
+        "facts",
+        "mine",
+        "note"
+      ],
+      "title": "RatingItem",
+      "type": "object"
+    },
+    "RatingRound": {
+      "additionalProperties": false,
+      "properties": {
+        "ended_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Ended At"
+        },
+        "finished_raters": {
+          "description": "People who rated every item.",
+          "minimum": 0,
+          "title": "Finished Raters",
+          "type": "integer"
+        },
+        "items": {
+          "minimum": 0,
+          "title": "Items",
+          "type": "integer"
+        },
+        "may_rate": {
+          "description": "False for the one who started it and saw the levels.",
+          "title": "May Rate",
+          "type": "boolean"
+        },
+        "method": {
+          "description": "The risk method whose levels are compared.",
+          "minLength": 1,
+          "title": "Method",
+          "type": "string"
+        },
+        "other_raters": {
+          "description": "People who have started but not finished.",
+          "minimum": 0,
+          "title": "Other Raters",
+          "type": "integer"
+        },
+        "rated_by_me": {
+          "minimum": 0,
+          "title": "Rated By Me",
+          "type": "integer"
+        },
+        "round_id": {
+          "title": "Round Id",
+          "type": "integer"
+        },
+        "started_at": {
+          "format": "date-time",
+          "title": "Started At",
+          "type": "string"
+        },
+        "started_by": {
+          "minLength": 1,
+          "title": "Started By",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "open",
+            "closed",
+            "cancelled"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "round_id",
+        "title",
+        "method",
+        "state",
+        "items",
+        "started_by",
+        "started_at",
+        "ended_at",
+        "finished_raters",
+        "other_raters",
+        "rated_by_me",
+        "may_rate"
+      ],
+      "title": "RatingRound",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "items": {
+      "items": {
+        "$ref": "#/$defs/RatingItem"
+      },
+      "title": "Items",
+      "type": "array"
+    },
+    "round": {
+      "$ref": "#/$defs/RatingRound"
+    }
+  },
+  "required": [
+    "round",
+    "items"
+  ],
+  "title": "RatingSheet",
+  "type": "object"
+}

@@ -60,6 +60,7 @@ def build_report(
 ) -> str:
     """The text of the file: sorted keys, so the same content always gives the same bytes."""
     from app.api.alerts import alerts_of_incident
+    from app.soc.aftermath import grc_record, review_of
 
     incident, events = load_incident_events(engine, incident_id)
     roles = {link.event_id: link.role for link in incident.events}
@@ -86,6 +87,8 @@ def build_report(
         first = session.get_one(UploadRow, incident_row.upload_id)
         alerts = alerts_of_incident(session, incident_id)
         case = session.get(IncidentCaseRow, incident_id)
+        grc = grc_record(session, incident_id, now).model_dump(mode="json")
+        review = review_of(session, incident_id, now).model_dump(mode="json")
         audit = session.execute(
             select(AuditRow, AuditChainRow.position, AuditChainRow.record_hash)
             .outerjoin(AuditChainRow, AuditChainRow.seq == AuditRow.seq)
@@ -113,6 +116,9 @@ def build_report(
         if incident_row.continues_incident_id
         else None,
         "alerts": [a.model_dump(mode="json") for a in alerts],
+        # The fields that a GRC tool reads, with mttd_sec, mttc_sec and mttr_sec (M01-05, M07-04).
+        "grc": grc,
+        "review": review,
         "alerts_missing_reason": None
         if alerts
         else "The incident comes from the labels of a test dataset, not from detection.",

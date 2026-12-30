@@ -1,0 +1,141 @@
+{
+  "$defs": {
+    "Level": {
+      "description": "The five levels of NIST SP 800-30, lowest first (contracts 1.9).",
+      "enum": [
+        "very_low",
+        "low",
+        "moderate",
+        "high",
+        "very_high"
+      ],
+      "title": "Level",
+      "type": "string"
+    },
+    "ProfileEntry": {
+      "additionalProperties": false,
+      "description": "One asset for other tools (a GRC platform, for example).",
+      "properties": {
+        "applicable_standards": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Applicable Standards",
+          "type": "array"
+        },
+        "asset_id": {
+          "title": "Asset Id",
+          "type": "string"
+        },
+        "criticality_tier": {
+          "title": "Criticality Tier",
+          "type": "integer"
+        },
+        "hostname": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Hostname"
+        },
+        "impact": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Level"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "ip_or_url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Ip Or Url"
+        },
+        "mtd_minutes": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Mtd Minutes"
+        },
+        "rating_status": {
+          "enum": [
+            "none",
+            "unconfirmed",
+            "changed",
+            "confirmed"
+          ],
+          "title": "Rating Status",
+          "type": "string"
+        },
+        "rpo_minutes": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Rpo Minutes"
+        },
+        "service": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Service"
+        }
+      },
+      "required": [
+        "asset_id",
+        "hostname",
+        "ip_or_url",
+        "service",
+        "criticality_tier",
+        "impact",
+        "rating_status",
+        "mtd_minutes",
+        "rpo_minutes",
+        "applicable_standards"
+      ],
+      "title": "ProfileEntry",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "items": {
+      "items": {
+        "$ref": "#/$defs/ProfileEntry"
+      },
+      "title": "Items",
+      "type": "array"
+    }
+  },
+  "required": [
+    "items"
+  ],
+  "title": "AssetProfiles",
+  "type": "object"
+}

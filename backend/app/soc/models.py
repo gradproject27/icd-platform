@@ -1,5 +1,5 @@
 """Tables of the console features (migration 0017). None of them holds evidence and none of them
-changes a risk score or a decision: those stay in their own tables."""
+decides anything. Only a verified weakness is read by the risk (app/assets/weakness.py)."""
 
 from datetime import date, datetime
 from typing import Any
@@ -12,6 +12,7 @@ from sqlalchemy import (
     DateTime,
     Float,
     ForeignKey,
+    ForeignKeyConstraint,
     Identity,
     Index,
     Integer,
@@ -105,11 +106,19 @@ class SlaTargetRow(Base):
     __tablename__ = "sla_targets"
     __table_args__ = (
         CheckConstraint("take_minutes > 0 AND decide_minutes > 0", name="sla_targets_positive"),
+        CheckConstraint(
+            "detect_minutes > 0 AND contain_minutes > 0 AND recover_minutes > 0",
+            name="sla_targets_response",
+        ),
     )
 
     level: Mapped[str] = mapped_column(String(16), primary_key=True)
     take_minutes: Mapped[int] = mapped_column(Integer)
     decide_minutes: Mapped[int] = mapped_column(Integer)
+    # Null: ICD's default (M12-04).
+    detect_minutes: Mapped[int | None] = mapped_column(Integer)
+    contain_minutes: Mapped[int | None] = mapped_column(Integer)
+    recover_minutes: Mapped[int | None] = mapped_column(Integer)
     changed_by: Mapped[str] = mapped_column(String(64))
     changed_at: Mapped[datetime] = mapped_column(Timestamp)
 
@@ -170,6 +179,10 @@ class CaseDeadlineRow(Base):
     """A duty to report, for example to a data protection authority, with its clock."""
 
     __tablename__ = "case_deadlines"
+    __table_args__ = (
+        Index("case_deadlines_one_per_duty", "incident_id", "duty", unique=True,
+              postgresql_where=text("duty IS NOT NULL")),
+    )  # fmt: skip
 
     deadline_id: Mapped[int] = _key()
     incident_id: Mapped[str] = mapped_column(String(128), index=True)
@@ -179,6 +192,77 @@ class CaseDeadlineRow(Base):
     created_by: Mapped[str] = mapped_column(String(64))
     met_at: Mapped[datetime | None] = mapped_column(Timestamp)
     met_by: Mapped[str | None] = mapped_column(String(64))
+    # The duty of a law that a confirmed breach started (app/soc/breach.py); null: set by a person.
+    duty: Mapped[str | None] = mapped_column(String(32))
+
+
+class BreachRow(Base):
+    """A person confirmed that personal data was exposed (M12-03). ICD never does it by itself."""
+
+    __tablename__ = "breaches"
+    __table_args__ = (
+        CheckConstraint("aware_at <= confirmed_at", name="breaches_aware_first"),
+        CheckConstraint(
+            "(withdrawn_at IS NULL) = (withdrawn_by IS NULL) "
+            "AND (withdrawn_at IS NULL) = (withdraw_reason IS NULL)",
+            name="breaches_withdrawn",
+        ),
+        Index("breaches_one_per_incident", "incident_id", unique=True,
+              postgresql_where=text("withdrawn_at IS NULL")),
+    )  # fmt: skip
+
+    breach_id: Mapped[int] = _key()
+    incident_id: Mapped[str] = mapped_column(String(128), index=True)
+    what: Mapped[str] = mapped_column(Text)
+    laws: Mapped[list[str]] = mapped_column(JSONB)
+    people: Mapped[int | None] = mapped_column(Integer)  # null: not known yet
+    high_risk: Mapped[bool] = mapped_column(Boolean)
+    aware_at: Mapped[datetime] = mapped_column(Timestamp)
+    confirmed_by: Mapped[str] = mapped_column(String(64))
+    confirmed_at: Mapped[datetime] = mapped_column(Timestamp)
+    withdrawn_by: Mapped[str | None] = mapped_column(String(64))
+    withdrawn_at: Mapped[datetime | None] = mapped_column(Timestamp)
+    withdraw_reason: Mapped[str | None] = mapped_column(Text)
+
+
+class CsirtRoleRow(Base):
+    """Who holds a role of the incident response team. The roles are fixed in app/soc/breach.py."""
+
+    __tablename__ = "csirt_roles"
+
+    role: Mapped[str] = mapped_column(String(32), primary_key=True)
+    person: Mapped[str] = mapped_column(String(120))
+    deputy: Mapped[str | None] = mapped_column(String(120))
+    contact: Mapped[str] = mapped_column(String(300))
+    changed_by: Mapped[str] = mapped_column(String(64))
+    changed_at: Mapped[datetime] = mapped_column(Timestamp)
+
+
+class IncidentReviewRow(Base):
+    """What people wrote after an incident (M12-04). The figures are never stored: they are worked
+    out from the incident at every read, except in the copy that was approved."""
+
+    __tablename__ = "incident_reviews"
+    __table_args__ = (
+        CheckConstraint("approved_by IS NULL OR approved_by <> written_by", name="reviews_second"),
+        CheckConstraint(
+            "(approved_by IS NULL) = (approved_at IS NULL) "
+            "AND (approved_by IS NULL) = (approved_copy IS NULL)",
+            name="reviews_approved",
+        ),
+    )
+
+    incident_id: Mapped[str] = mapped_column(String(128), primary_key=True)
+    root_cause: Mapped[str] = mapped_column(Text)
+    lessons: Mapped[str] = mapped_column(Text)
+    actions: Mapped[list[dict[str, Any]]] = mapped_column(JSONB)
+    exercise_run_id: Mapped[str | None] = mapped_column(String(128))
+    version: Mapped[int] = mapped_column(Integer)
+    written_by: Mapped[str] = mapped_column(String(64))
+    written_at: Mapped[datetime] = mapped_column(Timestamp)
+    approved_by: Mapped[str | None] = mapped_column(String(64))
+    approved_at: Mapped[datetime | None] = mapped_column(Timestamp)
+    approved_copy: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
 
 
 class ShiftHandoverRow(Base):
@@ -201,20 +285,131 @@ class VulnerabilityRow(Base):
         UniqueConstraint("asset_id", "cve", name="vulnerabilities_once"),
         CheckConstraint("status IN ('open', 'accepted', 'fixed')", name="vulnerabilities_status"),
         CheckConstraint("cvss IS NULL OR (cvss >= 0 AND cvss <= 10)", name="vulnerabilities_cvss"),
+        CheckConstraint("epss IS NULL OR (epss >= 0 AND epss <= 1)", name="vulnerabilities_epss"),
+        CheckConstraint(
+            "(verified_by IS NULL) = (verified_at IS NULL) "
+            "AND (verified_by IS NULL OR evidence IS NOT NULL)",
+            name="vulnerabilities_verified",
+        ),
+        CheckConstraint(
+            "(status = 'fixed') = (fixed_on IS NOT NULL)", name="vulnerabilities_fixed"
+        ),
     )
 
     vulnerability_id: Mapped[int] = _key()
     asset_id: Mapped[str] = mapped_column(ForeignKey("assets.asset_id"), index=True)
-    cve: Mapped[str] = mapped_column(String(32))
+    cve: Mapped[str] = mapped_column(String(32))  # or a CWE ID, for the company's own code
     title: Mapped[str] = mapped_column(String(300))
     severity: Mapped[str] = mapped_column(String(16))
     cvss: Mapped[float | None] = mapped_column(Float)
+    epss: Mapped[float | None] = mapped_column(Float)  # 0 to 1; changes daily, so with its day
+    epss_on: Mapped[date | None] = mapped_column(Date)
+    attacks: Mapped[list[str]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))
+    evidence: Mapped[str | None] = mapped_column(Text)
+    verified_by: Mapped[str | None] = mapped_column(String(64))
+    verified_at: Mapped[datetime | None] = mapped_column(Timestamp)
+    fixed_on: Mapped[date | None] = mapped_column(Date)
     status: Mapped[str] = mapped_column(String(8))
     note: Mapped[str | None] = mapped_column(Text)
     source: Mapped[str] = mapped_column(String(120))
     found_on: Mapped[date] = mapped_column(Date)
     updated_by: Mapped[str] = mapped_column(String(64))
     updated_at: Mapped[datetime] = mapped_column(Timestamp)
+
+
+class RiskRow(Base):
+    """One entry of the risk register (migration 0020). Its level is read from the incident, or
+    rated from the asset, at every read; only what people decided is stored."""
+
+    __tablename__ = "risks"
+    __table_args__ = (
+        CheckConstraint(
+            "(incident_id IS NULL) <> (vulnerability_id IS NULL) "
+            "AND (vulnerability_id IS NULL) = (likelihood IS NULL)",
+            name="risks_source",
+        ),
+        CheckConstraint(
+            "(closed_at IS NULL) = (closed_by IS NULL) "
+            "AND (closed_at IS NULL) = (close_reason IS NULL)",
+            name="risks_closed",
+        ),
+        # At most one open entry for the same incident or weakness.
+        Index("risks_one_per_incident", "incident_id", unique=True,
+              postgresql_where=text("closed_at IS NULL")),
+        Index("risks_one_per_weakness", "vulnerability_id", unique=True,
+              postgresql_where=text("closed_at IS NULL")),
+    )  # fmt: skip
+
+    risk_id: Mapped[int] = _key()
+    incident_id: Mapped[str | None] = mapped_column(String(128))
+    vulnerability_id: Mapped[int | None] = mapped_column(
+        ForeignKey("vulnerabilities.vulnerability_id")
+    )
+    likelihood: Mapped[str | None] = mapped_column(String(16))  # a person's, for a weakness only
+    description: Mapped[str] = mapped_column(Text)
+    owner: Mapped[str | None] = mapped_column(String(200))
+    created_by: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(Timestamp)
+    closed_by: Mapped[str | None] = mapped_column(String(64))
+    closed_at: Mapped[datetime | None] = mapped_column(Timestamp)
+    close_reason: Mapped[str | None] = mapped_column(Text)
+
+
+class RiskTreatmentRow(Base):
+    """What was decided about a risk. A new decision ends the old one; nothing is deleted."""
+
+    __tablename__ = "risk_treatments"
+    __table_args__ = (
+        CheckConstraint(
+            "choice IN ('mitigate', 'transfer', 'avoid', 'accept')", name="risk_treatments_choice"
+        ),
+        CheckConstraint(
+            "state IN ('pending', 'active', 'refused', 'ended')", name="risk_treatments_state"
+        ),
+        CheckConstraint(
+            "(choice = 'transfer') = (party IS NOT NULL)", name="risk_treatments_party"
+        ),
+        # An acceptance counts only with a second person, a written reason and an end date.
+        CheckConstraint(
+            "choice <> 'accept' OR state <> 'active' OR "
+            "(signed_by IS NOT NULL AND sign_reason IS NOT NULL AND accepted_level IS NOT NULL)",
+            name="risk_treatments_signed",
+        ),
+        CheckConstraint(
+            "signed_by IS NULL OR signed_by <> proposed_by", name="risk_treatments_second_person"
+        ),
+        CheckConstraint(
+            "(signed_by IS NULL) = (signed_at IS NULL) "
+            "AND (signed_by IS NULL) = (sign_reason IS NULL)",
+            name="risk_treatments_signature",
+        ),
+        CheckConstraint(
+            "(state = 'ended') = (ended_at IS NOT NULL) "
+            "AND (ended_at IS NULL) = (end_reason IS NULL)",
+            name="risk_treatments_ended",
+        ),
+        Index("risk_treatments_one_active", "risk_id", unique=True,
+              postgresql_where=text("state = 'active'")),
+        Index("risk_treatments_one_pending", "risk_id", unique=True,
+              postgresql_where=text("state = 'pending'")),
+    )  # fmt: skip
+
+    treatment_id: Mapped[int] = _key()
+    risk_id: Mapped[int] = mapped_column(ForeignKey("risks.risk_id"), index=True)
+    choice: Mapped[str] = mapped_column(String(8))
+    plan: Mapped[str] = mapped_column(Text)
+    party: Mapped[str | None] = mapped_column(String(200))  # who takes a transferred risk
+    # Mitigate, transfer, avoid: done by this day. Accept: the last day it holds.
+    until: Mapped[date] = mapped_column(Date)
+    state: Mapped[str] = mapped_column(String(8))
+    proposed_by: Mapped[str] = mapped_column(String(64))
+    proposed_at: Mapped[datetime] = mapped_column(Timestamp)
+    signed_by: Mapped[str | None] = mapped_column(String(64))  # also who refused it
+    signed_at: Mapped[datetime | None] = mapped_column(Timestamp)
+    sign_reason: Mapped[str | None] = mapped_column(Text)
+    accepted_level: Mapped[str | None] = mapped_column(String(16))
+    ended_at: Mapped[datetime | None] = mapped_column(Timestamp)
+    end_reason: Mapped[str | None] = mapped_column(Text)
 
 
 class ConnectorRow(Base):
@@ -269,3 +464,59 @@ class CopilotTurnRow(Base):
     problem: Mapped[str | None] = mapped_column(Text)
     model_id: Mapped[str | None] = mapped_column(Text)
     asked_at: Mapped[datetime] = mapped_column(Timestamp)
+
+
+class RatingRoundRow(Base):
+    """A blind rating of stored incidents by people (migration 0023)."""
+
+    __tablename__ = "rating_rounds"
+    __table_args__ = (
+        CheckConstraint("state IN ('open', 'closed', 'cancelled')", name="rating_rounds_state"),
+        CheckConstraint(
+            "(state = 'open') = (ended_at IS NULL) AND (ended_at IS NULL) = (ended_by IS NULL)",
+            name="rating_rounds_ended",
+        ),
+    )
+
+    round_id: Mapped[int] = _key()
+    title: Mapped[str] = mapped_column(String(300))
+    method: Mapped[str] = mapped_column(String(32))
+    state: Mapped[str] = mapped_column(String(16))
+    started_by: Mapped[str] = mapped_column(String(64))
+    started_at: Mapped[datetime] = mapped_column(Timestamp)
+    ended_by: Mapped[str | None] = mapped_column(String(64))
+    ended_at: Mapped[datetime | None] = mapped_column(Timestamp)
+
+
+class RatingItemRow(Base):
+    """One incident of a round as it was at the start. No foreign key to the incident: the copy
+    stays when a retention rule deletes the incident."""
+
+    __tablename__ = "rating_items"
+    __table_args__ = (UniqueConstraint("round_id", "incident_id", name="rating_items_once"),)
+
+    round_id: Mapped[int] = mapped_column(
+        ForeignKey("rating_rounds.round_id", ondelete="CASCADE"), primary_key=True
+    )
+    number: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
+    incident_id: Mapped[str] = mapped_column(String(128))
+    icd_level: Mapped[str] = mapped_column(String(16))
+    facts: Mapped[dict[str, Any]] = mapped_column(JSONB)
+
+
+class RatingRow(Base):
+    __tablename__ = "ratings"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["round_id", "number"],
+            ["rating_items.round_id", "rating_items.number"],
+            ondelete="CASCADE",
+        ),
+    )
+
+    round_id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=False)
+    number: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False)
+    rater: Mapped[str] = mapped_column(String(64), primary_key=True)
+    level: Mapped[str] = mapped_column(String(16))
+    note: Mapped[str | None] = mapped_column(Text)
+    rated_at: Mapped[datetime] = mapped_column(Timestamp)

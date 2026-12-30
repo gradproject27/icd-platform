@@ -7,7 +7,9 @@ also ends the simulated IP blocks whose planned end has passed, each exactly onc
 """
 
 import logging
+import math
 import threading
+import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 
@@ -16,10 +18,12 @@ from sqlalchemy import Engine, text
 from app.response.clock import Clock, DatabaseClock
 from app.response.containment import ContainmentConfig
 from app.response.engine import ResponseEngine
+from app.soc.risks import end_acceptances
 
 log = logging.getLogger("icd.response.expiry")
 
 POLL_SECONDS = 0.5
+REGISTER_SECONDS = 60  # an acceptance ends on a day, not on a second
 
 
 @contextmanager
@@ -52,13 +56,19 @@ def run_expiry_loop(
     poll: float = POLL_SECONDS,
     containment: ContainmentConfig | None = None,
 ) -> None:
-    response = ResponseEngine(engine, clock or DatabaseClock(engine), containment=containment)
+    clock = clock or DatabaseClock(engine)
+    response = ResponseEngine(engine, clock, containment=containment)
+    looked = -math.inf
     log.info("response expiry loop started")
     while not stop.is_set():
         try:
             with only_one(engine) as mine:
                 if mine:
                     _one_pass(response)
+                    if time.monotonic() - looked >= REGISTER_SECONDS:
+                        looked = time.monotonic()
+                        for risk_id in end_acceptances(engine, clock.now()):
+                            log.info("the acceptance of risk R-%s ended", risk_id)
         except Exception:  # database down: keep the loop alive and try again
             log.exception("response expiry loop error")
         stop.wait(poll)
