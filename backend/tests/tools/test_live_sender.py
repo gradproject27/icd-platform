@@ -184,3 +184,114 @@ def test_any_other_refusal_stops_the_sender(monkeypatch):
     monkeypatch.setattr(sender, "_request", _Answers(_http_error(401, b"bad token")))
     with pytest.raises(SystemExit, match="HTTP 401"):
         sender.push("http://icd", CONNECTOR, b"line\n")
+
+
+# --- the lab check -------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(("source", "name", "_host"), SAMPLES)
+def test_every_lab_sample_passes_the_lab_check(source, name, _host):
+    sender.check_lab([(LOGS / name, source)])
+
+
+@pytest.mark.parametrize(
+    ("source", "line", "problem"),
+    [
+        ("linux-auth", "Dec 28 10:00:01 web-01 sshd[1]: Failed password from 192.168.1.23", "192"),
+        ("web-access", '172.17.0.1 - - [28/Dec/2026:02:30:00 +0000] "GET / HTTP/1.1" 200 1', "172"),
+        ("suricata", '{"src_ip":"fe80::1c2b:3a4d","dest_ip":"10.10.1.21","host":"ids-01"}', "fe80"),
+        ("linux-auth", "2026-12-28T10:00:01+00:00 esraa-laptop sudo: x", "esraa-laptop"),
+        ("windows-events", '{"Hostname":"DESKTOP-4F2KQ9A","EventID":4624}', "DESKTOP"),
+        ("windows-events", '{"Hostname":"pc.company.com","EventID":4624}', "company"),
+        ("wazuh-alerts", '{"agent":{"name":"my-server","ip":"10.10.0.5"}}', "my-server"),
+        ("fortigate", 'date=2026-12-28 devname="FGT60F-HOME" srcip=10.10.1.1', "FGT60F"),
+    ],
+)
+def test_a_line_from_outside_the_lab_is_named(source, line, problem):
+    found = sender.outside_lab(source, line)
+    assert len(found) == 1 and problem in found[0]
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        '198.51.100.10 - - [28/Dec/2026:02:30:00 +0000] "GET / HTTP/1.1" 200 1 "-" "Chrome/120.0.0.0"',  # noqa: E501
+        '{"IpAddress":"::ffff:10.10.4.66","Hostname":"DC-01.corp.example"}',
+        '{"src":"[2001:db8::7]:443","at":"2026-12-28T10:00:01.123+02:00","v":"10.0.19041.1"}',
+        '{"IpAddress":"127.0.0.1","bind":"0.0.0.0","mac":"aa:bb:cc:dd:ee:ff","time":"12:34:56"}',
+    ],
+)
+def test_versions_times_and_loopback_are_not_taken_for_outside_addresses(line):
+    assert sender.outside_lab("windows-events", line) == []
+
+
+def test_nothing_is_sent_when_a_line_is_outside_the_lab(tmp_path, monkeypatch, capsys):
+    path = tmp_path / "linux-auth.log"
+    path.write_text("2026-12-28T10:00:01+00:00 web-01 sshd[1]: from 192.168.1.23\n", "utf-8")
+    monkeypatch.setattr(sender, "push", lambda *a: pytest.fail("nothing may be sent"))
+    with pytest.raises(SystemExit, match=r"linux-auth\.log:1: address 192\.168\.1\.23"):
+        sender.main(["play", str(path), "--delay", "0"])
+    assert "linux-auth.log as" not in capsys.readouterr().out
+
+
+def test_other_lab_names_can_be_added(tmp_path):
+    path = tmp_path / "linux-auth.log"
+    path.write_text("2026-12-28T10:00:01+00:00 lab-gateway sshd[1]: from 172.20.0.9\n", "utf-8")
+    sender.main(
+        [
+            "play",
+            str(path),
+            "--dry-run",
+            "--delay",
+            "0",
+            "--lab-network",
+            "172.20.0.0/16",
+            "--lab-host",
+            "LAB-GATEWAY",
+        ]
+    )
+
+
+# --- the demonstration's attacks -----------------------------------------------------------
+
+
+def test_every_scenario_names_lab_samples_the_sender_knows():
+    assert {"recon", "web", "kerberos"} <= set(sender.SCENARIOS)
+    for item in sender.SCENARIOS.values():
+        for name in item.files:
+            assert (LOGS / name).exists()
+            sender.source_of(LOGS / name)
+        assert item.expect, item.title
+
+
+def test_scenario_alone_lists_them_and_sends_nothing(capsys):
+    sender.main(["scenario"])
+    out = capsys.readouterr().out
+    assert all(name in out for name in sender.SCENARIOS)
+
+
+def test_a_scenario_plays_its_files_together(monkeypatch, capsys):
+    monkeypatch.setattr(sender.time, "sleep", lambda _s: None)
+    sender.main(
+        ["scenario", "web", "--dry-run", "--delay", "0", "--speed", "1e9", "--max-gap", "0"]
+    )
+    out = capsys.readouterr().out
+    assert "web-access.log as web-access: 63 lines" in out
+    assert "suricata-eve.json as suricata: 22 lines" in out
+
+
+@pytest.mark.parametrize("name", list(sender.SCENARIOS))
+def test_a_scenario_raises_the_alerts_it_promises(name, tmp_path):
+    from app.detection.engine import Detector
+    from app.detection.rules import active_rules
+
+    fired = set()
+    for file in sender.SCENARIOS[name].files:
+        source = sender.source_of(LOGS / file)
+        host = dict((s, h) for s, _f, h in SAMPLES).get(source)
+        detector = Detector(active_rules(), source)
+        for item in parsed(tmp_path, source, (LOGS / file).read_text("utf-8").splitlines(), host):
+            if isinstance(item, Event):
+                detector.add(item)
+        fired |= {f.detection.rule_id for f in detector.findings()}
+    assert fired == set(sender.SCENARIOS[name].expect)
