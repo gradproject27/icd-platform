@@ -22,7 +22,9 @@ export type DatasetSource =
   | "linux-auth"
   | "web-access"
   | "windows-events"
-  | "wazuh-alerts";
+  | "wazuh-alerts"
+  | "fortigate"
+  | "suricata";
 /**
  * Lifecycle state (FR-31, TD-11). new replaces the former name Detected.
  *

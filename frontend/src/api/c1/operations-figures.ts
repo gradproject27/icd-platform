@@ -27,7 +27,9 @@ export type DatasetSource =
   | "linux-auth"
   | "web-access"
   | "windows-events"
-  | "wazuh-alerts";
+  | "wazuh-alerts"
+  | "fortigate"
+  | "suricata";
 
 /**
  * Whether the pipeline works. Of the uploads that arrived in the window.

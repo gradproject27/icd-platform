@@ -1,4 +1,5 @@
-"""The parsers of the organisation's own logs: Linux sign-ins, web access, Wazuh, Windows."""
+"""The parsers of the organisation's own logs: Linux sign-ins, web access, Wazuh, Windows,
+FortiGate and Suricata (more for the last two in test_network_logs.py)."""
 
 import json
 from datetime import UTC, datetime
@@ -40,6 +41,8 @@ def parse(tmp_path):
         ("web-access", "web-access.log", 63, 0),
         ("wazuh-alerts", "wazuh-alerts.json", 4, 0),
         ("windows-events", "windows-events.jsonl", 6, 0),
+        ("fortigate", "fortigate.log", 39, 0),
+        ("suricata", "suricata-eve.json", 21, 1),
     ],
 )
 def test_the_sample_logs(parse, source, name, events, refused):

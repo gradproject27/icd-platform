@@ -18,7 +18,7 @@ docker compose exec api python -m app.auth create-user admin --role system_admin
 ```
 
 Then create one push connector per source (Linux sign-ins, the web server `web-01`, Windows and
-AD, Wazuh):
+AD, Wazuh, the FortiGate firewall, the Suricata IDS):
 
 ```bash
 ICD_USER=admin ICD_PASSWORD='<the new password>' \
@@ -27,18 +27,22 @@ ICD_USER=admin ICD_PASSWORD='<the new password>' \
 
 The ids and tokens go into `.live-connectors.json`. That file is git-ignored and holds secrets,
 so keep it out of commits and out of screenshots. After `docker compose down --volumes`, delete
-the file and run `setup` again.
+the file and run `setup` again. Running `setup` again on the same stack only creates the
+connectors that are missing (for example the two network devices, after an update).
 
 ## 2. During the demonstration: play the logs
 
 ```bash
 python tools/live/send_logs.py --url http://localhost:8080 play \
-  fixtures/logs/linux-auth.log fixtures/logs/web-access.log fixtures/logs/windows-events.jsonl
+  fixtures/logs/linux-auth.log fixtures/logs/web-access.log fixtures/logs/windows-events.jsonl \
+  fixtures/logs/fortigate.log fixtures/logs/suricata-eve.json
 ```
 
 Each file plays in its own thread, so the sources arrive together. The source comes from the
 file name (`linux-auth`, `auth`, `secure`, `web-access`, `access`, `windows-events`,
-`wazuh-alerts`, `alerts`); use `--source` for any other name.
+`wazuh-alerts`, `alerts`, `fortigate`, `suricata`, `suricata-eve`, `eve`); use `--source` for any
+other name. FortiGate lines get a new `date`, `time` and `eventtime` together, in the line's own
+`tz`.
 
 | Option | Default | Meaning |
 |---|---|---|

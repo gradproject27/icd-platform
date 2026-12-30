@@ -87,7 +87,7 @@ export function AlertsPage() {
         ) : (
           <PageState
             kind="empty"
-            message="No alerts yet. The rules read Linux sign-in logs, web access logs, Windows events and Wazuh alerts. Test datasets raise incidents from their labels, not alerts."
+            message="No alerts yet. The rules read Linux sign-in logs, web access logs, Windows events, Wazuh alerts, FortiGate firewall logs and Suricata alerts. Test datasets raise incidents from their labels, not alerts."
           />
         )
       )}

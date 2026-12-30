@@ -26,7 +26,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-SOURCES = ("linux-auth", "web-access", "windows-events", "wazuh-alerts")
+SOURCES = ("linux-auth", "web-access", "windows-events", "wazuh-alerts", "fortigate", "suricata")
 # Which source a file is, from its name; --source overrides it.
 BY_NAME = {
     "linux-auth": "linux-auth",
@@ -37,6 +37,10 @@ BY_NAME = {
     "windows-events": "windows-events",
     "wazuh-alerts": "wazuh-alerts",
     "alerts": "wazuh-alerts",
+    "fortigate": "fortigate",
+    "suricata-eve": "suricata",
+    "suricata": "suricata",
+    "eve": "suricata",
 }
 # The connectors `setup` creates: name, source, and the server whose log it is (web logs do not
 # name their server in the line).
@@ -45,6 +49,8 @@ DEFAULT_CONNECTORS = (
     ("Lab web server", "web-access", "web-01"),
     ("Lab Windows and AD", "windows-events", None),
     ("Lab Wazuh", "wazuh-alerts", None),
+    ("Lab FortiGate firewall", "fortigate", None),
+    ("Lab Suricata IDS", "suricata", None),
 )
 CONNECTORS_FILE = Path(".live-connectors.json")
 
@@ -52,6 +58,11 @@ ISO = re.compile(r"^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}
 CLF = re.compile(r"\[(\d{2}/[A-Z][a-z]{2}/\d{4}:\d{2}:\d{2}:\d{2} [+-]\d{4})\]")
 CLF_FORMAT = "%d/%b/%Y:%H:%M:%S %z"
 JSON_TIME_FIELDS = ("@timestamp", "timestamp", "EventTime", "TimeCreated", "UtcTime")
+# FortiGate: date=YYYY-MM-DD time=HH:MM:SS tz="+0000", and eventtime (epoch, 10 to 19 digits).
+FG_DATE = re.compile(r'\bdate=("?)(\d{4}-\d{2}-\d{2})\1')
+FG_TIME = re.compile(r'\btime=("?)(\d{2}:\d{2}:\d{2})\1')
+FG_ZONE = re.compile(r'\btz="?(?:UTC|GMT)?([+-]\d{2}:?\d{2})"?')
+FG_EPOCH = re.compile(r"\beventtime=(\d{10}|\d{13}|\d{16}|\d{19})\b")
 
 
 # --- time stamps ---------------------------------------------------------------------------
@@ -83,7 +94,34 @@ class Line:
     at: datetime | None  # None: no time found; sent in its place, with the line before it
 
 
+def _fortigate_time(text: str) -> datetime | None:
+    epoch = FG_EPOCH.search(text)
+    if epoch:
+        digits = epoch.group(1)
+        return datetime.fromtimestamp(int(digits) / 10 ** (len(digits) - 10), tz=UTC)
+    date, clock, zone = FG_DATE.search(text), FG_TIME.search(text), FG_ZONE.search(text)
+    if not (date and clock and zone):
+        return None
+    return _parse_iso(f"{date.group(2)}T{clock.group(2)}{zone.group(1)}")
+
+
+def _fortigate_restamp(text: str, when: datetime) -> str:
+    zone = FG_ZONE.search(text)
+    offset = _parse_iso(f"2000-01-01T00:00:00{zone.group(1)}").tzinfo if zone else UTC
+    local = when.astimezone(offset)
+    text = FG_DATE.sub(lambda m: f"date={m.group(1)}{local:%Y-%m-%d}{m.group(1)}", text, count=1)
+    text = FG_TIME.sub(lambda m: f"time={m.group(1)}{local:%H:%M:%S}{m.group(1)}", text, count=1)
+
+    def epoch(match: re.Match) -> str:
+        scale = 10 ** (len(match.group(1)) - 10)
+        return f"eventtime={round(when.timestamp() * scale)}"
+
+    return FG_EPOCH.sub(epoch, text, count=1)
+
+
 def read_time(source: str, text: str) -> datetime | None:
+    if source == "fortigate":
+        return _fortigate_time(text)
     if source == "linux-auth":
         found = ISO.match(text)
         return _parse_iso(found.group(1)) if found else None
@@ -105,6 +143,8 @@ def read_time(source: str, text: str) -> datetime | None:
 
 def restamp(source: str, text: str, when: datetime) -> str:
     """The line with its time replaced by `when`; everything else as it was."""
+    if source == "fortigate":
+        return _fortigate_restamp(text, when)
     if source == "linux-auth":
         found = ISO.match(text)
         return _iso_like(found.group(1), when) + text[found.end() :] if found else text
@@ -119,7 +159,7 @@ def restamp(source: str, text: str, when: datetime) -> str:
     for field in JSON_TIME_FIELDS:
         if isinstance(record.get(field), str):
             record[field] = _iso_like(record[field], when)
-            return json.dumps(record)
+            return json.dumps(record, separators=(",", ":") if '":"' in text else None)
     return text
 
 
@@ -271,7 +311,7 @@ def play(args) -> None:
         lines = schedule(load(path, source), start, args.speed, args.max_gap)
         timed = [line.at for line in lines if line.at]
         last = max(timed) if timed else start
-        span = (last - start).total_seconds()
+        span = max((last - start.replace(microsecond=0)).total_seconds(), 0.0)
         print(f"{path.name} as {source}: {len(lines)} lines over {span:.0f} s")
         threads.append(
             threading.Thread(

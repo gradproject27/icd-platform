@@ -41,7 +41,9 @@
         "linux-auth",
         "web-access",
         "windows-events",
-        "wazuh-alerts"
+        "wazuh-alerts",
+        "fortigate",
+        "suricata"
       ],
       "title": "DatasetSource",
       "type": "string"
