@@ -101,3 +101,62 @@ def test_a_dry_run_prints_the_lines_and_sends_nothing(capsys):
     assert code == 0
     printed = [line for line in capsys.readouterr().out.splitlines() if line.startswith("198.")]
     assert printed and all("[28/Dec/2026:" not in line for line in printed)
+
+
+class _Answers:
+    """Stands in for the network: each call takes the next answer (an exception or a body)."""
+
+    def __init__(self, *answers):
+        self.answers, self.calls = list(answers), 0
+
+    def __call__(self, url, data=None, headers=None, method="GET"):
+        self.calls += 1
+        answer = self.answers.pop(0)
+        if isinstance(answer, BaseException):
+            raise answer
+        return 202, json.dumps(answer).encode(), {}
+
+
+def _http_error(code, body, headers=None):
+    import io
+    import urllib.error
+    from email.message import Message
+
+    message = Message()
+    for key, value in (headers or {}).items():
+        message[key] = value
+    return urllib.error.HTTPError("http://icd/api/ingest/c", code, "x", message, io.BytesIO(body))
+
+
+CONNECTOR = {"connector_id": "con-1", "token": "t"}
+
+
+def test_a_lost_answer_then_duplicate_counts_as_delivered(monkeypatch):
+    """The first try was stored but its answer timed out; the retry gets 409 duplicate_upload.
+    The lines are in ICD, so the sender goes on instead of stopping the demonstration."""
+    duplicate = _http_error(
+        409,
+        b'{"error": {"code": "duplicate_upload"}}',
+        {"Location": "/uploads/upl-earlier"},
+    )
+    network = _Answers(TimeoutError("read timed out"), duplicate)
+    monkeypatch.setattr(sender, "_request", network)
+    monkeypatch.setattr(sender.time, "sleep", lambda s: None)
+    assert sender.push("http://icd", CONNECTOR, b"line\n") == {
+        "upload_id": "upl-earlier",
+        "duplicate": True,
+    }
+    assert network.calls == 2
+
+
+def test_a_full_queue_is_tried_again(monkeypatch):
+    network = _Answers(_http_error(429, b"{}"), {"upload_id": "upl-2"})
+    monkeypatch.setattr(sender, "_request", network)
+    monkeypatch.setattr(sender.time, "sleep", lambda s: None)
+    assert sender.push("http://icd", CONNECTOR, b"line\n")["upload_id"] == "upl-2"
+
+
+def test_any_other_refusal_stops_the_sender(monkeypatch):
+    monkeypatch.setattr(sender, "_request", _Answers(_http_error(401, b"bad token")))
+    with pytest.raises(SystemExit, match="HTTP 401"):
+        sender.push("http://icd", CONNECTOR, b"line\n")
