@@ -17,6 +17,8 @@
 
 Working days leave out Friday and Saturday. ICD does not know public holidays. **A lawyer must confirm which law applies.**
 
+Decree 816 of 2025 holds the executive regulations of the Egyptian law. By its Article 5 the report goes through the portal or the hotline of the centre. The Egyptian law has no lowest level of risk: every breach is reported. Source: summaries of law firms (Baker McKenzie, Andersen, A&O Shearman; read 30 Dec 2026), not the Arabic text.
+
 ## Response team
 
 Page `/response-team`: six roles with a person, a deputy and how to reach them. The Security Manager fills it in. An incident shows whom to call now; ICD calls nobody.

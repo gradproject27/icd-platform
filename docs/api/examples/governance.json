@@ -1,5 +1,5 @@
 {
-  "library_version": "library-1",
+  "library_version": "library-2",
   "checked_at": "2026-12-30T00:26:51.384305Z",
   "controls": [
     {
@@ -427,6 +427,12 @@
         {
           "clause": "pdpl:Art. 8",
           "title": "Appoint and register a data protection officer",
+          "reason": null,
+          "linked_by": null
+        },
+        {
+          "clause": "pdpl:Decree 816, Art. 5",
+          "title": "What a breach report must say; send it through the portal or hotline of the centre and keep a register",
           "reason": null,
           "linked_by": null
         },
@@ -878,7 +884,7 @@
         },
         {
           "clause": "pdpl:Art. 12",
-          "title": "Sensitive data needs a licence and written consent",
+          "title": "Sensitive data, which includes financial data, needs a licence and written consent",
           "reason": null,
           "linked_by": null
         },
@@ -1429,7 +1435,7 @@
     },
     {
       "key": "pdpl",
-      "title": "Egypt PDPL, Law 151 of 2020",
+      "title": "Egypt PDPL, Law 151 of 2020 with Decree 816 of 2025",
       "about": "Personal data of people in Egypt",
       "kind": "law",
       "url": "https://eg.andersen.com/translation-law-151-2020/",
@@ -1485,7 +1491,7 @@
         },
         {
           "clause": "pdpl:Art. 12",
-          "title": "Sensitive data needs a licence and written consent",
+          "title": "Sensitive data, which includes financial data, needs a licence and written consent",
           "controls": [
             "lawful"
           ],
@@ -1498,6 +1504,14 @@
             "lawful"
           ],
           "result": "unknown"
+        },
+        {
+          "clause": "pdpl:Decree 816, Art. 5",
+          "title": "What a breach report must say; send it through the portal or hotline of the centre and keep a register",
+          "controls": [
+            "breach"
+          ],
+          "result": "attention"
         }
       ]
     },

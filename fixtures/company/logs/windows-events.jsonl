@@ -1,0 +1,25 @@
+{"@timestamp": "2026-12-16T08:10:00Z", "Hostname": "hr-01", "Channel": "Microsoft-Windows-Sysmon/Operational", "EventID": 1, "Image": "C:\\Program Files\\Editor\\editor.exe", "CommandLine": "editor.exe contracts.txt", "User": "SHOP\\dina"}
+{"@timestamp": "2026-12-16T08:21:00Z", "Hostname": "hr-01", "Channel": "Microsoft-Windows-Sysmon/Operational", "EventID": 1, "Image": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe", "CommandLine": "powershell.exe -NoProfile -enc SQBFAFgAIAAnAHMAeQBuAHQAaABlAHQAaQBjACcA", "User": "SHOP\\svc-inventory"}
+{"@timestamp": "2026-12-19T21:05:00Z", "Hostname": "hr-01", "Channel": "Microsoft-Windows-Sysmon/Operational", "EventID": 1, "Image": "C:\\Windows\\System32\\rundll32.exe", "CommandLine": "rundll32.exe C:\\Windows\\System32\\comsvcs.dll, MiniDump 640 C:\\Users\\Public\\d.dmp full", "User": "SHOP\\dina"}
+{"@timestamp": "2026-12-19T21:12:00Z", "Hostname": "hr-01", "Channel": "Security", "EventID": 1102, "SubjectUserName": "dina"}
+{"@timestamp": "2026-12-21T11:00:00Z", "Hostname": "mail-01", "Channel": "Security", "EventID": 4625, "TargetUserName": "salma", "LogonType": "3", "IpAddress": "10.20.60.41", "IpPort": "50110"}
+{"@timestamp": "2026-12-21T11:00:25Z", "Hostname": "mail-01", "Channel": "Security", "EventID": 4625, "TargetUserName": "salma", "LogonType": "3", "IpAddress": "10.20.60.41", "IpPort": "50110"}
+{"@timestamp": "2026-12-21T11:00:50Z", "Hostname": "mail-01", "Channel": "Security", "EventID": 4625, "TargetUserName": "salma", "LogonType": "3", "IpAddress": "10.20.60.41", "IpPort": "50110"}
+{"@timestamp": "2026-12-21T11:01:15Z", "Hostname": "mail-01", "Channel": "Security", "EventID": 4625, "TargetUserName": "salma", "LogonType": "3", "IpAddress": "10.20.60.41", "IpPort": "50110"}
+{"@timestamp": "2026-12-21T11:01:40Z", "Hostname": "mail-01", "Channel": "Security", "EventID": 4625, "TargetUserName": "salma", "LogonType": "3", "IpAddress": "10.20.60.41", "IpPort": "50110"}
+{"@timestamp": "2026-12-21T11:02:05Z", "Hostname": "mail-01", "Channel": "Security", "EventID": 4625, "TargetUserName": "salma", "LogonType": "3", "IpAddress": "10.20.60.41", "IpPort": "50110"}
+{"@timestamp": "2026-12-21T11:02:30Z", "Hostname": "mail-01", "Channel": "Security", "EventID": 4625, "TargetUserName": "salma", "LogonType": "3", "IpAddress": "10.20.60.41", "IpPort": "50110"}
+{"@timestamp": "2026-12-21T11:02:55Z", "Hostname": "mail-01", "Channel": "Security", "EventID": 4625, "TargetUserName": "salma", "LogonType": "3", "IpAddress": "10.20.60.41", "IpPort": "50110"}
+{"@timestamp": "2026-12-21T11:03:20Z", "Hostname": "mail-01", "Channel": "Security", "EventID": 4625, "TargetUserName": "salma", "LogonType": "3", "IpAddress": "10.20.60.41", "IpPort": "50110"}
+{"@timestamp": "2026-12-21T11:03:45Z", "Hostname": "mail-01", "Channel": "Security", "EventID": 4625, "TargetUserName": "salma", "LogonType": "3", "IpAddress": "10.20.60.41", "IpPort": "50110"}
+{"@timestamp": "2026-12-22T02:30:00Z", "Hostname": "mail-01", "Channel": "Security", "EventID": 4625, "TargetUserName": "hana", "LogonType": "3", "IpAddress": "203.0.113.31", "IpPort": "50110"}
+{"@timestamp": "2026-12-22T02:30:12Z", "Hostname": "mail-01", "Channel": "Security", "EventID": 4625, "TargetUserName": "omar", "LogonType": "3", "IpAddress": "203.0.113.31", "IpPort": "50110"}
+{"@timestamp": "2026-12-22T02:30:24Z", "Hostname": "mail-01", "Channel": "Security", "EventID": 4625, "TargetUserName": "laila", "LogonType": "3", "IpAddress": "203.0.113.31", "IpPort": "50110"}
+{"@timestamp": "2026-12-22T02:30:36Z", "Hostname": "mail-01", "Channel": "Security", "EventID": 4625, "TargetUserName": "nour", "LogonType": "3", "IpAddress": "203.0.113.31", "IpPort": "50110"}
+{"@timestamp": "2026-12-22T02:30:48Z", "Hostname": "mail-01", "Channel": "Security", "EventID": 4625, "TargetUserName": "karim", "LogonType": "3", "IpAddress": "203.0.113.31", "IpPort": "50110"}
+{"@timestamp": "2026-12-22T02:31:00Z", "Hostname": "mail-01", "Channel": "Security", "EventID": 4625, "TargetUserName": "amr", "LogonType": "3", "IpAddress": "203.0.113.31", "IpPort": "50110"}
+{"@timestamp": "2026-12-22T02:31:12Z", "Hostname": "mail-01", "Channel": "Security", "EventID": 4625, "TargetUserName": "laila", "LogonType": "3", "IpAddress": "203.0.113.31", "IpPort": "50110"}
+{"@timestamp": "2026-12-22T02:33:00Z", "Hostname": "mail-01", "Channel": "Security", "EventID": 4624, "TargetUserName": "laila", "LogonType": "3", "IpAddress": "203.0.113.31", "IpPort": "50220"}
+{"@timestamp": "2026-12-23T18:40:00Z", "Hostname": "inv-01", "Channel": "System", "EventID": 7045, "ServiceName": "WinUpdateHelper", "ImagePath": "C:\\Windows\\Temp\\upd.exe -s", "AccountName": "LocalSystem"}
+{"@timestamp": "2026-12-24T09:15:00Z", "Hostname": "inv-01", "Channel": "Security", "EventID": 4720, "TargetUserName": "warehouse3", "SubjectUserName": "tarek"}
+{"@timestamp": "2026-12-25T13:00:00Z", "Hostname": "inv-01", "Channel": "Microsoft-Windows-Sysmon/Operational", "EventID": 10, "SourceImage": "C:\\Program Files\\Antivirus\\avscan.exe", "TargetImage": "C:\\Windows\\System32\\lsass.exe", "GrantedAccess": "0x1410"}

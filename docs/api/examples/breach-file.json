@@ -22,7 +22,7 @@
       "key": "pdpl_centre",
       "law": "egypt_pdpl",
       "clause": "Article 7",
-      "text": "Report the breach to the Personal Data Protection Centre.",
+      "text": "Report the breach to the Personal Data Protection Centre, through its portal or hotline. Every breach counts, also one with a low risk for people.",
       "period": "72 hours from awareness; at once when national security is concerned",
       "role": "data_protection_officer",
       "deadline_id": 1,
@@ -114,7 +114,7 @@
   "laws": [
     {
       "law": "egypt_pdpl",
-      "title": "Egypt PDPL (Law 151 of 2020)",
+      "title": "Egypt PDPL (Law 151 of 2020, Decree 816 of 2025)",
       "applies": "Personal data of people in Egypt"
     },
     {

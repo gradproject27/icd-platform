@@ -6,4 +6,14 @@ Import it on the Assets page, or with `POST /assets/import`. Then a Risk Owner c
 
 `weaknesses.csv` holds three example weaknesses of these assets, one of them verified. Import it on the Vulnerabilities page. The CVSS and EPSS values are examples, not today's values.
 
+`logs/` holds 32 invented incidents of December 2026 on these assets, for a round of [blind ratings](../../docs/blind-rating.md). Upload each file once, after the import and the confirmations:
+
+| File | Upload as | Source host |
+|---|---|---|
+| `linux-auth.log` | `linux-auth` | leave empty |
+| `windows-events.jsonl` | `windows-events` | leave empty |
+| `web-access-<asset>.log` (7 files) | `web-access` | the asset in the file name |
+
+Some are attacks and some are daily work that only looks like one. No answer is written here, so that raters can judge for themselves. `backend/tests/e2e/test_company_incidents.py` checks that ICD finds all 32.
+
 The ratings and recovery times are examples for the demonstration, not measured values. `backend/tests/assets/test_business_profile.py` checks them against the rules.

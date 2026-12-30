@@ -8,6 +8,8 @@
 2. At least three people (Analyst, Manager or Risk Owner accounts) rate every case with one of the five levels. The one who started the round cannot rate.
 3. The Security Manager closes the round. This is possible only with three people who rated everything. Then everybody who may read risks sees the results.
 
+The demo company has 32 written incidents for this: [fixtures/company](../fixtures/company/README.md). They were written by the same people who built the method, so a round over them says less than a round over real incidents.
+
 ## What a rater sees
 
 The masked events with the rules that found them, and what people wrote in the asset register: function, service, data, longest downtime. Not shown: the incident ID, ICD's score, level and reasons, the confirmed impact and tier, and the ratings of others. ICD's level is frozen at the start.

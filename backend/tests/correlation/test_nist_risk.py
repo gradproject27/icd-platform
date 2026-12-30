@@ -88,7 +88,7 @@ def risk_of(events, register=REGISTER, config=CONFIG):
         (
             [hit(1, "auth-brute-force", "login-01", extra={"action": "failed"}),
              hit(2, "auth-success-after-failures", "login-01", extra={"action": "success"})],
-            80, 50,
+            100, 80,
         ),
         ([hit(1, "web-secret-file-read", "hr-01")], 80, 50),
         ([hit(1, "windows-log-cleared", "bkp-01")], 80, 50),
@@ -154,7 +154,7 @@ def test_the_old_formula_projects_nothing(monkeypatch):
         (
             [hit(1, "auth-brute-force", "login-01", extra={"action": "failed"}),
              hit(2, "auth-success-after-failures", "login-01", extra={"action": "success"})],
-            (H, VH, VH, H, H), 80, [],
+            (H, VH, VH, VH, VH), 100, [],
         ),
         ([hit(1, "web-secret-file-read", "hr-01")], (H, VH, VH, H, H), 80, []),
         ([hit(1, "windows-log-cleared", "bkp-01")], (VH, VH, VH, H, H), 80, []),

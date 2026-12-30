@@ -133,7 +133,7 @@ def test_the_demo_company_has_five_services_and_twelve_assets(register, client):
         "Operations and support": 2,
     }
     tiers = {a["asset_id"]: a["criticality_tier"] for s in found["services"] for a in s["assets"]}
-    assert sorted(tiers.values()) == [1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 4]
+    assert sorted(tiers.values()) == [1, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 4]
     assert found["single_points_of_failure"] == ["pay-db-01", "pay-proc-01", "shop-db-01"]
     assert len(found["waiting_for_confirmation"]) == 12
     assert (found["company"], found["without_profile"]) == (None, [])

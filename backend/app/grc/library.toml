@@ -3,7 +3,7 @@
 # Clause titles are short descriptions in our own words, never the text of a standard: ISO and PCI
 # texts are protected and must be bought or read at their owner. Check a number against your own
 # copy before you use it in an audit. A mapping here is a proposal until a person approves it.
-version = "library-1"  # 30 Dec 2026; any change to this file must change it
+version = "library-2"  # 30 Dec 2026, with Decree 816 of 2025; any change to this file must change it
 
 [[standards]]
 key = "iso27001"
@@ -94,7 +94,7 @@ url = "https://eur-lex.europa.eu/eli/reg/2016/679/oj"
 
 [[standards]]
 key = "pdpl"
-title = "Egypt PDPL, Law 151 of 2020"
+title = "Egypt PDPL, Law 151 of 2020 with Decree 816 of 2025"
 about = "Personal data of people in Egypt"
 kind = "law"
 url = "https://eg.andersen.com/translation-law-151-2020/"
@@ -105,8 +105,9 @@ url = "https://eg.andersen.com/translation-law-151-2020/"
 "Art. 5" = "Duties of the processor: follow instructions, protect, delete"
 "Art. 7" = "Report a breach to the centre within 72 hours, then tell the people"
 "Art. 8" = "Appoint and register a data protection officer"
-"Art. 12" = "Sensitive data needs a licence and written consent"
+"Art. 12" = "Sensitive data, which includes financial data, needs a licence and written consent"
 "Art. 14" = "Send data abroad only with enough protection and a licence"
+"Decree 816, Art. 5" = "What a breach report must say; send it through the portal or hotline of the centre and keep a register"
 
 [[standards]]
 key = "nist80053"
@@ -236,11 +237,11 @@ procedure = ["Take the incident.", "Start the fitting playbook and work through 
 [[controls]]
 key = "breach"
 title = "A breach of personal data is reported in time"
-clauses = ["gdpr:Art. 33", "gdpr:Art. 34", "pdpl:Art. 7", "pdpl:Art. 8", "nist80053:IR-6", "iso27001:A.5.24"]
+clauses = ["gdpr:Art. 33", "gdpr:Art. 34", "pdpl:Art. 7", "pdpl:Art. 8", "pdpl:Decree 816, Art. 5", "nist80053:IR-6", "iso27001:A.5.24"]
 attacks = []
 policy = "The company tells the authority and the people when their data was exposed, and in time."
 standard = ["The six roles of the response team have a person and a contact.", "A person confirms a breach as soon as it is known.", "The report leaves within 72 hours."]
-procedure = ["Confirm the breach on the page of the incident with the moment of awareness.", "Call the data protection officer and the legal adviser.", "Write the report: what, when, whose data, what was done.", "Record each report as met."]
+procedure = ["Confirm the breach on the page of the incident with the moment of awareness.", "Call the data protection officer and the legal adviser.", "Write the report: when it happened and when you learned of it, what, how many records, the expected damage, what was done, and the data protection officer.", "Record each report as met."]
 
 [[controls]]
 key = "review"

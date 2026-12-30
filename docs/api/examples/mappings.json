@@ -641,11 +641,15 @@
     },
     {
       "clause": "pdpl:Art. 12",
-      "title": "Sensitive data needs a licence and written consent"
+      "title": "Sensitive data, which includes financial data, needs a licence and written consent"
     },
     {
       "clause": "pdpl:Art. 14",
       "title": "Send data abroad only with enough protection and a licence"
+    },
+    {
+      "clause": "pdpl:Decree 816, Art. 5",
+      "title": "What a breach report must say; send it through the portal or hotline of the centre and keep a register"
     },
     {
       "clause": "nist80053:AC-2",
