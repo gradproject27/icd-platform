@@ -8,6 +8,8 @@
 | **Decisions** | AI1-W4-D1 to D4 (proposed), [decision-log.md](decision-log.md) |
 
 > **Recorded again on 30 Dec 2026** (section 4): the evidence packages changed with #78, and none of the November answers matched any more. The recordings now match the **current** risk configuration: leave `ICD_RISK_CONFIG` empty. `test_committed_fixture_recording_still_matches_the_platform` fails in CI as soon as a change breaks the match again.
+>
+> **NIST risk (#83, 30 Dec 2026):** every risk score changed, so the answers were recorded once more for the new scores (section 4, `*-nist.json`). The earlier files are kept unchanged. Replay therefore works with `ICD_RISK_CONFIG` empty (NIST) **and** with `ICD_RISK_CONFIG=risk-v0.3.toml` (the earlier formula); the test checks both.
 
 ## 1. Why the report cache could not do this
 
@@ -63,6 +65,20 @@ It then calls the model through the analysis service with the same tries as the 
 
 ## 4. Recorded on 30 Dec 2026
 
+### For the NIST risk (`*-nist.json`)
+
+Same model, build, settings and Slurm job as below, recorded from the v2 checkout after #83 with `ICD_RISK_CONFIG` empty (job run with `ICD_REPO`, `REPLAY_OUT` and `REPLAY_SUFFIX=-nist`). 19 answers in 25 minutes.
+
+| File | Incidents | Valid | Windows in the demo |
+|---|---|---|---|
+| `fixture-nist.json` | 13 | 13, all on the first try | **2**: Backdoors, risk 80 High, confidence 0.93 (incident A), and DoS, risk 80 High, confidence 1.00. The other Backdoors (80, 0.73) waits for a person |
+| `unsw-nb15-demo-slice-nist.json` (checksum matches) | 6 | 6, all on the first try | see the running platform |
+
+Checked on the running platform (rootless Podman, `ICD_ANALYSIS_BACKEND=replay`): with `ICD_RISK_CONFIG` empty, 13 of 13 fixture analyses succeeded and the two incidents above opened a window; with `ICD_RISK_CONFIG=risk-v0.3.toml`, 13 of 13 succeeded from the earlier files and Backdoors 100 and DoS 70 opened a window, as before #83.
+
+### For the earlier formula (`fixture.json`, `unsw-nb15-demo-slice.json`)
+
+
 Qwen3.8-27B, 4-bit GGUF `UD-IQ4_XS` (`qwen3.8-27b-ud-iq4_xs`), llama.cpp on one Quadro RTX 5000 in a Slurm job on `csit-aid` (section 3), prompt v2, temperature 0, thinking off, output cap 8,000, current risk configuration. About 22 tokens per second; the 19 answers took 25 minutes. The files hold masked answers only (no IP, host or user values).
 
 | File | Incidents | Valid | Freezes in the demo |
@@ -92,5 +108,6 @@ The first slice recording at 4,900 tokens cut the DoS 99 answer off mid-JSON (P1
 ## 6. Limits
 
 - Only the recorded files have answers.
-- A recording is tied to the prompt version, the risk configuration and the masking. A change to any of them changes the keys, and the worker then fails those incidents: record again.
+- A recording is tied to the prompt version, the risk configuration and the masking. Files for several risk configurations can sit side by side (here NIST and risk-v0.3): each incident finds the one recorded for its own score. A change to any of them changes the keys, and the worker then fails those incidents: record again.
+- Logs from the live sender (`tools/live/send_logs.py`) get new times on every run, so they never match a recording: use the stub model or a live model for them.
 - The worker refuses recordings from two different models, or for an older prompt, at start-up.

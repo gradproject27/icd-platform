@@ -34,7 +34,9 @@ export type RiskFlag =
   | "confidence_fixed"
   | "needs_review"
   | "llm_pending"
-  | "llm_unavailable";
+  | "llm_unavailable"
+  | "impact_unconfirmed"
+  | "attack_type_unknown";
 /**
  * Risk level derived from the score by C3's configurable thresholds (FR-20).
  *
@@ -42,6 +44,13 @@ export type RiskFlag =
  * via the `definition` "RiskLevel".
  */
 export type RiskLevel = "low" | "medium" | "high";
+/**
+ * The five levels of NIST SP 800-30, lowest first (contracts 1.9).
+ *
+ * This interface was referenced by `RelatedIncidents`'s JSON-Schema
+ * via the `definition` "Level".
+ */
+export type Level = "very_low" | "low" | "moderate" | "high" | "very_high";
 /**
  * Why correlation cut one group of related events into several incidents (contracts 1.2).
  *
@@ -281,6 +290,10 @@ export interface RiskAssessment {
    */
   likelihood?: number | null;
   /**
+   * The five-level rating of each attacked asset (contracts 1.9); null for a score of an earlier method.
+   */
+  nist?: NistAssessment | null;
+  /**
    * risk-v1 scoring phase (contracts 1.4): initial before the LLM opinion, final after it; null for a risk-v0 score.
    */
   phase?: ("initial" | "final") | null;
@@ -323,6 +336,115 @@ export interface RiskFactor {
    * Weight of the factor in the configuration.
    */
   weight: number;
+}
+/**
+ * The rating behind a score made with NIST SP 800-30 (contracts 1.9).
+ *
+ * This interface was referenced by `RelatedIncidents`'s JSON-Schema
+ * via the `definition` "NistAssessment".
+ */
+export interface NistAssessment {
+  /**
+   * The attacked assets, highest risk first.
+   *
+   * @minItems 1
+   * @maxItems 10
+   */
+  assets:
+    | [AssetRisk]
+    | [AssetRisk, AssetRisk]
+    | [AssetRisk, AssetRisk, AssetRisk]
+    | [AssetRisk, AssetRisk, AssetRisk, AssetRisk]
+    | [AssetRisk, AssetRisk, AssetRisk, AssetRisk, AssetRisk]
+    | [AssetRisk, AssetRisk, AssetRisk, AssetRisk, AssetRisk, AssetRisk]
+    | [AssetRisk, AssetRisk, AssetRisk, AssetRisk, AssetRisk, AssetRisk, AssetRisk]
+    | [AssetRisk, AssetRisk, AssetRisk, AssetRisk, AssetRisk, AssetRisk, AssetRisk, AssetRisk]
+    | [AssetRisk, AssetRisk, AssetRisk, AssetRisk, AssetRisk, AssetRisk, AssetRisk, AssetRisk, AssetRisk]
+    | [AssetRisk, AssetRisk, AssetRisk, AssetRisk, AssetRisk, AssetRisk, AssetRisk, AssetRisk, AssetRisk, AssetRisk];
+  /**
+   * How many were rated; at most 10 are listed.
+   */
+  assets_rated: number;
+}
+/**
+ * The NIST SP 800-30 risk of one attacked asset, with what it rests on (contracts 1.9).
+ *
+ * This interface was referenced by `RelatedIncidents`'s JSON-Schema
+ * via the `definition` "AssetRisk".
+ */
+export interface AssetRisk {
+  /**
+   * Host name or address in the events; null when they name none.
+   */
+  asset: string | null;
+  /**
+   * Its register entry; null when not certain.
+   */
+  asset_id: string | null;
+  /**
+   * null = not known.
+   */
+  attack_type: string | null;
+  certainty: Level;
+  /**
+   * The flagged event that decides the risk of this asset.
+   */
+  event_id: string;
+  harm: Level;
+  impact: Level;
+  /**
+   * confirmed by the Risk Owner; last_confirmed: a newer rating waits; assumed: not registered, not certain or never confirmed; configured: a run without a register.
+   */
+  impact_basis: "confirmed" | "last_confirmed" | "assumed" | "configured";
+  /**
+   * availability: the attack can only stop the asset, so only that rating counts.
+   */
+  impact_part: "highest" | "availability";
+  likelihood: Level;
+  /**
+   * What was not known for this asset.
+   */
+  missing: RiskFlag[];
+  /**
+   * What the logs prove about the result of the attack.
+   */
+  outcome: "blocked" | "unknown" | "confirmed";
+  /**
+   * Plain sentences: certainty, harm, likelihood, impact, risk.
+   *
+   * @minItems 1
+   */
+  reasons: [string, ...string[]];
+  risk: Level;
+  /**
+   * Attack stage behind the harm; unknown when not known.
+   */
+  stage: string;
+  /**
+   * STRIDE classes of the attack type.
+   */
+  stride: string[];
+  /**
+   * An event on this asset confirms that an attack worked, also when another event decides its risk (contracts 1.11).
+   */
+  success_seen?: boolean;
+  /**
+   * CVE or CWE IDs of the verified weaknesses that the deciding attack uses (contracts 1.10).
+   *
+   * @maxItems 10
+   */
+  weaknesses?:
+    | []
+    | [string]
+    | [string, string]
+    | [string, string, string]
+    | [string, string, string, string]
+    | [string, string, string, string, string]
+    | [string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string, string]
+    | [string, string, string, string, string, string, string, string, string, string];
 }
 /**
  * One evidence group behind the score: its strongest event (contracts 1.1).

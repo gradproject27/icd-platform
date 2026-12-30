@@ -5,6 +5,12 @@ config_version = "response-v2"  # v2: safety gate (P0-08); v1: UNSW-NB15 testbed
 
 [freeze]
 confidence_threshold = 0.75  # OD-16: High confidence means 0.75 or more
+# What opens a response window (M07-02, NR-18). "risk_high": only a High risk. "attack": also an
+# attack that is certain and harmful enough on the target itself, whatever the asset is worth;
+# without it a tier 3 or 4 asset, the only ones an automatic step may touch, never gets a window,
+# because its risk is Moderate at most. ICD_RESPONSE_RULE=attack switches it on for an
+# installation, after the supervisor has agreed; its name is then part of the policy version.
+rule = "risk_high"
 window_seconds = 60          # OD-17: fixed, not configurable from the UI in the MVP
 
 [network]

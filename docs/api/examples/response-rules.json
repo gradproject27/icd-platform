@@ -1,0 +1,22 @@
+{
+  "active": "risk_high",
+  "policy_version": "response-v2",
+  "confidence_threshold": 0.75,
+  "analysed": 1,
+  "opened_by_risk": 0,
+  "opened_by_attack": 1,
+  "only_by_attack": [
+    {
+      "incident_id": "inc-0fd34b8c7f17e41f",
+      "incident_type": "Exploit Public-Facing Application",
+      "host": "ship-01",
+      "asset_id": "ship-01",
+      "tier": 3,
+      "certainty": "very_high",
+      "harm": "very_high",
+      "risk": "moderate",
+      "automatic_allowed": true,
+      "safety_reasons": []
+    }
+  ]
+}

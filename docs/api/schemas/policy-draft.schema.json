@@ -1,0 +1,16 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "control": {
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Control",
+      "type": "string"
+    }
+  },
+  "required": [
+    "control"
+  ],
+  "title": "PolicyDraft",
+  "type": "object"
+}

@@ -12,7 +12,7 @@ Open the address of your installation (on your own computer: http://localhost:80
 |---|---|
 | Security Analyst | Upload logs, investigate, decide on a response, work on cases |
 | Security Manager | Hand out cases, record verdicts, close, create reports |
-| Risk Owner | Say which assets are important |
+| Risk Owner | Say which assets are important, confirm their business impact, and sign or refuse the acceptance of a risk that somebody else proposed |
 | Auditor | Read everything, check the audit trail and reports |
 | Platform Administrator | Accounts, assets, uploads. Does not see incidents |
 
@@ -20,7 +20,7 @@ The menu shows only what your role may use.
 
 ## 2. Tell ICD what is important
 
-**Assets & Hosts**, for a Risk Owner or an administrator. Add each server with its tier (1 is the most important) or import a CSV file ([format](asset-register.md)). Do this before the first upload: a later change does not change old incidents. An unknown server counts as important.
+**Assets & Hosts**, for a Risk Owner or an administrator. Add each server with its tier (1 is the most important) or import a CSV file ([format](asset-register.md)). Do this before the first upload: a later change does not change old incidents. An unknown server counts as important. With a business profile, ICD works out the tier from the data and the recovery limits, and the Risk Owner confirms it.
 
 ## 3. Bring in logs
 
@@ -62,7 +62,7 @@ An alert says what the rule looks for, what to do, and when it is harmless. Clic
 |---|---|
 | Details | What was detected, in which order, on which asset, and why these events belong together |
 | AI report | A summary in words. Each statement names the events it rests on; click one to check it. What was observed, what is likely and what is only a hypothesis stand in separate lists |
-| Explanation | Why this risk, and why there is or is no countdown |
+| Explanation | Why this risk: how certain the attack is, whether it did harm, what the asset is worth to the business, and what was assumed. Also why there is or is no countdown |
 | Tasks and playbooks | What still has to be done, by a playbook or by your own list, and deadlines for reports |
 | Copilot | Answers to your questions about this incident, each statement with the events it rests on. Needs a language model |
 | Entity graph | Which address touched which host and account |
@@ -89,7 +89,7 @@ Only a Security Analyst decides. Open **Pending decision**. The dry run shows wh
 
 ![Dry run and decision](images/user-guide/decision.png)
 
-Approve, choose another response, reject, or say that no response is needed. An important or protected asset needs a written reason. If you see a countdown, it ends after 60 seconds. ICD then acts by itself, in the simulation, only when the target is known, not protected and of tier 3 or 4. In every other case it does nothing and asks a person.
+Approve, choose another response, reject, or say that no response is needed. An important or protected asset needs a written reason. If you see a countdown, it ends after 60 seconds. ICD then acts by itself, in the simulation, only when the target is known, not protected, of tier 3 or 4 and has a confirmed impact. In every other case it does nothing and asks a person.
 
 **Response Center** lists all simulated actions and blocks.
 
@@ -112,6 +112,13 @@ An incident cannot be closed without a verdict. A closed incident can be opened 
 ![Incident report](images/user-guide/report.png)
 
 An auditor opens **Audit Log** and can check two things: the **chain** (was any record changed?) and a **report file** (is it exactly what ICD created?). The check of a file happens in the browser and needs HTTPS, or `localhost`.
+
+## 11. After the incident, and governance
+
+- **Personal data exposed?** Open the incident, tab **Tasks and playbooks**. A manager or Risk Owner confirms the breach, and the clocks for the reports start ([details](after-the-incident.md)).
+- **Learn from it.** Tab **Review**: ICD drafts what went well and what to improve, the team adds the cause and the actions, a manager approves.
+- **Laws, policies, AI models and budget** are on **Governance** ([details](governance.md)).
+- **Do people agree with ICD?** On **Blind Rating** three or more people rate incidents without seeing ICD's level ([details](blind-rating.md)).
 
 ## When something is not as expected
 

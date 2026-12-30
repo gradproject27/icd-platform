@@ -9,6 +9,7 @@ import csv
 import ipaddress
 import re
 from collections.abc import Iterable
+from datetime import date
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, File, Query, UploadFile
@@ -388,15 +389,24 @@ class KnownWeakness(_Contract):
     title: NonEmptyStr
     severity: Severity
     cvss: float | None
+    epss: float | None
+    epss_on: date | None
+    status: Literal["open", "accepted"]
+    verified: bool = Field(description="Only a verified one can raise the harm in a risk.")
 
 
 class IncidentKnowledge(_Contract):
-    """What ICD knows about the values of an incident. For the reader only: neither the risk score
-    nor the model's input uses it."""
+    """What ICD knows about the values of an incident, for the reader. The risk has already used
+    the verified weaknesses that the attack uses, and nothing else of this."""
 
     incident_id: Id
     indicators: list[KnownValue]
-    weaknesses: list[KnownWeakness] = Field(description="Open ones, of the assets involved.")
+    weaknesses: list[KnownWeakness] = Field(
+        description="Not repaired, of the assets involved; verified ones first."
+    )
+    no_information: list[Id] = Field(
+        description="Registered assets of the incident for which no weakness was ever recorded."
+    )
 
 
 @router.get("/incidents/{incident_id}/context", response_model=IncidentKnowledge)
@@ -436,21 +446,39 @@ def incident_context(incident_id: str) -> IncidentKnowledge:
                 names = set(KnownValue.model_fields) - {"events"}
                 found.append(KnownValue(**{n: getattr(row, n) for n in names}, events=count))
         values = {v.lower() for e in events for v in (e.host, e.src_ip, e.dst_ip) if v}
-        assets = select(AssetIdentifierRow.asset_id).where(
-            AssetIdentifierRow.value.in_(values), AssetIdentifierRow.valid_to.is_(None)
+        assets = set(
+            session.scalars(
+                select(AssetIdentifierRow.asset_id).where(
+                    AssetIdentifierRow.value.in_(values), AssetIdentifierRow.valid_to.is_(None)
+                )
+            )
+        )
+        listed_assets = set(
+            session.scalars(
+                select(VulnerabilityRow.asset_id).where(VulnerabilityRow.asset_id.in_(assets))
+            )
         )
         weak = session.scalars(
             select(VulnerabilityRow)
-            .where(VulnerabilityRow.asset_id.in_(assets), VulnerabilityRow.status == "open")
-            .order_by(VulnerabilityRow.cvss.desc().nulls_last(), VulnerabilityRow.cve)
+            .where(VulnerabilityRow.asset_id.in_(assets), VulnerabilityRow.status != "fixed")
+            .order_by(
+                VulnerabilityRow.verified_at.is_(None),
+                VulnerabilityRow.cvss.desc().nulls_last(),
+                VulnerabilityRow.cve,
+            )
             .limit(50)
         ).all()
     return IncidentKnowledge(
         incident_id=incident_id,
         indicators=sorted(found, key=lambda i: (i.purpose, -i.events)),
         weaknesses=[
-            KnownWeakness(**{n: getattr(w, n) for n in KnownWeakness.model_fields}) for w in weak
+            KnownWeakness(
+                **{n: getattr(w, n) for n in set(KnownWeakness.model_fields) - {"verified"}},
+                verified=w.verified_at is not None,
+            )
+            for w in weak
         ],
+        no_information=sorted(assets - listed_assets),
     )
 
 

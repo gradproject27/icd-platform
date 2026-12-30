@@ -87,7 +87,10 @@ def test_seventy_thousand_registered_assets(engine):
     try:
         with engine.begin() as connection:
             connection.execute(
-                text("TRUNCATE vulnerabilities, asset_identifiers, asset_revisions, assets")
+                text(
+                    "TRUNCATE risk_treatments, risks, vulnerabilities, "
+                    "asset_identifiers, asset_revisions, assets"
+                )
             )
             connection.execute(
                 text(
@@ -111,5 +114,8 @@ def test_seventy_thousand_registered_assets(engine):
     finally:
         with engine.begin() as connection:
             connection.execute(
-                text("TRUNCATE vulnerabilities, asset_identifiers, asset_revisions, assets")
+                text(
+                    "TRUNCATE risk_treatments, risks, vulnerabilities, "
+                    "asset_identifiers, asset_revisions, assets"
+                )
             )

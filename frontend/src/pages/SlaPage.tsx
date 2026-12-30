@@ -1,10 +1,11 @@
 import { Link } from "react-router";
-import type { SlaLevel, SlaReport } from "../api/c1";
+import type { LevelTimes, SlaLevel, SlaReport } from "../api/c1";
 import { getSla, setSlaTarget } from "../api/console";
+import { getResponseTimes } from "../api/grc";
 import { can, useCurrentUser } from "../auth/useCurrentUser";
 import { counted } from "../components/count";
 import { DataTable } from "../components/DataTable";
-import { minutesText } from "../components/duration";
+import { durationText, minutesText } from "../components/duration";
 import { Badge, Card, Empty, Loaded, NoticeLine, PageHeader } from "../components/Page";
 import { RelativeAbsoluteTime } from "../components/RelativeAbsoluteTime";
 import { formText, useAction } from "../hooks/useAction";
@@ -21,9 +22,46 @@ export function SlaPage() {
         Every scored incident has two clocks: until somebody takes it, and until a person decides. {label}.
       </PageHeader>
       <Loaded load={load} reload={reload} what="the targets">
-        {(report) => <Report report={report} onChanged={reload} />}
+        {(report) => (
+          <>
+            <Report report={report} onChanged={reload} />
+            <Times key={report.levels.map(({ target }) => target.changed_at).join()} hours={hours} />
+          </>
+        )}
       </Loaded>
     </section>
+  );
+}
+
+const TIMES = [["detect", "Detect (MTTD)"], ["contain", "Contain (MTTC)"], ["recover", "End of the case (MTTR)"]] as const;
+
+function Times({ hours }: { hours: number | null }) {
+  const { load, reload } = useLoad((signal) => getResponseTimes({ hours }, signal), "the response times", String(hours));
+  return (
+    <Card title="Mean response times" note="Mean of the incidents where it happened, next to the target. Containment is simulated">
+      <Loaded load={load} reload={reload} what="the response times">
+        {({ levels }) => (
+          <DataTable
+            caption="Mean response times by risk"
+            rows={levels}
+            rowKey={(row) => row.level}
+            columns={[
+              { key: "level", header: "Risk", rowHeader: true, renderCell: (row: LevelTimes) => <>{RISK_LEVEL_LABELS[row.level]}<span className="cell-note">{counted(row.incidents, "incident")}</span></> },
+              ...TIMES.map(([key, header]) => ({
+                key,
+                header,
+                renderCell: (row: LevelTimes) => (
+                  <>
+                    {durationText(row[key].mean_sec)}
+                    <span className="cell-note">Target {minutesText(row[key].target_minutes)}. In time: {row[key].in_time} of {row[key].incidents}</span>
+                  </>
+                ),
+              })),
+            ]}
+          />
+        )}
+      </Loaded>
+    </Card>
   );
 }
 
@@ -103,7 +141,14 @@ function Level({ level, onChanged }: { level: SlaLevel; onChanged: () => void })
               event.preventDefault();
               const text = formText(event.currentTarget);
               void run(
-                setSlaTarget({ level: target.level, take_minutes: Number(text("take")), decide_minutes: Number(text("decide")) }),
+                setSlaTarget({
+                  level: target.level,
+                  take_minutes: Number(text("take")),
+                  decide_minutes: Number(text("decide")),
+                  detect_minutes: Number(text("detect")),
+                  contain_minutes: Number(text("contain")),
+                  recover_minutes: Number(text("recover")),
+                }),
                 "Target changed.",
                 onChanged,
               );
@@ -117,6 +162,12 @@ function Level({ level, onChanged }: { level: SlaLevel; onChanged: () => void })
               Decide within (minutes)
               <input name="decide" type="number" min={1} max={129600} defaultValue={target.decide_minutes} required />
             </label>
+            {([["detect", "Detect", target.detect_minutes], ["contain", "Contain", target.contain_minutes], ["recover", "End the case", target.recover_minutes]] as const).map(([name, label, value]) => (
+              <label key={name} className="field">
+                {label} within (minutes)
+                <input name={name} type="number" min={1} max={129600} defaultValue={value ?? undefined} required />
+              </label>
+            ))}
             <button type="submit" disabled={busy}>Save</button>
           </form>
         </details>

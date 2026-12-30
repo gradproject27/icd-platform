@@ -7,7 +7,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import DBAPIError
 
 from app.confidence.values import Confidence
-from app.contracts import RiskFlag
+from app.contracts import Level, RiskFlag
 from app.correlation import is_high
 from app.correlation.risk import EventConfidences, load_risk_config
 from app.incidents.store import correlate_upload, load_assessments, rescore_upload
@@ -25,7 +25,7 @@ def test_correlating_records_one_initial_assessment_per_incident(engine):
 def test_rescoring_appends_and_keeps_the_earlier_score(engine):
     upload_id = stored_upload(engine)
     before = {i.incident_id: i for i in correlate_upload(engine, upload_id, NOW)}
-    stricter = replace(load_risk_config(), unknown_impact=0.33)
+    stricter = replace(load_risk_config(), assumed_impact=Level.LOW)
     after = rescore_upload(engine, upload_id, NOW, risk=stricter)
     for incident in after:
         records = load_assessments(engine, incident.incident_id)

@@ -93,7 +93,7 @@ from app.detection.models import AlertEventRow, AlertRow
 from app.evidence.store import load_masking_map, unmask_report
 from app.incidents.key_facts import key_facts
 from app.incidents.models import IncidentEventRow, IncidentRow
-from app.incidents.store import load_assessments
+from app.incidents.store import RISK_ORDER, RISK_ORDER_REVERSED, load_assessments
 from app.ingest.lines import read_original
 from app.jobs.analysis import queue_analysis
 from app.jobs.queue import utcnow
@@ -278,11 +278,11 @@ class IncidentSort(StrEnum):
 
 
 _SORTS = {
-    IncidentSort.NEWEST: IncidentRow.first_event_at.desc(),
-    IncidentSort.OLDEST: IncidentRow.first_event_at,
-    IncidentSort.LAST_ACTIVITY: IncidentRow.last_event_at.desc(),
-    IncidentSort.HIGHEST_RISK: IncidentRow.risk_score.desc().nulls_last(),
-    IncidentSort.LOWEST_RISK: IncidentRow.risk_score.asc().nulls_last(),
+    IncidentSort.NEWEST: (IncidentRow.first_event_at.desc(),),
+    IncidentSort.OLDEST: (IncidentRow.first_event_at,),
+    IncidentSort.LAST_ACTIVITY: (IncidentRow.last_event_at.desc(),),
+    IncidentSort.HIGHEST_RISK: (*RISK_ORDER, IncidentRow.last_event_at.desc()),
+    IncidentSort.LOWEST_RISK: (*RISK_ORDER_REVERSED, IncidentRow.last_event_at.desc()),
 }
 
 
@@ -375,7 +375,7 @@ def list_incidents(
         )
     with Session(engine) as session:
         total = session.scalar(select(func.count()).select_from(query.subquery())) or 0
-        page = query.order_by(_SORTS[sort], IncidentRow.incident_id).limit(limit).offset(offset)
+        page = query.order_by(*_SORTS[sort], IncidentRow.incident_id).limit(limit).offset(offset)
         rows = list(session.scalars(page))
     return IncidentList(items=_summaries(engine, rows), total=total, limit=limit, offset=offset)
 

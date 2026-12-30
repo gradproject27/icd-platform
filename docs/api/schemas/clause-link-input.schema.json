@@ -1,0 +1,31 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "clause": {
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Clause",
+      "type": "string"
+    },
+    "control": {
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Control",
+      "type": "string"
+    },
+    "reason": {
+      "description": "Why this control helps to meet the clause.",
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Reason",
+      "type": "string"
+    }
+  },
+  "required": [
+    "clause",
+    "control",
+    "reason"
+  ],
+  "title": "ClauseLinkInput",
+  "type": "object"
+}

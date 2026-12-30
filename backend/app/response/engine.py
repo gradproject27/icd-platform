@@ -7,6 +7,7 @@ All times come from the engine's clock: the database clock in the running system
 tests (decision D4). Every action is simulated; nothing here can reach a real host.
 """
 
+import os
 import uuid
 from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
@@ -39,7 +40,7 @@ from app.contracts import (
 )
 from app.response.catalogue import lookup
 from app.response.clock import Clock
-from app.response.config import ResponseConfig, load_response_config
+from app.response.config import ResponseConfig, Rule, load_response_config
 from app.response.containment import (
     BLOCK_IP,
     REVERT_TRIGGER,
@@ -207,6 +208,13 @@ class _Refuse(Exception):
         self.reason, self.message = reason, message
 
 
+def installed_config() -> ResponseConfig:
+    """response.toml, with the rule that this installation chose in ICD_RESPONSE_RULE."""
+    config = load_response_config()
+    rule = os.environ.get("ICD_RESPONSE_RULE", "").strip()
+    return config.with_rule(Rule(rule)) if rule else config
+
+
 class ResponseEngine:
     def __init__(
         self,
@@ -218,7 +226,7 @@ class ResponseEngine:
         containment: ContainmentConfig | None = None,
     ):
         self.engine, self.clock = engine, clock
-        self.config = config or load_response_config()
+        self.config = config or installed_config()
         self.failure_rule, self.ids = failure_rule, ids
         self.containment = containment or load_containment_config()
 
@@ -456,7 +464,12 @@ class ResponseEngine:
             )
         )
 
-    def look_again(self, session: Session, incident_id: str) -> bool:
+    def look_again(
+        self,
+        session: Session,
+        incident_id: str,
+        why: str = "related events raised the risk level",
+    ) -> bool:
         """T19: the risk level of an undecided incident rose, so it is analysed and judged once
         more. Only from Awaiting Human Decision without a running window: a person who has a
         countdown, or an escalated incident, keeps it. The caller holds the audit lock and queues
@@ -474,7 +487,7 @@ class ResponseEngine:
             row,
             Trigger.NEW_RELATED_EVENTS,
             self.clock.now(),
-            "related events raised the risk level",
+            why,
         )
         return True
 
@@ -572,9 +585,16 @@ class ResponseEngine:
                 )
 
             window_open = self._open_window(session, row.incident_id) is not None
-            check = check_freeze(incident, targets, window_open=window_open, config=self.config)
+            check = check_freeze(
+                incident,
+                targets,
+                window_open=window_open,
+                config=self.config,
+                asset_id=asset.asset_id,
+            )
             gate: Details = {
                 "freeze": check.freeze,
+                "rule": self.config.rule.value,
                 "reasons": ",".join(r.value for r in check.reasons),
                 "risk_level": row.risk_level,
                 "confidence": incident.confidence,

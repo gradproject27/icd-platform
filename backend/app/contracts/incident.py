@@ -8,6 +8,7 @@ from pydantic import Field, model_validator
 from app.contracts.common import (
     EventRole,
     Id,
+    Level,
     NonEmptyStr,
     RiskLevel,
     UtcDatetime,
@@ -101,6 +102,9 @@ class RiskFlag(StrEnum):
     NEEDS_REVIEW = "needs_review"  # conformal 95%: attack and not attack both stay possible
     LLM_PENDING = "llm_pending"  # initial score: the LLM opinion has not run yet
     LLM_UNAVAILABLE = "llm_unavailable"  # the LLM step failed: the initial score stays current
+    # contracts 1.9 (NIST SP 800-30)
+    IMPACT_UNCONFIRMED = "impact_unconfirmed"  # the Risk Owner has not confirmed a current rating
+    ATTACK_TYPE_UNKNOWN = "attack_type_unknown"  # the harm of an attack of unknown stage is used
 
 
 class RiskContributor(_Contract):
@@ -111,6 +115,58 @@ class RiskContributor(_Contract):
     strength: Fraction = Field(description="Strength of the group's strongest event, 0 to 1.")
     event_id: Id = Field(description="ID of the group's strongest flagged event.")
     reason: NonEmptyStr = Field(description="Plain-language reason for the strength.")
+
+
+class AssetRisk(_Contract):
+    """The NIST SP 800-30 risk of one attacked asset, with what it rests on (contracts 1.9)."""
+
+    asset: NonEmptyStr | None = Field(
+        description="Host name or address in the events; null when they name none."
+    )
+    asset_id: NonEmptyStr | None = Field(description="Its register entry; null when not certain.")
+    event_id: Id = Field(description="The flagged event that decides the risk of this asset.")
+    attack_type: NonEmptyStr | None = Field(description="null = not known.")
+    stage: NonEmptyStr = Field(description="Attack stage behind the harm; unknown when not known.")
+    stride: list[NonEmptyStr] = Field(description="STRIDE classes of the attack type.")
+    outcome: Literal["blocked", "unknown", "confirmed"] = Field(
+        description="What the logs prove about the result of the attack."
+    )
+    certainty: Level = Field(description="How sure ICD is that this is a real attack.")
+    harm: Level = Field(description="How likely the attack is to have caused harm.")
+    likelihood: Level = Field(description="Certainty and harm by Table G-5.")
+    impact: Level = Field(description="Business impact used.")
+    impact_part: Literal["highest", "availability"] = Field(
+        description="availability: the attack can only stop the asset, so only that rating counts."
+    )
+    impact_basis: Literal["confirmed", "last_confirmed", "assumed", "configured"] = Field(
+        description="confirmed by the Risk Owner; last_confirmed: a newer rating waits; assumed: "
+        "not registered, not certain or never confirmed; configured: a run without a register."
+    )
+    risk: Level = Field(description="Likelihood and impact by Table I-2.")
+    reasons: list[NonEmptyStr] = Field(
+        min_length=1, description="Plain sentences: certainty, harm, likelihood, impact, risk."
+    )
+    missing: list[RiskFlag] = Field(description="What was not known for this asset.")
+    weaknesses: list[NonEmptyStr] = Field(
+        default_factory=list,
+        max_length=10,
+        description="CVE or CWE IDs of the verified weaknesses that the deciding attack uses "
+        "(contracts 1.10).",
+    )
+    success_seen: bool = Field(
+        default=False,
+        description="An event on this asset confirms that an attack worked, also when another "
+        "event decides its risk (contracts 1.11).",
+    )
+
+
+class NistAssessment(_Contract):
+    """The rating behind a score made with NIST SP 800-30 (contracts 1.9)."""
+
+    assets: list[AssetRisk] = Field(
+        min_length=1, max_length=10, description="The attacked assets, highest risk first."
+    )
+    assets_rated: int = Field(ge=1, description="How many were rated; at most 10 are listed.")
 
 
 class RiskAssessment(_Contract):
@@ -149,6 +205,11 @@ class RiskAssessment(_Contract):
         default_factory=dict,
         description="Versions behind the event confidence C (contracts 1.4): classifier, "
         "calibrators, stacker, LLM model and prompt; empty for a risk-v0 score.",
+    )
+    nist: NistAssessment | None = Field(
+        default=None,
+        description="The five-level rating of each attacked asset (contracts 1.9); null for a "
+        "score of an earlier method.",
     )
 
 

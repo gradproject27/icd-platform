@@ -1333,3 +1333,28 @@ fieldset {
 .table td button {
   white-space: nowrap;
 }
+
+/* Two lists, or a list and a card, under each other. */
+.data-table-wrap + .data-table-wrap,
+.data-table-wrap + .card,
+.data-table-wrap + details,
+.data-table-wrap + form {
+  margin-block-start: 1rem;
+}
+
+.data-table td ul {
+  margin: 0;
+  padding-inline-start: 1.1rem;
+}
+
+.form-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
+  margin-block-end: 1rem;
+}
+
+.level-choice label {
+  margin-inline-end: 1rem;
+}

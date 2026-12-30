@@ -1,0 +1,4 @@
+asset,cve,title,severity,cvss,epss,verified,evidence,attacks
+web-01,CWE-89,SQL injection in the product search,high,8.6,,yes,"Repeated by hand on the test copy of the website: the search returns all rows",web-sql-injection
+ship-01,CVE-2021-44228,Remote code execution in Log4j,critical,10.0,0.94,no,,
+bkp-01,CWE-521,Short passwords are allowed,medium,5.3,,no,,

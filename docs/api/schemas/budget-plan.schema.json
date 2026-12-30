@@ -1,0 +1,196 @@
+{
+  "$defs": {
+    "BudgetOption": {
+      "additionalProperties": false,
+      "properties": {
+        "added_by": {
+          "minLength": 1,
+          "title": "Added By",
+          "type": "string"
+        },
+        "chosen": {
+          "title": "Chosen",
+          "type": "boolean"
+        },
+        "cost": {
+          "maximum": 1000000000,
+          "minimum": 0,
+          "title": "Cost",
+          "type": "integer"
+        },
+        "effects": {
+          "items": {
+            "$ref": "#/$defs/Effect"
+          },
+          "maxItems": 100,
+          "minItems": 1,
+          "title": "Effects",
+          "type": "array"
+        },
+        "option_id": {
+          "title": "Option Id",
+          "type": "integer"
+        },
+        "reason": {
+          "description": "Why the level would fall that far.",
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        },
+        "saved": {
+          "description": "Points of risk it takes away when it is the only one.",
+          "minimum": 0,
+          "title": "Saved",
+          "type": "integer"
+        },
+        "title": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "cost",
+        "effects",
+        "reason",
+        "option_id",
+        "added_by",
+        "chosen",
+        "saved"
+      ],
+      "title": "BudgetOption",
+      "type": "object"
+    },
+    "Effect": {
+      "additionalProperties": false,
+      "properties": {
+        "level_after": {
+          "$ref": "#/$defs/Level",
+          "description": "The level that a person expects after the option."
+        },
+        "risk_id": {
+          "title": "Risk Id",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "risk_id",
+        "level_after"
+      ],
+      "title": "Effect",
+      "type": "object"
+    },
+    "Level": {
+      "description": "The five levels of NIST SP 800-30, lowest first (contracts 1.9).",
+      "enum": [
+        "very_low",
+        "low",
+        "moderate",
+        "high",
+        "very_high"
+      ],
+      "title": "Level",
+      "type": "string"
+    },
+    "PlanRisk": {
+      "additionalProperties": false,
+      "properties": {
+        "after": {
+          "$ref": "#/$defs/Level"
+        },
+        "asset_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Asset Id"
+        },
+        "before": {
+          "$ref": "#/$defs/Level"
+        },
+        "risk_id": {
+          "title": "Risk Id",
+          "type": "integer"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "risk_id",
+        "title",
+        "asset_id",
+        "before",
+        "after"
+      ],
+      "title": "PlanRisk",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The combination with the largest fall of risk inside the budget; the cheapest one of them.\nPoints are the scores of the five levels (0, 20, 50, 80, 100). Projected, never achieved.",
+  "properties": {
+    "budget": {
+      "maximum": 1000000000,
+      "minimum": 0,
+      "title": "Budget",
+      "type": "integer"
+    },
+    "max_options": {
+      "minimum": 0,
+      "title": "Max Options",
+      "type": "integer"
+    },
+    "options": {
+      "items": {
+        "$ref": "#/$defs/BudgetOption"
+      },
+      "title": "Options",
+      "type": "array"
+    },
+    "points_after": {
+      "minimum": 0,
+      "title": "Points After",
+      "type": "integer"
+    },
+    "points_before": {
+      "minimum": 0,
+      "title": "Points Before",
+      "type": "integer"
+    },
+    "risks": {
+      "description": "The open risks on the register.",
+      "items": {
+        "$ref": "#/$defs/PlanRisk"
+      },
+      "title": "Risks",
+      "type": "array"
+    },
+    "spent": {
+      "maximum": 1000000000,
+      "minimum": 0,
+      "title": "Spent",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "budget",
+    "options",
+    "spent",
+    "points_before",
+    "points_after",
+    "risks",
+    "max_options"
+  ],
+  "title": "BudgetPlan",
+  "type": "object"
+}

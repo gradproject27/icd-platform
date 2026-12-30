@@ -1,0 +1,69 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "data": {
+      "description": "Which data it gets, and how that is kept small.",
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Data",
+      "type": "string"
+    },
+    "injection": {
+      "description": "What protects it from instructions in the data.",
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Injection",
+      "type": "string"
+    },
+    "laws": {
+      "description": "What the laws on personal data ask here.",
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Laws",
+      "type": "string"
+    },
+    "limits": {
+      "description": "What it may never do by itself.",
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Limits",
+      "type": "string"
+    },
+    "model_id": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "Model Id",
+      "type": "string"
+    },
+    "owner": {
+      "description": "The person who answers for the model.",
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Owner",
+      "type": "string"
+    },
+    "purpose": {
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Purpose",
+      "type": "string"
+    },
+    "version": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "owner",
+    "purpose",
+    "data",
+    "limits",
+    "injection",
+    "laws",
+    "model_id"
+  ],
+  "title": "AiModelInput",
+  "type": "object"
+}

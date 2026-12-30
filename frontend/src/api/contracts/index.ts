@@ -31,11 +31,14 @@ export type {
 } from "./evidence-package";
 export type {
   AnalysisStatus,
+  AssetRisk,
   Incident,
   IncidentEventLink,
   IncidentSplit,
   IncidentStatus,
+  Level,
   LinkKey,
+  NistAssessment,
   RiskAssessment,
   RiskContributor,
   RiskFactor,

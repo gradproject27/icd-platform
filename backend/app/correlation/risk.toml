@@ -1,88 +1,127 @@
-# C3 risk configuration (T2-09). Read by levels.py and risk.py with tomllib.
-# Method: team decision of 29 Oct 2026, answers in docs/correlation-and-risk-design.md section 9.
-#   q_i = S_i * C_i * O_i * D_i        strength of one flagged event
-#   q_g = max q_i per (technique, entity)
-#   L   = 1 - prod(1 - q_g)             noisy-OR across groups
-#   I   = max asset impact (FIPS 199)   unknown asset -> unknown_impact, flag asset_unknown
-#   score = round half up (100 * L * I)
-# Any change to a value here must change config_version.
-config_version = "risk-v0.3"  # v0.3: a rule's severity comes before the log's own; v0.2: severity and confidence of detection rules; v0.1: incident's own decay clock (P0-09), asset register (P0-07)
+# Incident risk by NIST SP 800-30 Rev. 1. Read by nist.py and levels.py with tomllib.
+#
+#   certainty x harm      -> likelihood   [likelihood], Table G-5
+#   likelihood x impact   -> risk         [risk], Table I-2
+#
+# Worked out for each attacked asset; the incident takes the highest result. Events are never added
+# up, so the size of an incident does not raise its risk. [certainty], [harm] and [proof] are ICD's
+# own scales: NIST does not say how a log becomes a likelihood. They need C3's review.
+# The formula before this one is risk-v0.3.toml. Any change to a value here changes config_version.
+config_version = "nist-v2"  # v2: a verified weakness adds harm (step 4)
+method = "nist-sp-800-30"
 
 [thresholds]
 medium = 40  # 40 to 69 is Medium; below 40 is Low (OD-05)
 high = 70    # 70 to 100 is High, a freeze precondition (OD-16)
 
-[severity]
-# S_i. 1) the severity of the event's detection (app/detection/rules.toml), by source_values;
-# 2) else the source's own severity in extra_fields["severity"], when it is in the same table:
-#    text from the uploaded file, so it never overrides a rule;
-# 3) else the kill-chain stage of the attack type (correlation.toml);
-# 4) else default, with flag severity_default.
-default = 0.5
+[scores]
+# NIST's semi-quantitative values (0, 2, 5, 8, 10 of Table I-3) times ten.
+very_low = 0
+low = 20
+moderate = 50
+high = 80
+very_high = 100
 
-[severity.stage]
-1 = 0.3  # reconnaissance
-2 = 0.6  # exploitation
-3 = 0.9  # installation
-4 = 0.9  # propagation
-5 = 0.7  # actions (DoS)
-
-[severity.source_values]
-# Precinct6 product severity, compared trimmed and lower-cased. Spelling variants are listed
-# separately (dataset profile section 5.1). Provisional until C2 profiles the values.
-critical = 1.0
-high = 0.8
-medium = 0.5
+[certainty]
+# How sure ICD is that this is a real attack: the lowest confidence of each level, below that very
+# low. The confidence is the detection rule's own (app/detection/rules.toml), the model's when
+# there is one, else the dataset's below.
+very_high = 0.9
+high = 0.7
+moderate = 0.5
 low = 0.3
-informational = 0.1
-info = 0.1
 
 [confidence]
-# C_i: how far the dataset's flagged label is trusted, per provenance.dataset_id (team, 29 Oct).
-# Never from the LLM (OD-04). UNSW-NB15 labels are lab ground truth; Precinct6 labels come from
-# WitFoo's own correlation engine. Provisional values. An event that a rule or source tool found
-# has the confidence of that detection instead (app/detection/rules.toml).
+# How far a dataset's own attack label is trusted (team, 29 Oct 2026).
 default = 1.0
 
 [confidence.dataset]
 precinct6 = 0.8
 
-[outcome]
-# O_i from extra_fields["action"], compared trimmed and lower-cased. No value or an unlisted
-# value -> unknown, flag outcome_unknown. Provisional until C2 profiles Precinct6 actions.
-success = 1.0
-failed = 0.5
-unknown = 1.0
-success_values = ["allow", "allowed", "accept", "accepted", "success", "succeeded"]
-failed_values = ["block", "blocked", "deny", "denied", "drop", "dropped", "reject", "rejected", "fail", "failed", "failure"]
+[corroboration]
+# One level more certainty when the incident shows this many different attack stages.
+stages = 2
 
-[decay]
-# D_i = 0.5 ^ ((W - t_i) / half_life)
-# clock = "incident": W is the incident's own latest flagged event, so an unrelated event never
-#   changes its score (risk-v0.1). "upload": W is the latest event of the whole upload (risk-v0).
-clock = "incident"
-half_life_hours = 24
-# Successful compromise: D = 1.
-strong_attack_types = ["Backdoors", "Backdoor", "Worms"]
+[weakness]
+# This many levels more harm when the attack uses a weakness of the asset that a person verified
+# and that was not repaired before (app/assets/weakness.py). Not for a blocked attempt. CVSS and
+# EPSS never count: they rate the weakness, not this incident.
+levels = 1
+
+[harm]
+# How likely it is that the attack caused harm, by its stage (correlation.toml, and [stages]
+# below) and result: blocked, not known, confirmed.
+unknown = ["low", "moderate", "very_high"]
+reconnaissance = ["very_low", "low", "low"]
+exploitation = ["low", "moderate", "very_high"]
+installation = ["moderate", "high", "very_high"]
+propagation = ["moderate", "high", "very_high"]
+actions_on_objectives = ["low", "high", "very_high"]
+
+[stages]
+# Stolen credentials do as much harm as an installation, whatever stage groups them.
+"OS Credential Dumping" = "installation"
+
+[proof]
+# Only a hit of these rules confirms that an attack worked. "200 OK" or "allowed" does not.
+rules = [
+  "auth-success-after-failures",
+  "privileged-group-change",
+  "web-secret-file-read",
+  "windows-lsass-dump",
+  "windows-log-cleared",
+  "windows-suspicious-service",
+]
+# A web answer from here upwards is an error of the server, not a refusal: not known.
+server_error = 500
+# extra_fields["action"], compared trimmed and lower-cased: the attack was stopped.
+blocked_values = ["block", "blocked", "deny", "denied", "drop", "dropped", "reject", "rejected", "fail", "failed", "failure"]
+
+[likelihood]
+# Table G-5. Row = certainty; columns = harm: very low, low, moderate, high, very high.
+very_high = ["low", "moderate", "high", "very_high", "very_high"]
+high = ["low", "moderate", "moderate", "high", "very_high"]
+moderate = ["low", "low", "moderate", "moderate", "high"]
+low = ["very_low", "low", "low", "moderate", "moderate"]
+very_low = ["very_low", "very_low", "low", "low", "low"]
+
+[risk]
+# Table I-2. Row = likelihood; columns = impact: very low, low, moderate, high, very high.
+very_high = ["very_low", "low", "moderate", "high", "very_high"]
+high = ["very_low", "low", "moderate", "high", "very_high"]
+moderate = ["very_low", "low", "moderate", "moderate", "high"]
+low = ["very_low", "low", "low", "low", "moderate"]
+very_low = ["very_low", "very_low", "very_low", "low", "low"]
 
 [impact]
-# NIST FIPS 199 levels; max across the incident's assets (high water mark).
-# An asset with no level counts as unknown_impact (CVSS v4.0: Not Defined = High, worst case).
-unknown = 1.0
-
-[impact.levels]
-low = 0.33
-moderate = 0.67
-high = 1.0
-
-[impact.tiers]
-# Criticality tier in the asset register (P0-07) = FIPS 199 level. A proposal: the risk owner of
-# the organisation should confirm it. Tiers 3 and 4 alone stay below High, by the levels above.
-1 = "high"
-2 = "high"
-3 = "moderate"
-4 = "low"
+# An asset that is not registered, not known for certain, or never confirmed by the Risk Owner.
+# Always shown as assumed.
+assumed = "high"
+# These attacks only stop a service, so only the asset's availability rating counts.
+availability_only = ["DoS"]
 
 [assets]
-# host name or destination IP (fnmatch pattern) = FIPS 199 level. Empty for the real datasets,
-# whose hosts are anonymised. The fixture's levels are in fixtures/correlation/assets.toml.
+# Host name or address (fnmatch pattern) = impact level, for runs without an asset register. Empty
+# for the platform. The fixture's levels are in fixtures/correlation/assets.toml.
+
+[stride]
+# STRIDE class of each attack type, for the threat model. Shown, never part of the risk.
+Reconnaissance = ["Information disclosure"]
+Fuzzers = ["Information disclosure"]
+Exploits = ["Tampering", "Elevation of privilege"]
+Shellcode = ["Tampering", "Elevation of privilege"]
+Backdoors = ["Tampering", "Elevation of privilege"]
+Backdoor = ["Tampering", "Elevation of privilege"]
+Worms = ["Tampering", "Elevation of privilege"]
+DoS = ["Denial of service"]
+"Active Scanning" = ["Information disclosure"]
+"Brute Force" = ["Spoofing"]
+"Valid Accounts" = ["Spoofing"]
+"OS Credential Dumping" = ["Information disclosure", "Spoofing"]
+"Exploit Public-Facing Application" = ["Tampering", "Elevation of privilege"]
+"Command and Scripting Interpreter" = ["Tampering", "Elevation of privilege"]
+"Abuse Elevation Control Mechanism" = ["Elevation of privilege"]
+"Create Account" = ["Elevation of privilege"]
+"Account Manipulation" = ["Elevation of privilege"]
+"Create or Modify System Process" = ["Tampering", "Elevation of privilege"]
+"Indicator Removal" = ["Repudiation"]

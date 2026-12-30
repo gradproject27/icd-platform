@@ -1,0 +1,60 @@
+{
+  "$defs": {
+    "Level": {
+      "description": "The five levels of NIST SP 800-30, lowest first (contracts 1.9).",
+      "enum": [
+        "very_low",
+        "low",
+        "moderate",
+        "high",
+        "very_high"
+      ],
+      "title": "Level",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The signature of the second person, on exactly what that person has read.",
+  "properties": {
+    "accept": {
+      "title": "Accept",
+      "type": "boolean"
+    },
+    "level": {
+      "$ref": "#/$defs/Level",
+      "description": "The risk as the person saw it; refused when it changed."
+    },
+    "reason": {
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Reason",
+      "type": "string"
+    },
+    "treatment_id": {
+      "title": "Treatment Id",
+      "type": "integer"
+    },
+    "until": {
+      "anyOf": [
+        {
+          "format": "date",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "Needed to accept: the last day.",
+      "title": "Until"
+    }
+  },
+  "required": [
+    "treatment_id",
+    "level",
+    "accept",
+    "reason"
+  ],
+  "title": "AcceptanceDecision",
+  "type": "object"
+}

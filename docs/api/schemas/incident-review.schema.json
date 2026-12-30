@@ -1,0 +1,418 @@
+{
+  "$defs": {
+    "Finding": {
+      "additionalProperties": false,
+      "description": "Found by a rule in the records of the incident.",
+      "properties": {
+        "kind": {
+          "enum": [
+            "good",
+            "improve"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "proposal": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A change to propose, such as to a playbook.",
+          "title": "Proposal"
+        },
+        "text": {
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "text",
+        "proposal"
+      ],
+      "title": "Finding",
+      "type": "object"
+    },
+    "ResponseTimes": {
+      "additionalProperties": false,
+      "description": "Seconds, from the stored moments of one incident. null: it has not happened.",
+      "properties": {
+        "contained_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "First simulated isolation.",
+          "title": "Contained At"
+        },
+        "detected_at": {
+          "description": "ICD created the incident.",
+          "format": "date-time",
+          "title": "Detected At",
+          "type": "string"
+        },
+        "first_event_at": {
+          "description": "The first log line of the attack.",
+          "format": "date-time",
+          "title": "First Event At",
+          "type": "string"
+        },
+        "mttc_sec": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Detection to containment (simulated).",
+          "title": "Mttc Sec"
+        },
+        "mttd_sec": {
+          "description": "First event to detection. Large for an old log file.",
+          "minimum": 0,
+          "title": "Mttd Sec",
+          "type": "number"
+        },
+        "mttr_sec": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Detection to the end of the case in ICD.",
+          "title": "Mttr Sec"
+        },
+        "recovered_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Resolved or closed by a person.",
+          "title": "Recovered At"
+        }
+      },
+      "required": [
+        "first_event_at",
+        "detected_at",
+        "contained_at",
+        "recovered_at",
+        "mttd_sec",
+        "mttc_sec",
+        "mttr_sec"
+      ],
+      "title": "ResponseTimes",
+      "type": "object"
+    },
+    "ReviewAction": {
+      "additionalProperties": false,
+      "properties": {
+        "due": {
+          "format": "date",
+          "title": "Due",
+          "type": "string"
+        },
+        "owner": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Owner",
+          "type": "string"
+        },
+        "text": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text",
+        "owner",
+        "due"
+      ],
+      "title": "ReviewAction",
+      "type": "object"
+    },
+    "TimeCheck": {
+      "additionalProperties": false,
+      "properties": {
+        "met": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "null: it has not happened, or there is no target.",
+          "title": "Met"
+        },
+        "seconds": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Seconds"
+        },
+        "step": {
+          "enum": [
+            "detect",
+            "contain",
+            "recover"
+          ],
+          "title": "Step",
+          "type": "string"
+        },
+        "target_minutes": {
+          "anyOf": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "null: the incident has no risk level.",
+          "title": "Target Minutes"
+        }
+      },
+      "required": [
+        "step",
+        "seconds",
+        "target_minutes",
+        "met"
+      ],
+      "title": "TimeCheck",
+      "type": "object"
+    },
+    "TimelineEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "at": {
+          "format": "date-time",
+          "title": "At",
+          "type": "string"
+        },
+        "text": {
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        },
+        "who": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "null: the system, or the attacker.",
+          "title": "Who"
+        }
+      },
+      "required": [
+        "at",
+        "text",
+        "who"
+      ],
+      "title": "TimelineEntry",
+      "type": "object"
+    },
+    "WrittenReview": {
+      "additionalProperties": false,
+      "properties": {
+        "actions": {
+          "items": {
+            "$ref": "#/$defs/ReviewAction"
+          },
+          "title": "Actions",
+          "type": "array"
+        },
+        "approved_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Approved At"
+        },
+        "approved_by": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Approved By"
+        },
+        "exercise_run_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Exercise Run Id"
+        },
+        "lessons": {
+          "minLength": 1,
+          "title": "Lessons",
+          "type": "string"
+        },
+        "root_cause": {
+          "minLength": 1,
+          "title": "Root Cause",
+          "type": "string"
+        },
+        "version": {
+          "title": "Version",
+          "type": "integer"
+        },
+        "written_at": {
+          "format": "date-time",
+          "title": "Written At",
+          "type": "string"
+        },
+        "written_by": {
+          "minLength": 1,
+          "title": "Written By",
+          "type": "string"
+        }
+      },
+      "required": [
+        "root_cause",
+        "lessons",
+        "actions",
+        "exercise_run_id",
+        "version",
+        "written_by",
+        "written_at",
+        "approved_by",
+        "approved_at"
+      ],
+      "title": "WrittenReview",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "changed_since_approval": {
+      "description": "The facts of the incident are not the ones that were approved.",
+      "title": "Changed Since Approval",
+      "type": "boolean"
+    },
+    "checks": {
+      "items": {
+        "$ref": "#/$defs/TimeCheck"
+      },
+      "title": "Checks",
+      "type": "array"
+    },
+    "findings": {
+      "items": {
+        "$ref": "#/$defs/Finding"
+      },
+      "title": "Findings",
+      "type": "array"
+    },
+    "finished": {
+      "description": "An approval waits until the case has ended.",
+      "title": "Finished",
+      "type": "boolean"
+    },
+    "incident_id": {
+      "maxLength": 128,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9._:-]+$",
+      "title": "Incident Id",
+      "type": "string"
+    },
+    "recovery_limit": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The recovery time that the business profile of the target allows.",
+      "title": "Recovery Limit"
+    },
+    "timeline": {
+      "items": {
+        "$ref": "#/$defs/TimelineEntry"
+      },
+      "title": "Timeline",
+      "type": "array"
+    },
+    "times": {
+      "$ref": "#/$defs/ResponseTimes"
+    },
+    "what": {
+      "minLength": 1,
+      "title": "What",
+      "type": "string"
+    },
+    "written": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/WrittenReview"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "incident_id",
+    "finished",
+    "what",
+    "times",
+    "checks",
+    "recovery_limit",
+    "timeline",
+    "findings",
+    "written",
+    "changed_since_approval"
+  ],
+  "title": "IncidentReview",
+  "type": "object"
+}

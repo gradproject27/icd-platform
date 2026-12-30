@@ -1,0 +1,17 @@
+{
+  "items": [
+    {
+      "regulation_id": 1,
+      "title": "Shop Law",
+      "issuer": "Example",
+      "filename": "shop-law.pdf",
+      "sha256": "ce385b6d380e6a2382fc917811ddb10b7d6751c2a4b69fb3bcf005d76bda7585",
+      "pages": 2,
+      "added_by": "soc-manager",
+      "added_at": "2026-12-30T00:26:50.907603Z",
+      "clauses": 3,
+      "duties": 2,
+      "waiting": 1
+    }
+  ]
+}

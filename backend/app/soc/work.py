@@ -21,6 +21,7 @@ from app.contracts.common import Id, NonEmptyStr, UtcDatetime, _Contract
 from app.db import get_engine
 from app.incidents.models import IncidentRow
 from app.response.models import AuditRow, IncidentLifecycleRow
+from app.soc import breach
 from app.soc.common import (
     FINISHED,
     Count,
@@ -75,6 +76,7 @@ class CaseDeadline(_Contract):
     created_by: NonEmptyStr
     met_at: UtcDatetime | None
     met_by: str | None
+    duty: str | None = Field(description="Set when a confirmed breach started it.")
 
 
 class PlaybookRun(_Contract):
@@ -217,6 +219,7 @@ def meet_deadline(incident_id: str, deadline_id: int, who: CurrentIdentity) -> C
         if row.met_at is not None:
             raise conflict(f"{row.met_by} recorded this already.")
         row.met_at, row.met_by = now, who.user
+        breach.duty_met(session, row, now, who.user)
         details = {"deadline_id": deadline_id, "name": row.name, "in_time": now <= row.due_at}
         return None, details
 

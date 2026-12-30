@@ -1,0 +1,13 @@
+asset_id,owner,business_function,criticality_tier,environment,protected,recovery_time_minutes,recovery_point_minutes,service,data_class,integrity,catch_up_minutes,max_downtime_minutes,copy_interval_minutes,depends_on,standards,hostnames,fixed_ips
+pay-gw-01,Head of Payments,Payment gateway,1,production,true,30,5,Payments,payment,very_high,15,60,5,pay-proc-01,PCI DSS;ISO 27001,pay-gw-01,10.20.10.11
+pay-proc-01,Head of Payments,Payment processing server,1,production,true,30,5,Payments,payment,very_high,20,60,5,pay-db-01,PCI DSS;ISO 27001,pay-proc-01,10.20.10.12
+pay-db-01,Head of Payments,Transaction database,1,production,true,30,5,Payments,payment,very_high,25,60,5,,PCI DSS;ISO 27001;Egypt PDPL,pay-db-01,10.20.10.13
+web-01,Head of E-commerce,Website server,2,production,false,60,60,Store and orders,internal,high,30,120,60,shop-db-01;login-01;pay-gw-01,PCI DSS;ISO 27001,web-01,10.20.20.21
+shop-db-01,Head of E-commerce,Customer and order database,1,production,true,60,15,Store and orders,customer_personal,high,45,120,15,,Egypt PDPL;ISO 27001,shop-db-01,10.20.20.22
+login-01,IT Manager,Login service,2,production,true,45,30,Store and orders,credentials,high,15,120,15,,Egypt PDPL;ISO 27001,login-01,10.20.20.23
+inv-01,Operations Manager,Inventory management system,3,production,false,240,120,Shipping,internal,moderate,120,480,60,,ISO 27001,inv-01,10.20.30.31
+ship-01,Operations Manager,Shipping integration server,3,production,false,240,120,Shipping,limited_personal,moderate,60,480,60,inv-01;shop-db-01,Egypt PDPL;ISO 27001,ship-01,10.20.30.32
+hr-01,HR Manager,Human resources system,2,production,false,1440,1440,Staff and administration,staff_personal,moderate,480,4320,1440,,Egypt PDPL;ISO 27001,hr-01,10.20.40.41
+mail-01,IT Manager,Internal email server,3,production,false,480,240,Staff and administration,internal,moderate,120,1440,240,,Egypt PDPL;ISO 27001,mail-01,10.20.40.42
+bkp-01,IT Manager,Backup server,2,production,true,480,1440,Operations and support,encrypted_copies,high,240,1440,1440,,PCI DSS;Egypt PDPL;ISO 27001,bkp-01,10.20.50.51
+dev-01,Development Lead,Test and development environment,4,test,false,2880,1440,Operations and support,synthetic,low,480,10080,1440,,ISO 27001,dev-01,10.20.50.52

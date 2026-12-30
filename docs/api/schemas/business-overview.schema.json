@@ -1,0 +1,187 @@
+{
+  "$defs": {
+    "Company": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "sector": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Sector",
+          "type": "string"
+        },
+        "size": {
+          "enum": [
+            "small",
+            "medium",
+            "large"
+          ],
+          "title": "Size",
+          "type": "string"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        },
+        "updated_by": {
+          "title": "Updated By",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "sector",
+        "size",
+        "updated_at",
+        "updated_by"
+      ],
+      "title": "Company",
+      "type": "object"
+    },
+    "Level": {
+      "description": "The five levels of NIST SP 800-30, lowest first (contracts 1.9).",
+      "enum": [
+        "very_low",
+        "low",
+        "moderate",
+        "high",
+        "very_high"
+      ],
+      "title": "Level",
+      "type": "string"
+    },
+    "ServiceAsset": {
+      "additionalProperties": false,
+      "properties": {
+        "asset_id": {
+          "title": "Asset Id",
+          "type": "string"
+        },
+        "business_function": {
+          "title": "Business Function",
+          "type": "string"
+        },
+        "criticality_tier": {
+          "title": "Criticality Tier",
+          "type": "integer"
+        },
+        "impact": {
+          "$ref": "#/$defs/Level"
+        },
+        "rating_status": {
+          "enum": [
+            "none",
+            "unconfirmed",
+            "changed",
+            "confirmed"
+          ],
+          "title": "Rating Status",
+          "type": "string"
+        },
+        "stops": {
+          "description": "Assets that stop when this one stops.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Stops",
+          "type": "array"
+        }
+      },
+      "required": [
+        "asset_id",
+        "business_function",
+        "criticality_tier",
+        "impact",
+        "rating_status",
+        "stops"
+      ],
+      "title": "ServiceAsset",
+      "type": "object"
+    },
+    "ServiceSummary": {
+      "additionalProperties": false,
+      "properties": {
+        "assets": {
+          "items": {
+            "$ref": "#/$defs/ServiceAsset"
+          },
+          "title": "Assets",
+          "type": "array"
+        },
+        "impact": {
+          "$ref": "#/$defs/Level",
+          "description": "The highest impact of its assets."
+        },
+        "service": {
+          "title": "Service",
+          "type": "string"
+        }
+      },
+      "required": [
+        "service",
+        "impact",
+        "assets"
+      ],
+      "title": "ServiceSummary",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The company, its services and what a person still has to do.",
+  "properties": {
+    "company": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Company"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "services": {
+      "items": {
+        "$ref": "#/$defs/ServiceSummary"
+      },
+      "title": "Services",
+      "type": "array"
+    },
+    "single_points_of_failure": {
+      "description": "Assets that two or more others cannot work without.",
+      "items": {
+        "type": "string"
+      },
+      "title": "Single Points Of Failure",
+      "type": "array"
+    },
+    "waiting_for_confirmation": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Waiting For Confirmation",
+      "type": "array"
+    },
+    "without_profile": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Without Profile",
+      "type": "array"
+    }
+  },
+  "required": [
+    "company",
+    "services",
+    "without_profile",
+    "waiting_for_confirmation",
+    "single_points_of_failure"
+  ],
+  "title": "BusinessOverview",
+  "type": "object"
+}

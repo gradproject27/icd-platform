@@ -1,0 +1,85 @@
+{
+  "$defs": {
+    "ReviewAction": {
+      "additionalProperties": false,
+      "properties": {
+        "due": {
+          "format": "date",
+          "title": "Due",
+          "type": "string"
+        },
+        "owner": {
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Owner",
+          "type": "string"
+        },
+        "text": {
+          "maxLength": 300,
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text",
+        "owner",
+        "due"
+      ],
+      "title": "ReviewAction",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "actions": {
+      "items": {
+        "$ref": "#/$defs/ReviewAction"
+      },
+      "maxItems": 30,
+      "title": "Actions",
+      "type": "array"
+    },
+    "exercise_run_id": {
+      "anyOf": [
+        {
+          "maxLength": 128,
+          "minLength": 1,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "description": "The number of the exercise, when this was a test.",
+      "title": "Exercise Run Id"
+    },
+    "lessons": {
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Lessons",
+      "type": "string"
+    },
+    "root_cause": {
+      "description": "Why the attack could happen.",
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Root Cause",
+      "type": "string"
+    },
+    "version": {
+      "default": 0,
+      "description": "The version that was read; 0 = none.",
+      "minimum": 0,
+      "title": "Version",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "root_cause",
+    "lessons"
+  ],
+  "title": "ReviewInput",
+  "type": "object"
+}

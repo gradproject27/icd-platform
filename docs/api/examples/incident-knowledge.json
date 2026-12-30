@@ -12,5 +12,21 @@
       "events": 1
     }
   ],
-  "weaknesses": []
+  "weaknesses": [
+    {
+      "vulnerability_id": 1,
+      "asset_id": "asset-web-01",
+      "cve": "CVE-2021-44228",
+      "title": "Remote code execution in Log4j",
+      "severity": "critical",
+      "cvss": 10.0,
+      "epss": 0.94,
+      "epss_on": "2026-12-29",
+      "status": "open",
+      "verified": true
+    }
+  ],
+  "no_information": [
+    "asset-app-01"
+  ]
 }

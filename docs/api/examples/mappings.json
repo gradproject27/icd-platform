@@ -1,0 +1,755 @@
+{
+  "items": [
+    {
+      "source": "gdpr:Art. 5(1)(e)",
+      "source_title": "Keep personal data no longer than needed",
+      "target": "pci:10.5.1",
+      "target_title": "Keep audit logs 12 months, the last three at hand",
+      "relation": "conflicting",
+      "reason": "Audit logs hold names and addresses of people, so both rules apply to the same records.",
+      "difference": "GDPR asks to delete personal data as soon as it is not needed. PCI DSS asks to keep the logs 12 months. A person must decide the time and write down the reason.",
+      "proposed_by": null,
+      "state": "proposed",
+      "decided_by": null,
+      "decided_at": null,
+      "decision": null
+    },
+    {
+      "source": "pdpl:Art. 3",
+      "source_title": "Keep data correct, safe, for a clear purpose, and not longer than needed",
+      "target": "pci:10.5.1",
+      "target_title": "Keep audit logs 12 months, the last three at hand",
+      "relation": "conflicting",
+      "reason": "Audit logs hold personal data of people in Egypt too.",
+      "difference": "The Egyptian law forbids to keep data longer than its purpose needs. PCI DSS asks for 12 months of logs. A person must decide the time and write down the reason.",
+      "proposed_by": null,
+      "state": "proposed",
+      "decided_by": null,
+      "decided_at": null,
+      "decision": null
+    },
+    {
+      "source": "gdpr:Art. 28",
+      "source_title": "Bind processors by a contract",
+      "target": "pci:12.8.2",
+      "target_title": "Have written agreements with service providers",
+      "relation": "partial",
+      "reason": "Both ask for a written agreement with a provider.",
+      "difference": "PCI DSS is about card data only, GDPR about all personal data.",
+      "proposed_by": null,
+      "state": "proposed",
+      "decided_by": null,
+      "decided_at": null,
+      "decision": null
+    },
+    {
+      "source": "gdpr:Art. 28",
+      "source_title": "Bind processors by a contract",
+      "target": "pdpl:Art. 5",
+      "target_title": "Duties of the processor: follow instructions, protect, delete",
+      "relation": "overlapping",
+      "reason": "Both bind a processor to the instructions of the controller.",
+      "difference": "GDPR lists what the contract must say.",
+      "proposed_by": null,
+      "state": "proposed",
+      "decided_by": null,
+      "decided_at": null,
+      "decision": null
+    },
+    {
+      "source": "gdpr:Art. 33",
+      "source_title": "Report a breach to the authority within 72 hours",
+      "target": "pdpl:Art. 7",
+      "target_title": "Report a breach to the centre within 72 hours, then tell the people",
+      "relation": "overlapping",
+      "reason": "Both ask to report a breach to the authority within 72 hours of learning of it.",
+      "difference": "The Egyptian law also fixes three working days to tell the people, and asks for a report at once when national security is concerned. GDPR allows no report when a risk for people is unlikely.",
+      "proposed_by": null,
+      "state": "proposed",
+      "decided_by": null,
+      "decided_at": null,
+      "decision": null
+    },
+    {
+      "source": "gdpr:Art. 34",
+      "source_title": "Tell the affected people when the risk for them is high",
+      "target": "pdpl:Art. 7",
+      "target_title": "Report a breach to the centre within 72 hours, then tell the people",
+      "relation": "partial",
+      "reason": "Both ask to tell the affected people.",
+      "difference": "GDPR asks it only when the risk is high, without a number of hours. The Egyptian law gives three working days after the report.",
+      "proposed_by": null,
+      "state": "proposed",
+      "decided_by": null,
+      "decided_at": null,
+      "decision": null
+    },
+    {
+      "source": "gdpr:Art. 6",
+      "source_title": "Process personal data only on a legal basis",
+      "target": "pdpl:Art. 2",
+      "target_title": "Collect and process only with consent, or where the law allows it",
+      "relation": "partial",
+      "reason": "Both ask for a legal reason before personal data is used.",
+      "difference": "GDPR names six equal reasons. The Egyptian law puts consent first.",
+      "proposed_by": null,
+      "state": "proposed",
+      "decided_by": null,
+      "decided_at": null,
+      "decision": null
+    },
+    {
+      "source": "iso27001:6.1.2",
+      "source_title": "Assess information security risks by a fixed method",
+      "target": "nist80053:RA-3",
+      "target_title": "Assess risks",
+      "relation": "overlapping",
+      "reason": "Both ask for a risk assessment by a fixed method.",
+      "difference": "ISO also asks for risk owners and acceptance criteria.",
+      "proposed_by": null,
+      "state": "proposed",
+      "decided_by": null,
+      "decided_at": null,
+      "decision": null
+    },
+    {
+      "source": "iso27001:A.5.18",
+      "source_title": "Give, review and take away access rights",
+      "target": "nist80053:AC-2",
+      "target_title": "Manage accounts",
+      "relation": "overlapping",
+      "reason": "Both cover the life of an account: create, review, remove.",
+      "difference": "NIST covers the whole account, ISO the rights.",
+      "proposed_by": null,
+      "state": "proposed",
+      "decided_by": null,
+      "decided_at": null,
+      "decision": null
+    },
+    {
+      "source": "iso27001:A.5.18",
+      "source_title": "Give, review and take away access rights",
+      "target": "pci:7.2.4",
+      "target_title": "Review user accounts at least every six months",
+      "relation": "partial",
+      "reason": "Both ask to review access rights regularly.",
+      "difference": "PCI DSS fixes the interval: at least every six months.",
+      "proposed_by": null,
+      "state": "proposed",
+      "decided_by": null,
+      "decided_at": null,
+      "decision": null
+    },
+    {
+      "source": "iso27001:A.5.26",
+      "source_title": "Respond to incidents by a written procedure",
+      "target": "nist80053:IR-4",
+      "target_title": "Handle incidents, and use the lessons",
+      "relation": "equivalent",
+      "reason": "Both ask to handle incidents from preparation to recovery by a written procedure.",
+      "difference": null,
+      "proposed_by": null,
+      "state": "proposed",
+      "decided_by": null,
+      "decided_at": null,
+      "decision": null
+    },
+    {
+      "source": "iso27001:A.5.26",
+      "source_title": "Respond to incidents by a written procedure",
+      "target": "pci:12.10.1",
+      "target_title": "Have an incident response plan that is ready to use",
+      "relation": "overlapping",
+      "reason": "Both ask to respond to incidents by a written plan.",
+      "difference": "PCI DSS asks to contact the payment brands.",
+      "proposed_by": null,
+      "state": "proposed",
+      "decided_by": null,
+      "decided_at": null,
+      "decision": null
+    },
+    {
+      "source": "iso27001:A.5.30",
+      "source_title": "Prepare IT for the continuity of the business",
+      "target": "nist80053:CP-2",
+      "target_title": "Have a contingency plan",
+      "relation": "overlapping",
+      "reason": "Both ask to prepare the recovery of services.",
+      "difference": "NIST asks for a full contingency plan with roles.",
+      "proposed_by": null,
+      "state": "proposed",
+      "decided_by": null,
+      "decided_at": null,
+      "decision": null
+    },
+    {
+      "source": "iso27001:A.5.33",
+      "source_title": "Protect records against loss and misuse",
+      "target": "pci:10.5.1",
+      "target_title": "Keep audit logs 12 months, the last three at hand",
+      "relation": "partial",
+      "reason": "Both ask to keep records safe for as long as they are needed.",
+      "difference": "PCI DSS fixes the time: 12 months, of which three are at hand.",
+      "proposed_by": null,
+      "state": "proposed",
+      "decided_by": null,
+      "decided_at": null,
+      "decision": null
+    },
+    {
+      "source": "iso27001:A.5.9",
+      "source_title": "Keep a list of assets with their owners",
+      "target": "nist80053:CM-8",
+      "target_title": "Keep an inventory of components",
+      "relation": "overlapping",
+      "reason": "Both ask for a current list of what the company runs.",
+      "difference": "ISO asks for an owner of information too, NIST lists system parts.",
+      "proposed_by": null,
+      "state": "proposed",
+      "decided_by": null,
+      "decided_at": null,
+      "decision": null
+    },
+    {
+      "source": "iso27001:A.8.13",
+      "source_title": "Make backups and test them",
+      "target": "nist80053:CP-9",
+      "target_title": "Back up systems",
+      "relation": "equivalent",
+      "reason": "Both ask to make backups, protect them and test the restore.",
+      "difference": null,
+      "proposed_by": null,
+      "state": "proposed",
+      "decided_by": null,
+      "decided_at": null,
+      "decision": null
+    },
+    {
+      "source": "iso27001:A.8.15",
+      "source_title": "Record what happens, protect and read the logs",
+      "target": "iso42001:A.6.2.8",
+      "target_title": "Record the events of an AI system",
+      "relation": "partial",
+      "reason": "Both ask to record events.",
+      "difference": "ISO/IEC 42001 asks for the events of the AI system itself.",
+      "proposed_by": null,
+      "state": "proposed",
+      "decided_by": null,
+      "decided_at": null,
+      "decision": null
+    },
+    {
+      "source": "iso27001:A.8.15",
+      "source_title": "Record what happens, protect and read the logs",
+      "target": "pci:10.2.1",
+      "target_title": "Write audit logs for all systems in scope",
+      "relation": "overlapping",
+      "reason": "Both ask to record security events.",
+      "difference": "PCI DSS lists the events and the systems in scope.",
+      "proposed_by": null,
+      "state": "proposed",
+      "decided_by": null,
+      "decided_at": null,
+      "decision": null
+    },
+    {
+      "source": "iso27001:A.8.16",
+      "source_title": "Watch systems for unusual behaviour",
+      "target": "pci:10.4.1",
+      "target_title": "Review security logs at least once a day",
+      "relation": "partial",
+      "reason": "Both ask to look for signs of an attack.",
+      "difference": "PCI DSS asks for a review every day.",
+      "proposed_by": null,
+      "state": "proposed",
+      "decided_by": null,
+      "decided_at": null,
+      "decision": null
+    },
+    {
+      "source": "iso27001:A.8.28",
+      "source_title": "Write software securely",
+      "target": "pci:6.2.4",
+      "target_title": "Prevent common attacks when software is written",
+      "relation": "overlapping",
+      "reason": "Both ask to write software that resists common attacks.",
+      "difference": "PCI DSS names the kinds of attack, such as injection.",
+      "proposed_by": null,
+      "state": "proposed",
+      "decided_by": null,
+      "decided_at": null,
+      "decision": null
+    },
+    {
+      "source": "iso27001:A.8.5",
+      "source_title": "Sign in securely",
+      "target": "nist80053:IA-2",
+      "target_title": "Identify and authenticate users, with more than one factor",
+      "relation": "overlapping",
+      "reason": "Both ask that a user proves who they are before using a system.",
+      "difference": "NIST lists when more than one factor is needed; ISO decides by risk.",
+      "proposed_by": null,
+      "state": "proposed",
+      "decided_by": null,
+      "decided_at": null,
+      "decision": null
+    },
+    {
+      "source": "iso27001:A.8.5",
+      "source_title": "Sign in securely",
+      "target": "pci:8.4.2",
+      "target_title": "Ask a second factor for all access to the card data environment",
+      "relation": "partial",
+      "reason": "Both ask for a secure sign-in.",
+      "difference": "PCI DSS asks a second factor for all access to card data. ISO leaves the strength to the risk.",
+      "proposed_by": null,
+      "state": "proposed",
+      "decided_by": null,
+      "decided_at": null,
+      "decision": null
+    },
+    {
+      "source": "iso27001:A.8.8",
+      "source_title": "Find and handle technical weaknesses",
+      "target": "nist80053:RA-5",
+      "target_title": "Scan for weaknesses",
+      "relation": "overlapping",
+      "reason": "Both ask to find weaknesses and act on them.",
+      "difference": "NIST puts the repair into its own control, SI-2.",
+      "proposed_by": null,
+      "state": "proposed",
+      "decided_by": null,
+      "decided_at": null,
+      "decision": null
+    },
+    {
+      "source": "iso27001:A.8.8",
+      "source_title": "Find and handle technical weaknesses",
+      "target": "pci:11.3.1",
+      "target_title": "Scan for internal weaknesses at least every three months",
+      "relation": "partial",
+      "reason": "Both ask to look for weaknesses.",
+      "difference": "PCI DSS asks for a scan at least every three months.",
+      "proposed_by": null,
+      "state": "proposed",
+      "decided_by": null,
+      "decided_at": null,
+      "decision": null
+    },
+    {
+      "source": "iso27001:A.8.8",
+      "source_title": "Find and handle technical weaknesses",
+      "target": "pci:6.3.3",
+      "target_title": "Install patches; critical ones within one month",
+      "relation": "partial",
+      "reason": "Both ask to repair known weaknesses.",
+      "difference": "PCI DSS gives one month for critical patches.",
+      "proposed_by": null,
+      "state": "proposed",
+      "decided_by": null,
+      "decided_at": null,
+      "decision": null
+    },
+    {
+      "source": "iso42001:A.5.2",
+      "source_title": "Assess what an AI system can do to people",
+      "target": "gdpr:Art. 35",
+      "target_title": "Assess the impact before risky processing",
+      "relation": "partial",
+      "reason": "Both ask to assess the effect on people before a risky use.",
+      "difference": "GDPR asks it for risky processing of personal data, ISO for every AI system.",
+      "proposed_by": null,
+      "state": "proposed",
+      "decided_by": null,
+      "decided_at": null,
+      "decision": null
+    },
+    {
+      "source": "pci:6.2.4",
+      "source_title": "Prevent common attacks when software is written",
+      "target": "gdpr:Art. 32",
+      "target_title": "Secure the processing according to the risk",
+      "relation": "partial",
+      "reason": "Both ask for safe code",
+      "difference": "GDPR names no attack",
+      "proposed_by": "soc-manager",
+      "state": "proposed",
+      "decided_by": null,
+      "decided_at": null,
+      "decision": null
+    },
+    {
+      "source": "gdpr:Art. 17",
+      "source_title": "Erase personal data when a person has the right to it",
+      "target": "iso27001:A.5.28",
+      "target_title": "Collect and keep evidence",
+      "relation": "conflicting",
+      "reason": "The evidence of an incident can hold personal data that somebody asks to erase.",
+      "difference": "GDPR gives a right to erase, with exceptions such as legal claims. ISO asks to keep evidence. A person must decide whether an exception applies.",
+      "proposed_by": null,
+      "state": "approved",
+      "decided_by": "soc-manager",
+      "decided_at": "2026-12-30T00:26:51.163841Z",
+      "decision": "The stricter rule is followed"
+    }
+  ],
+  "open_conflicts": 2,
+  "specific": [
+    {
+      "clause": "iso27001:6.1.2",
+      "title": "Assess information security risks by a fixed method"
+    },
+    {
+      "clause": "iso27001:6.1.3",
+      "title": "Treat the risks, and let the risk owners approve what remains"
+    },
+    {
+      "clause": "iso27001:A.5.1",
+      "title": "Write security policies, approve and review them"
+    },
+    {
+      "clause": "iso27001:A.5.7",
+      "title": "Collect and use threat intelligence"
+    },
+    {
+      "clause": "iso27001:A.5.9",
+      "title": "Keep a list of assets with their owners"
+    },
+    {
+      "clause": "iso27001:A.5.15",
+      "title": "Set and apply rules for access"
+    },
+    {
+      "clause": "iso27001:A.5.18",
+      "title": "Give, review and take away access rights"
+    },
+    {
+      "clause": "iso27001:A.5.20",
+      "title": "Put security into agreements with suppliers"
+    },
+    {
+      "clause": "iso27001:A.5.24",
+      "title": "Prepare for incidents: plans, roles, contacts"
+    },
+    {
+      "clause": "iso27001:A.5.26",
+      "title": "Respond to incidents by a written procedure"
+    },
+    {
+      "clause": "iso27001:A.5.27",
+      "title": "Learn from incidents"
+    },
+    {
+      "clause": "iso27001:A.5.28",
+      "title": "Collect and keep evidence"
+    },
+    {
+      "clause": "iso27001:A.5.30",
+      "title": "Prepare IT for the continuity of the business"
+    },
+    {
+      "clause": "iso27001:A.5.33",
+      "title": "Protect records against loss and misuse"
+    },
+    {
+      "clause": "iso27001:A.5.34",
+      "title": "Protect personal data as the law asks"
+    },
+    {
+      "clause": "iso27001:A.8.5",
+      "title": "Sign in securely"
+    },
+    {
+      "clause": "iso27001:A.8.8",
+      "title": "Find and handle technical weaknesses"
+    },
+    {
+      "clause": "iso27001:A.8.10",
+      "title": "Delete information that is no longer needed"
+    },
+    {
+      "clause": "iso27001:A.8.11",
+      "title": "Mask data where people need not see it"
+    },
+    {
+      "clause": "iso27001:A.8.13",
+      "title": "Make backups and test them"
+    },
+    {
+      "clause": "iso27001:A.8.15",
+      "title": "Record what happens, protect and read the logs"
+    },
+    {
+      "clause": "iso27001:A.8.16",
+      "title": "Watch systems for unusual behaviour"
+    },
+    {
+      "clause": "iso27001:A.8.28",
+      "title": "Write software securely"
+    },
+    {
+      "clause": "iso42001:A.2.2",
+      "title": "Have a policy for the use of AI"
+    },
+    {
+      "clause": "iso42001:A.3.2",
+      "title": "Name who is responsible for each AI system"
+    },
+    {
+      "clause": "iso42001:A.5.2",
+      "title": "Assess what an AI system can do to people"
+    },
+    {
+      "clause": "iso42001:A.6.2.4",
+      "title": "Verify and validate an AI system"
+    },
+    {
+      "clause": "iso42001:A.6.2.6",
+      "title": "Watch an AI system while it is used"
+    },
+    {
+      "clause": "iso42001:A.6.2.8",
+      "title": "Record the events of an AI system"
+    },
+    {
+      "clause": "iso42001:A.7.5",
+      "title": "Know where the data of an AI system comes from"
+    },
+    {
+      "clause": "iso42001:A.9.4",
+      "title": "Use an AI system only for its purpose"
+    },
+    {
+      "clause": "pci:3.2.1",
+      "title": "Store card data only as long as needed, and delete it"
+    },
+    {
+      "clause": "pci:6.2.4",
+      "title": "Prevent common attacks when software is written"
+    },
+    {
+      "clause": "pci:6.3.3",
+      "title": "Install patches; critical ones within one month"
+    },
+    {
+      "clause": "pci:7.2.1",
+      "title": "Define access by job and by need"
+    },
+    {
+      "clause": "pci:7.2.4",
+      "title": "Review user accounts at least every six months"
+    },
+    {
+      "clause": "pci:8.4.2",
+      "title": "Ask a second factor for all access to the card data environment"
+    },
+    {
+      "clause": "pci:10.2.1",
+      "title": "Write audit logs for all systems in scope"
+    },
+    {
+      "clause": "pci:10.4.1",
+      "title": "Review security logs at least once a day"
+    },
+    {
+      "clause": "pci:10.5.1",
+      "title": "Keep audit logs 12 months, the last three at hand"
+    },
+    {
+      "clause": "pci:11.3.1",
+      "title": "Scan for internal weaknesses at least every three months"
+    },
+    {
+      "clause": "pci:12.3.1",
+      "title": "Document targeted risk analyses"
+    },
+    {
+      "clause": "pci:12.5.1",
+      "title": "Keep an inventory of the systems in scope"
+    },
+    {
+      "clause": "pci:12.8.2",
+      "title": "Have written agreements with service providers"
+    },
+    {
+      "clause": "pci:12.10.1",
+      "title": "Have an incident response plan that is ready to use"
+    },
+    {
+      "clause": "gdpr:Art. 5(1)(e)",
+      "title": "Keep personal data no longer than needed"
+    },
+    {
+      "clause": "gdpr:Art. 5(2)",
+      "title": "Be able to prove that the rules are kept"
+    },
+    {
+      "clause": "gdpr:Art. 6",
+      "title": "Process personal data only on a legal basis"
+    },
+    {
+      "clause": "gdpr:Art. 17",
+      "title": "Erase personal data when a person has the right to it"
+    },
+    {
+      "clause": "gdpr:Art. 25",
+      "title": "Build data protection into systems from the start"
+    },
+    {
+      "clause": "gdpr:Art. 28",
+      "title": "Bind processors by a contract"
+    },
+    {
+      "clause": "gdpr:Art. 32",
+      "title": "Secure the processing according to the risk"
+    },
+    {
+      "clause": "gdpr:Art. 33",
+      "title": "Report a breach to the authority within 72 hours"
+    },
+    {
+      "clause": "gdpr:Art. 34",
+      "title": "Tell the affected people when the risk for them is high"
+    },
+    {
+      "clause": "gdpr:Art. 35",
+      "title": "Assess the impact before risky processing"
+    },
+    {
+      "clause": "pdpl:Art. 2",
+      "title": "Collect and process only with consent, or where the law allows it"
+    },
+    {
+      "clause": "pdpl:Art. 3",
+      "title": "Keep data correct, safe, for a clear purpose, and not longer than needed"
+    },
+    {
+      "clause": "pdpl:Art. 4",
+      "title": "Duties of the controller: protect, record, delete, hold a licence"
+    },
+    {
+      "clause": "pdpl:Art. 5",
+      "title": "Duties of the processor: follow instructions, protect, delete"
+    },
+    {
+      "clause": "pdpl:Art. 7",
+      "title": "Report a breach to the centre within 72 hours, then tell the people"
+    },
+    {
+      "clause": "pdpl:Art. 8",
+      "title": "Appoint and register a data protection officer"
+    },
+    {
+      "clause": "pdpl:Art. 12",
+      "title": "Sensitive data needs a licence and written consent"
+    },
+    {
+      "clause": "pdpl:Art. 14",
+      "title": "Send data abroad only with enough protection and a licence"
+    },
+    {
+      "clause": "nist80053:AC-2",
+      "title": "Manage accounts"
+    },
+    {
+      "clause": "nist80053:AC-6",
+      "title": "Give only the rights that are needed"
+    },
+    {
+      "clause": "nist80053:AU-2",
+      "title": "Decide which events are logged"
+    },
+    {
+      "clause": "nist80053:AU-9",
+      "title": "Protect audit information"
+    },
+    {
+      "clause": "nist80053:AU-11",
+      "title": "Keep audit records for a set time"
+    },
+    {
+      "clause": "nist80053:CM-8",
+      "title": "Keep an inventory of components"
+    },
+    {
+      "clause": "nist80053:CP-2",
+      "title": "Have a contingency plan"
+    },
+    {
+      "clause": "nist80053:CP-9",
+      "title": "Back up systems"
+    },
+    {
+      "clause": "nist80053:IA-2",
+      "title": "Identify and authenticate users, with more than one factor"
+    },
+    {
+      "clause": "nist80053:IR-4",
+      "title": "Handle incidents, and use the lessons"
+    },
+    {
+      "clause": "nist80053:IR-6",
+      "title": "Report incidents in time"
+    },
+    {
+      "clause": "nist80053:PM-16",
+      "title": "Share and use knowledge about threats"
+    },
+    {
+      "clause": "nist80053:RA-3",
+      "title": "Assess risks"
+    },
+    {
+      "clause": "nist80053:RA-5",
+      "title": "Scan for weaknesses"
+    },
+    {
+      "clause": "nist80053:SA-9",
+      "title": "Control the services of outside providers"
+    },
+    {
+      "clause": "nist80053:SI-2",
+      "title": "Repair flaws"
+    },
+    {
+      "clause": "nist80053:SI-4",
+      "title": "Watch systems for attacks"
+    },
+    {
+      "clause": "nist80053:SI-10",
+      "title": "Check what users type in"
+    },
+    {
+      "clause": "nist80030:Task 2-1",
+      "title": "Identify threat sources"
+    },
+    {
+      "clause": "nist80030:Task 2-2",
+      "title": "Identify threat events"
+    },
+    {
+      "clause": "nist80030:Task 2-3",
+      "title": "Identify weaknesses and conditions"
+    },
+    {
+      "clause": "nist80030:Task 2-4",
+      "title": "Determine the likelihood"
+    },
+    {
+      "clause": "nist80030:Task 2-5",
+      "title": "Determine the impact"
+    },
+    {
+      "clause": "nist80030:Task 2-6",
+      "title": "Determine the risk"
+    },
+    {
+      "clause": "doc1:Article 1",
+      "title": "Every shop shall keep a log of its sales."
+    },
+    {
+      "clause": "doc1:Article 2",
+      "title": "A shop must not keep card data."
+    }
+  ]
+}

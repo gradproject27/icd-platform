@@ -7,6 +7,7 @@ import { EventRef } from "../components/EventRef";
 import { PageState } from "../components/PageState";
 import { formatLocalDateTime } from "../countdown/clock";
 import { IncidentWorkspace, WorkspaceContext } from "../incidents/IncidentWorkspace";
+import { RiskRating } from "../incidents/RiskRating";
 import { useIncident } from "../incidents/useIncident";
 import {
   LINK_KEY_LABELS,
@@ -105,41 +106,47 @@ function ScoreParts({ incidentId, risk }: { incidentId: string; risk: RiskAssess
         </strong>
         , computed by the risk engine from configured values, never by the AI.
       </p>
-      <table className="factor-table">
-        <caption>What sets the score</caption>
-        <thead>
-          <tr>
-            <th scope="col">Factor</th>
-            <th scope="col">Value</th>
-            <th scope="col">Points</th>
-            <th scope="col">Reason</th>
-          </tr>
-        </thead>
-        <tbody>
-          {risk.factors.map((factor) => (
-            <tr key={factor.name}>
-              <th scope="row" title={factor.name}>
-                {RISK_FACTOR_LABELS[factor.name] ?? factor.name}
-              </th>
-              <td>{factor.value.toFixed(2)}</td>
-              <td>{points(factor.contribution)}</td>
-              <td>{factor.reason ?? "-"}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-
-      <h3>Assumptions</h3>
-      {flags.length === 0 ? (
-        <p>None: the data had every value the score needs.</p>
+      {risk.nist ? (
+        <RiskRating risk={risk} nist={risk.nist} />
       ) : (
-        <ul>
-          {flags.map((flag) => (
-            <li key={flag} title={flag}>
-              {RISK_FLAG_LABELS[flag]}
-            </li>
-          ))}
-        </ul>
+        <>
+          <table className="factor-table">
+            <caption>What sets the score</caption>
+            <thead>
+              <tr>
+                <th scope="col">Factor</th>
+                <th scope="col">Value</th>
+                <th scope="col">Points</th>
+                <th scope="col">Reason</th>
+              </tr>
+            </thead>
+            <tbody>
+              {risk.factors.map((factor) => (
+                <tr key={factor.name}>
+                  <th scope="row" title={factor.name}>
+                    {RISK_FACTOR_LABELS[factor.name] ?? factor.name}
+                  </th>
+                  <td>{factor.value.toFixed(2)}</td>
+                  <td>{points(factor.contribution)}</td>
+                  <td>{factor.reason ?? "-"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+
+          <h3>Assumptions</h3>
+          {flags.length === 0 ? (
+            <p>None: the data had every value the score needs.</p>
+          ) : (
+            <ul>
+              {flags.map((flag) => (
+                <li key={flag} title={flag}>
+                  {RISK_FLAG_LABELS[flag]}
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
       )}
 
       {contributors.length > 0 && (

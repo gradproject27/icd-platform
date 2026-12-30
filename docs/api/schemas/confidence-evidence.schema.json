@@ -137,6 +137,19 @@
           "title": "Explanation",
           "type": "string"
         },
+        "impact_confirmed": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The Risk Owner has confirmed the present impact of the asset; null when no asset is certain, or the match was stored before ICD kept this.",
+          "title": "Impact Confirmed"
+        },
         "name": {
           "description": "The host or address in the events that was looked up.",
           "title": "Name",

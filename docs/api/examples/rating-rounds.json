@@ -1,0 +1,22 @@
+{
+  "items": [
+    {
+      "round_id": 1,
+      "title": "First round",
+      "method": "nist-v2",
+      "state": "open",
+      "items": 3,
+      "started_by": "soc-manager",
+      "started_at": "2026-12-30T00:26:49.866417Z",
+      "ended_at": null,
+      "finished_raters": 1,
+      "other_raters": 0,
+      "rated_by_me": 3,
+      "may_rate": true
+    }
+  ],
+  "min_raters": 3,
+  "min_items": 3,
+  "max_items": 100,
+  "enough_items": 30
+}

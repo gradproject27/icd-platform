@@ -1,4 +1,5 @@
 import type {
+  AcceptanceDecision,
   AccessReview,
   AccessReviewInput,
   AdviceList,
@@ -28,6 +29,10 @@ import type {
   Playbook,
   PlaybookInput,
   PlaybookList,
+  Risk,
+  RiskClosure,
+  RiskInput,
+  RiskRegister,
   RuleQualityList,
   RuleStates,
   RuleTrial,
@@ -38,11 +43,13 @@ import type {
   SlaReport,
   SlaTarget,
   TeamFigures,
+  TreatmentInput,
   TrialResult,
   VulnerabilityChange,
   VulnerabilityImport,
   VulnerabilityInput,
   VulnerabilityPage,
+  Verification,
 } from "./c1";
 import { request } from "./client";
 
@@ -63,8 +70,8 @@ function path(base: string, params: Params = {}): string {
   const text = query.toString();
   return text ? `${base}?${text}` : base;
 }
-const read = <T>(base: string, params: Params, signal: Signal) => request<T>(path(base, params), { signal, timeoutMs: SLOW_MS });
-const send = <T>(method: "POST" | "PUT" | "PATCH" | "DELETE", url: string, body?: unknown) =>
+export const read = <T>(base: string, params: Params, signal: Signal) => request<T>(path(base, params), { signal, timeoutMs: SLOW_MS });
+export const send = <T>(method: "POST" | "PUT" | "PATCH" | "DELETE", url: string, body?: unknown) =>
   request<T>(url, {
     method,
     timeoutMs: SLOW_MS,
@@ -78,7 +85,7 @@ function upload<T>(url: string, file: File) {
 const id = encodeURIComponent;
 
 export type Page = { limit: number; offset: number };
-type Window = { hours: number | null };
+export type Window = { hours: number | null };
 
 export const searchAll = (q: string, signal?: Signal) => read<SearchResults>("/search", { q }, signal);
 
@@ -116,13 +123,23 @@ export const getCampaigns = (window: Window, signal?: Signal) => read<CampaignLi
 export const getAdvice = (signal?: Signal) => read<AdviceList>("/advice", {}, signal);
 export const listFileChanges = (query: Page & Window & { q: string }, signal?: Signal) => read<FileChangePage>("/file-changes", query, signal);
 
-export const listVulnerabilities = (query: Page & { status?: string | null; severity?: string | null; q?: string }, signal?: Signal) =>
+export const listVulnerabilities = (query: Page & { status?: string | null; severity?: string | null; verified?: string | null; q?: string }, signal?: Signal) =>
   read<VulnerabilityPage>("/vulnerabilities", query, signal);
 export const addVulnerability = (body: VulnerabilityInput) => send<unknown>("POST", "/vulnerabilities", body);
 export const changeVulnerability = (vulnerabilityId: number, body: VulnerabilityChange) =>
   send<unknown>("PUT", `/vulnerabilities/${vulnerabilityId}`, body);
+export const verifyVulnerability = (vulnerabilityId: number, body: Verification) =>
+  send<unknown>("PUT", `/vulnerabilities/${vulnerabilityId}/verification`, body);
 export const importVulnerabilities = (file: File, source: string, dryRun: boolean) =>
   upload<VulnerabilityImport>(path("/vulnerabilities/import", { source, dry_run: dryRun }), file);
+
+// The risk register
+export const listRisks = (query: { state?: string | null; incident_id?: string; limit?: number; offset?: number }, signal?: Signal) =>
+  read<RiskRegister>("/risk-register", query, signal);
+export const addRisk = (body: RiskInput) => send<Risk>("POST", "/risk-register", body);
+export const chooseTreatment = (riskId: number, body: TreatmentInput) => send<Risk>("POST", `/risk-register/${riskId}/treatments`, body);
+export const decideAcceptance = (riskId: number, body: AcceptanceDecision) => send<Risk>("POST", `/risk-register/${riskId}/acceptance`, body);
+export const closeRisk = (riskId: number, body: RiskClosure) => send<Risk>("POST", `/risk-register/${riskId}/closure`, body);
 
 // Work on an incident
 const work = (incidentId: string, rest: string) => `/incidents/${id(incidentId)}/${rest}`;
