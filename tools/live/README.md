@@ -81,11 +81,21 @@ At the default speed each one takes between a few seconds and three and a half m
 (`linux` is the longest). A test checks that ICD's own rules still raise exactly these alerts
 from these files.
 
-`recon`, `web` and `linux` come from the same outside address (`203.0.113.50`). Played within
-15 minutes of each other (30 once an incident has escalated), their alerts join one incident,
-which is correct: it is one attacker. Leave more time between them, or reset the stack, to show
-them as separate incidents. `kerberos` and `workstation` come from inside addresses and stay
-on their own.
+ICD joins alerts into incidents within one source. So each scenario makes its own incidents,
+even though `recon`, `web` and `linux` all come from the same outside address
+(`203.0.113.50`), and a scenario with two sources gives one incident per source. In a test run on
+the v2 stack, playing all five one after another made seven incidents:
+
+| Scenario | Incidents (stub model, NIST scoring) |
+|---|---|
+| `recon` | Active Scanning, 50 medium |
+| `kerberos` | Steal or Forge Kerberos Tickets, 80 high |
+| `web` | Exploit Public-Facing Application, 80 high (web server); the same, 80 high (IDS) |
+| `workstation` | Indicator Removal, 80 high |
+| `linux` | Abuse Elevation Control Mechanism, 80 high (Linux); Brute Force, 50 medium (Wazuh) |
+
+`kerberos` and `workstation` are both `windows-events`. Played at the same moment, they can join
+on a shared account; one after the other, they stayed apart.
 
 ## The lab check
 
