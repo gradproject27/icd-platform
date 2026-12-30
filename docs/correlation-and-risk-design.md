@@ -8,6 +8,8 @@
 | **Status** | Draft. Items marked **(proposed, needs team agreement)** are C3 design choices, not decisions. Section 15 lists every one of them. Q1 to Q9 were answered by the team on 28 Oct 2026 (section 15); the correlation engine v0 implements them in `backend/app/correlation/` |
 | **Sources** | Ratified decision register (OD-xx, TD-xx, D2); approved requirements (FR-xx, NFR-xx); acceptance scenarios (AS-xx); constraints (CON-xx, C-xx); data requirements (DR-xx); contracts v1 (T1-07, [contracts-v1.md](contracts-v1.md)); [response workflow specification](response-workflow-spec.md) |
 
+> **30 Dec 2026** (`correlation-v5`, `tactics-v3`): one row more, `Steal or Forge Kerberos Tickets` (T1558, the `windows-kerberoasting` rule), stage 2, tactic TA0006 Credential Access. Nothing else changed.
+>
 > **Since 29 Dec 2026** (`correlation-v4`, `tactics-v2`, `risk-v0.3`): events marked by ICD's detection rules or by a source tool open incidents in the same way as flagged events of a dataset. Such an event takes `S_i` from the severity of its detection and `C_i` from the confidence of its detection ([detection-rules.md](detection-rules.md)). The formula and the thresholds (40 and 70) did not change, and labelled datasets are scored as before.
 
 ## 1. Scope and rules

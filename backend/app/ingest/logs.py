@@ -1,4 +1,5 @@
-"""What the parsers of live log files share: linux-auth, web-access, wazuh-alerts.
+"""What the parsers of live log files share: linux-auth, web-access, wazuh-alerts, fortigate,
+suricata.
 
 These logs have no attack label, so every event is unlabelled; the detection rules judge them.
 

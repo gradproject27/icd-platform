@@ -14,6 +14,7 @@ T0 = datetime(2026, 12, 28, 9, 0, tzinfo=UTC)
 RULES = active_rules()
 BY_ID = {r.id: r for r in RULES.rules}
 LINUX, WEB, WINDOWS = "linux-auth", "web-access", "windows-events"
+FIREWALL, IDS = "fortigate", "suricata"
 
 
 def ev(number, event_type, *, at=0.0, source=LINUX, host="web-01", ip=None, user=None, **extra):
@@ -65,6 +66,30 @@ def web(url, status=200, number=1, at=0.0):
 
 def win(event_type, **extra):
     return [ev(1, event_type, source=WINDOWS, **extra)]
+
+
+def tickets(services, *, encryption="0x17", status="0x0", user="dave", gap=1.0, event_id=4769):
+    """Kerberos service tickets (4769) asked for by one account from one address."""
+    return [
+        ev(n, "credential_validation", at=n * gap, source=WINDOWS, ip="10.10.4.66", user=user,
+           EventID=event_id, ServiceName=name, TicketEncryptionType=encryption, Status=status)
+        for n, name in enumerate(services)
+    ]  # fmt: skip
+
+
+SERVICES = ("svc_sql", "svc_backup", "svc_web")
+
+
+def probes(count, *, ports=True, gap=0.25, blocked=True, source=FIREWALL, ip="203.0.113.50"):
+    """Connections from one address: to `count` ports of one host, or one port of `count` hosts."""
+    kind = "network_connection_blocked" if blocked else "network_connection"
+    return [
+        ev(n, kind, at=n * gap, source=source, ip=ip).model_copy(
+            update={"dst_port": 1000 + n if ports else 3389,
+                    "dst_ip": "10.10.1.21" if ports else f"10.10.1.{30 + n}"}
+        )
+        for n in range(count)
+    ]  # fmt: skip
 
 
 FIVE = ("root", "admin", "test", "oracle", "git")
@@ -190,6 +215,25 @@ CASES = {
             win("process_creation", CommandLine="powershell.exe -ExecutionPolicy Bypass -File a"),
             win("process_creation", CommandLine="powershell.exe -Encoding utf8"),
         ],
+    ),
+    "windows-kerberoasting": (
+        WINDOWS,
+        tickets(SERVICES),
+        [tickets(SERVICES[:2]), tickets(SERVICES, encryption="0x12"),
+         tickets(SERVICES, status="0x1b"), tickets(SERVICES, gap=6),
+         tickets(("krbtgt", "WEB-01$", "MAIL-01$")), tickets(SERVICES, event_id=4768),
+         tickets(("svc_sql", "svc_sql", "svc_sql"))],
+    ),
+    "net-port-scan": (
+        FIREWALL,
+        probes(10),
+        [probes(9), probes(10, blocked=False), probes(10, gap=0.6), probes(10, ports=False)],
+    ),
+    "net-host-sweep": (
+        IDS,
+        probes(10, ports=False, source=IDS),
+        [probes(9, ports=False, source=IDS), probes(10, ports=False, blocked=False, source=IDS),
+         probes(10, source=IDS)],
     ),
     "windows-suspicious-service": (
         WINDOWS,

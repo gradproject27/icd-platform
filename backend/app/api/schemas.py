@@ -58,6 +58,8 @@ class DatasetSource(StrEnum):
     WEB_ACCESS = "web-access"
     WINDOWS_EVENTS = "windows-events"
     WAZUH_ALERTS = "wazuh-alerts"
+    FORTIGATE = "fortigate"
+    SURICATA = "suricata"
 
 
 # Logs of the organisation's own systems. They have no attack labels: only the detection rules
@@ -68,6 +70,8 @@ LIVE_SOURCES = frozenset(
         DatasetSource.WEB_ACCESS,
         DatasetSource.WINDOWS_EVENTS,
         DatasetSource.WAZUH_ALERTS,
+        DatasetSource.FORTIGATE,
+        DatasetSource.SURICATA,
     }
 )
 NEEDS_SOURCE_HOST = frozenset({DatasetSource.WEB_ACCESS})

@@ -56,12 +56,14 @@ export const DETECTED_BY_LABELS: Record<IncidentSummary["detected_by"][number], 
   dataset_label: "Dataset label (test data)",
 };
 
-/** Where logs come from. The first four are formats of real systems, the others are test datasets. */
+/** Where logs come from. The first six are formats of real systems, the others are test datasets. */
 export const DATASET_LABELS: Record<DatasetSource, string> = {
   "linux-auth": "Linux sign-in log",
   "web-access": "Web access log",
   "windows-events": "Windows events",
   "wazuh-alerts": "Wazuh alerts",
+  fortigate: "FortiGate firewall",
+  suricata: "Suricata IDS",
   fixture: "ICD example data",
   precinct6: "Precinct 6 dataset",
   "unsw-nb15": "UNSW-NB15 dataset",
@@ -73,7 +75,7 @@ export const DATASET_LABELS: Record<DatasetSource, string> = {
   "nf-cse-cic-ids2018-v3": "NF-CSE-CIC-IDS2018 v3 dataset",
 };
 /** The sources that ICD's own detection rules read. */
-export const LIVE_SOURCES = ["linux-auth", "web-access", "windows-events", "wazuh-alerts"] as const satisfies readonly DatasetSource[];
+export const LIVE_SOURCES = ["linux-auth", "web-access", "windows-events", "wazuh-alerts", "fortigate", "suricata"] as const satisfies readonly DatasetSource[];
 
 /** The stages of the pipeline. */
 export const JOB_KIND_LABELS: Record<JobKind, string> = {

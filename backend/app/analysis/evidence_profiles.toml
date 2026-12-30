@@ -6,7 +6,7 @@
 # Nothing here changes the confidence formula or the 0.75 threshold (response.toml).
 #
 # `required` lists Event entity fields. Any change to a value must change config_version.
-config_version = "evidence-v2"  # v2: web-access
+config_version = "evidence-v3"  # v3: fortigate and suricata; v2: web-access
 
 [default]
 # Host and log sources, and any source without an entry below: the OD-16 key fields.
@@ -29,3 +29,12 @@ required = ["src_ip", "dst_ip"]
 # An access log names the client; the server is given with the upload. An account is rare.
 kind = "web_log"
 required = ["host", "src_ip"]
+
+[sources.fortigate]
+# A firewall log names both ends; an account only in admin sign-in logs.
+kind = "network_device"
+required = ["src_ip", "dst_ip"]
+
+[sources.suricata]
+kind = "network_device"
+required = ["src_ip", "dst_ip"]

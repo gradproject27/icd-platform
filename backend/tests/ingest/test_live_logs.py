@@ -1,5 +1,7 @@
-"""The parsers of the organisation's own logs: Linux sign-ins, web access, Wazuh, Windows."""
+"""The parsers of the organisation's own logs: Linux sign-ins, web access, Wazuh, Windows,
+FortiGate and Suricata (more for the last two in test_network_logs.py)."""
 
+import ipaddress
 import json
 from datetime import UTC, datetime
 from pathlib import Path
@@ -7,6 +9,8 @@ from pathlib import Path
 import pytest
 
 from app.contracts import Event, LabelStatus
+from app.detection.engine import Detector
+from app.detection.rules import active_rules
 from app.ingest.interface import IntakeContext, ParseError, Quarantined
 from app.ingest.registry import PARSERS
 
@@ -38,6 +42,9 @@ def parse(tmp_path):
         ("web-access", "web-access.log", 63, 0),
         ("wazuh-alerts", "wazuh-alerts.json", 4, 0),
         ("windows-events", "windows-events.jsonl", 6, 0),
+        ("windows-events", "windows-kerberos.jsonl", 15, 0),
+        ("fortigate", "fortigate.log", 39, 0),
+        ("suricata", "suricata-eve.json", 21, 1),
     ],
 )
 def test_the_sample_logs(parse, source, name, events, refused):
@@ -229,3 +236,127 @@ def test_a_windows_time_without_a_zone_is_refused(parse):
     assert isinstance(bad, Quarantined)
     (good,) = parse("windows-events", json.dumps(record | {"EventTime": "2026-12-28T09:00:00Z"}))
     assert (good.event_type, good.host) == ("audit_log_cleared", "ws-1")
+
+
+def test_windows_failed_signins_from_one_address_raise_the_brute_force_alert(parse):
+    """Security 4625 names the caller's address in IpAddress (and port in IpPort), not in
+    SourceAddress. Without it the events had no src_ip, and auth-brute-force (by host and
+    address) could not group them."""
+    lines = [
+        json.dumps(
+            {
+                "@timestamp": f"2026-12-28T09:00:{second:02d}Z",
+                "Hostname": "DC-01.corp.example",
+                "Channel": "Security",
+                "EventID": 4625,
+                "TargetUserName": "administrator",
+                "LogonType": "3",
+                "IpAddress": "203.0.113.50",
+                "IpPort": str(50000 + second),
+            }
+        )
+        for second in range(0, 60, 10)
+    ]
+    events = parse("windows-events", "\n".join(lines) + "\n")
+    assert all(isinstance(e, Event) for e in events)
+    assert {(e.event_type, str(e.src_ip), e.host) for e in events} == {
+        ("logon_failure", "203.0.113.50", "DC-01.corp.example")
+    }
+    assert events[0].src_port == 50000
+    detector = Detector(active_rules(), "windows-events")
+    for event in events:
+        detector.add(event)
+    assert "auth-brute-force" in {f.detection.rule_id for f in detector.findings()}
+
+
+def test_a_local_windows_signin_has_no_address(parse):
+    """IpAddress "-" is a local sign-in: no address, and the value is kept as it was."""
+    record = {"@timestamp": "2026-12-28T09:00:00Z", "Hostname": "ws-1", "Channel": "Security"}
+    (event,) = parse("windows-events", json.dumps(record | {"EventID": 4624, "IpAddress": "-"}))
+    assert event.src_ip is None
+
+
+# ---- Windows Kerberos and account names --------------------------------------------------------
+
+
+def kerberos(event_id, second=0, **fields):
+    record = {
+        "@timestamp": f"2026-12-28T09:00:{second:02d}Z",
+        "Hostname": "DC-01.corp.example",
+        "Channel": "Security",
+        "EventID": event_id,
+    }
+    return json.dumps(record | fields)
+
+
+def rules_fired(events, source="windows-events"):
+    detector = Detector(active_rules(), source)
+    for event in events:
+        detector.add(event)
+    return {f.detection.rule_id for f in detector.findings()}
+
+
+@pytest.mark.parametrize(
+    ("status", "event_type"),
+    [("0x18", "logon_failure"), ("0x6", "logon_failure"), ("24", "logon_failure"),
+     ("0x12", "credential_validation"), ("0x17", "credential_validation"),
+     ("0x25", "credential_validation"), (None, "credential_validation")],
+)  # fmt: skip
+def test_a_kerberos_preauth_failure_is_a_failed_signin_only_for_a_wrong_password_or_name(
+    parse, status, event_type
+):
+    fields = {"TargetUserName": "alice", "IpAddress": "::ffff:10.10.4.66"}
+    if status is not None:
+        fields["Status"] = status
+    (event,) = parse("windows-events", kerberos(4771, **fields))
+    assert (event.event_type, event.user, str(event.src_ip)) == (event_type, "alice", "10.10.4.66")
+
+
+@pytest.mark.parametrize(
+    ("written", "user", "domain"),
+    [("CORP\\Alice", "alice", "CORP"), ("alice@CORP.EXAMPLE", "alice", "CORP.EXAMPLE"),
+     ("ALICE", "alice", None), ("WS-07$", "ws-07$", None)],
+)  # fmt: skip
+def test_every_written_form_of_a_windows_account_is_one_user(parse, written, user, domain):
+    (event,) = parse("windows-events", kerberos(4769, TargetUserName=written, ServiceName="svc"))
+    assert event.user == user
+    assert event.extra_fields.get("user_domain") == domain
+    assert event.extra_fields.get("user_original") == (written if written != user else None)
+
+
+def test_the_forms_of_one_account_are_not_a_password_spray(parse):
+    forms = ["CORP\\alice", "alice@corp.example", "ALICE", "alice", "Corp\\Alice"]
+    one = [
+        kerberos(4625, n, TargetUserName=name, LogonType="3", IpAddress="203.0.113.50")
+        for n, name in enumerate(forms)
+    ]
+    many = [
+        kerberos(4625, n, TargetUserName=name, LogonType="3", IpAddress="203.0.113.50")
+        for n, name in enumerate(["alice", "bob", "carol", "dave", "erin"])
+    ]
+    assert rules_fired(parse("windows-events", "\n".join(one))) == {"auth-brute-force"}
+    assert "auth-password-spraying" in rules_fired(parse("windows-events", "\n".join(many)))
+
+
+def test_research_windows_data_keeps_names_and_addresses_as_written(parse):
+    """The otrf evaluation dataset is read by the same parser; it must not change."""
+    record = {"UtcTime": "2026-12-28 09:00:00.000", "Hostname": "DC-01", "Channel": "Security"}
+    fields = {
+        "EventID": 4769,
+        "TargetUserName": "alice@CORP.EXAMPLE",
+        "IpAddress": "::ffff:10.10.4.66",
+    }
+    (event,) = parse("otrf", json.dumps(record | fields))
+    assert event.user == "alice@CORP.EXAMPLE"
+    # Still the IPv6 form (its text differs between Python versions, the address does not).
+    assert ipaddress.ip_address(str(event.src_ip)) == ipaddress.ip_address("::ffff:10.10.4.66")
+
+
+def test_the_kerberos_sample_raises_spray_success_and_kerberoasting(parse):
+    events = parse("windows-events", (LOGS / "windows-kerberos.jsonl").read_text(encoding="utf-8"))
+    assert rules_fired(events) == {
+        "auth-brute-force",
+        "auth-password-spraying",
+        "auth-success-after-failures",
+        "windows-kerberoasting",
+    }

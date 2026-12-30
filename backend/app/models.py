@@ -24,7 +24,11 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.db import Base
 
 Timestamp = DateTime(timezone=True)
-_LIVE = "dataset_id IN ('linux-auth', 'web-access', 'windows-events', 'wazuh-alerts')"
+# The live sources (app.api.schemas.LIVE_SOURCES); a change needs a migration (0024 is the last).
+_LIVE = (
+    "dataset_id IN ('linux-auth', 'web-access', 'windows-events', 'wazuh-alerts', "
+    "'fortigate', 'suricata')"
+)
 
 
 class UploadRow(Base):

@@ -19,6 +19,7 @@ day 1 (143,883 of 143,883 pairs) and the SMB atomic set (412 of 412); -960 minut
 atomic set (148 of 148), whose `TimeCreated` is a 12-hour clock without AM or PM.
 """
 
+import ipaddress
 import json
 from collections import Counter
 from collections.abc import Iterator
@@ -47,9 +48,11 @@ OFFSET_STEP_MINUTES = 15
 # Source fields mapped to Event entity fields, in order of preference. They are not copied to
 # extra_fields unless the value could not be used (then <field>_raw keeps it).
 HOST_FIELDS = ("Hostname",)
-SRC_IP_FIELDS = ("SourceAddress", "SourceIp")
+# IpAddress/IpPort: where Security sign-in events (4624, 4625, 4648, 4776 ...) name the caller.
+# "-" (a local sign-in) is no address.
+SRC_IP_FIELDS = ("SourceAddress", "SourceIp", "IpAddress")
 DST_IP_FIELDS = ("DestAddress", "DestinationIp")
-SRC_PORT_FIELDS = ("SourcePort",)
+SRC_PORT_FIELDS = ("SourcePort", "IpPort")
 DST_PORT_FIELDS = ("DestPort", "DestinationPort")
 PROTOCOL_FIELDS = ("Protocol",)
 ENTITY_FIELDS = frozenset(
@@ -60,13 +63,19 @@ ENTITY_FIELDS = frozenset(
 # Which account field is "the" user depends on the event. Logon events name the account that
 # logged on in TargetUserName; most other Security events name the acting account in
 # SubjectUserName; Sysmon writes DOMAIN\\user in User. All account fields stay in extra_fields.
-TARGET_USER_EVENTS = frozenset({4624, 4625, 4634, 4647, 4648, 4768, 4769, 4776})
+TARGET_USER_EVENTS = frozenset({4624, 4625, 4634, 4647, 4648, 4768, 4769, 4771, 4776})
 USER_FIELDS = ("SubjectUserName", "User")
 # 4672 "Special privileges assigned to new logon": the data itself says the account is
 # privileged. Every other event leaves privileged_user null (the data does not say).
 PRIVILEGED_LOGON_EVENT = 4672
 # "A member was added to a group": TargetUserName is the group.
 GROUP_CHANGES = frozenset({4728, 4732, 4756})
+
+# 4771 "Kerberos pre-authentication failed": only a wrong password (0x18) or an unknown account
+# (0x6) is a failed sign-in, as a 4625 would record it. Other codes (0x12 locked or disabled,
+# 0x17 password expired, 0x25 clock skew) stay credential_validation.
+KERBEROS_PREAUTH_FAILED = 4771
+KERBEROS_FAILED_SIGNIN = frozenset({0x18, 0x6})
 
 MAX_TEXT = 4000  # longest string kept in extra_fields (script blocks can be much longer)
 # The detection rules read these, so they are kept up to the longest command line of Windows.
@@ -290,6 +299,22 @@ class _Builder:
             (text for field in user_fields if (text := _text(record.get(field))) is not None),
             None,
         )
+        address = norm.ip_address
+        if self.live is not None:
+            # Live logs only: one account in every written form, and IPv4 written as IPv6.
+            # The research datasets (otrf) keep the values as written, so their evaluation is
+            # unchanged.
+            address = unwrapped_ip
+            name, domain = windows_account(user)
+            if name != user:
+                extra["user_original"] = user
+            if domain:
+                extra["user_domain"] = domain
+            user = name
+        event_type = self.types.event_type(type_key(record))
+        if event_number == KERBEROS_PREAUTH_FAILED:
+            failed = _status(record.get("Status")) in KERBEROS_FAILED_SIGNIN
+            event_type = "logon_failure" if failed else "credential_validation"
         label = self.labels.label(None)
         return Event(
             event_id=f"{DATASET_ID}:{self.stem}:{number}"
@@ -297,17 +322,17 @@ class _Builder:
             else self.live.event_id(json.dumps(record, sort_keys=True), timestamp),
             timestamp=timestamp,
             ingested_at=self.context.ingested_at,
-            event_type=self.types.event_type(type_key(record)),
+            event_type=event_type,
             label=label,
             host=pick(HOST_FIELDS, lambda text: text),
-            src_ip=pick(SRC_IP_FIELDS, norm.ip_address),
-            dst_ip=pick(DST_IP_FIELDS, norm.ip_address),
+            src_ip=pick(SRC_IP_FIELDS, address),
+            dst_ip=pick(DST_IP_FIELDS, address),
             src_port=pick(SRC_PORT_FIELDS, norm.port),
             dst_port=pick(DST_PORT_FIELDS, norm.port),
             protocol=pick(PROTOCOL_FIELDS, norm.iana_protocol),
             user=user,
             privileged_user=True if event_number == PRIVILEGED_LOGON_EVENT else None,
-            summary=_summary(record, self.types.event_type(type_key(record))),
+            summary=_summary(record, event_type),
             provenance=Provenance(
                 dataset_id=self.context.dataset_id,
                 source_file=self.context.source_file,
@@ -316,6 +341,41 @@ class _Builder:
             ),
             extra_fields=extra,
         )
+
+
+def _status(value: Any) -> int | None:
+    """A Windows status code from "0x18", "24" or 24."""
+    text = _text(value)
+    if text is None:
+        return None
+    try:
+        return int(text, 16) if text.lower().startswith("0x") else int(text)
+    except ValueError:
+        return None
+
+
+def windows_account(text: str | None) -> tuple[str | None, str | None]:
+    """One account, whatever the form: DOMAIN\\alice, alice@realm and Alice are all `alice`.
+    Returns the name in lower case (Windows names ignore case; a computer account keeps its $)
+    and the domain or realm, if one was written."""
+    if text is None:
+        return None, None
+    domain = None
+    if "\\" in text:
+        domain, text = text.rsplit("\\", 1)
+    elif "@" in text:
+        text, domain = text.split("@", 1)
+    name = text.strip().lower() or None
+    return name, (domain.strip() or None) if domain else None
+
+
+def unwrapped_ip(text: str | None) -> str | None:
+    """An address; ::ffff:10.0.0.5 (how Kerberos events write IPv4) becomes 10.0.0.5."""
+    value = norm.ip_address(text)
+    if value is None:
+        return None
+    mapped = getattr(ipaddress.ip_address(value), "ipv4_mapped", None)
+    return str(mapped) if mapped else value
 
 
 def _program(value: Any) -> str | None:

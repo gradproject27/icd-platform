@@ -1,7 +1,7 @@
 # Correlation engine v0 configuration (C3, T2-08). See docs/correlation-and-risk-design.md.
 # Any change here changes config_version.
 
-config_version = "correlation-v4"  # v4: equal gaps are cut into equal parts; v3: stages of the detection rules' techniques; v2: Shellcode stage 3 -> 2 (ATT&CK TA0002, 25 Nov 2026)
+config_version = "correlation-v5"  # v5: stage of T1558 (Kerberoasting rule); v4: equal gaps are cut into equal parts; v3: stages of the detection rules' techniques; v2: Shellcode stage 3 -> 2 (ATT&CK TA0002, 25 Nov 2026)
 
 # Gap window in minutes, boundary inclusive (OD-15; Q1 answered 28 Oct 2026).
 window_minutes = 15
@@ -59,4 +59,5 @@ DoS = 5
 "Account Manipulation" = 3
 "Create or Modify System Process" = 3
 "OS Credential Dumping" = 2
+"Steal or Forge Kerberos Tickets" = 2
 "Indicator Removal" = 3

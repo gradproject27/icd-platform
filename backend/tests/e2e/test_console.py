@@ -7,6 +7,7 @@ from datetime import timedelta
 import pytest
 from sqlalchemy import func, text
 
+from app.detection.rules import active_rules
 from app.jobs.queue import utcnow
 from app.soc import connectors, copilot, search
 
@@ -196,7 +197,7 @@ def test_quality_counts_the_verdicts_that_people_gave(analyst):
 def test_coverage_names_techniques_with_rules_and_with_alerts(analyst):
     coverage = get(analyst, "/detection/coverage")
     techniques = {t["technique_id"]: t for tac in coverage["tactics"] for t in tac["techniques"]}
-    assert coverage["rules"] == 17
+    assert coverage["rules"] == len(active_rules().rules)  # every shipped rule
     assert techniques["T1110"]["rules"] and techniques["T1110"]["alerts"] > 0
     assert coverage["techniques_with_rule"] == sum(1 for t in techniques.values() if t["rules"])
 

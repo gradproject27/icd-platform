@@ -2,11 +2,13 @@
 
 from app.api.schemas import DatasetSource
 from app.ingest.fixture import parse_fixture
+from app.ingest.fortigate import parse_fortigate
 from app.ingest.interface import Parser
 from app.ingest.linux_auth import parse_linux_auth
 from app.ingest.nf_v3 import parse_nf_v3
 from app.ingest.otrf import parse_otrf
 from app.ingest.precinct6 import parse_precinct6
+from app.ingest.suricata import parse_suricata
 from app.ingest.unsw_nb15 import parse_unsw_nb15
 from app.ingest.wazuh import parse_wazuh
 from app.ingest.web_access import parse_web_access
@@ -22,6 +24,8 @@ PARSERS: dict[DatasetSource, Parser] = {
     DatasetSource.WEB_ACCESS: parse_web_access,
     DatasetSource.WINDOWS_EVENTS: parse_otrf,
     DatasetSource.WAZUH_ALERTS: parse_wazuh,
+    DatasetSource.FORTIGATE: parse_fortigate,
+    DatasetSource.SURICATA: parse_suricata,
 }
 
 DATASET_NAMES: dict[DatasetSource, str] = {
@@ -38,4 +42,6 @@ DATASET_NAMES: dict[DatasetSource, str] = {
     DatasetSource.WEB_ACCESS: "Web server access log (nginx, Apache)",
     DatasetSource.WINDOWS_EVENTS: "Windows event log (JSON lines: Security, Sysmon, PowerShell)",
     DatasetSource.WAZUH_ALERTS: "Wazuh alerts (alerts.json)",
+    DatasetSource.FORTIGATE: "FortiGate firewall log (FortiOS key=value)",
+    DatasetSource.SURICATA: "Suricata IDS log (eve.json)",
 }
