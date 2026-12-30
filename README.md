@@ -150,13 +150,17 @@ The TypeScript types of the six contracts in `frontend/src/api/contracts/` are g
 | Audit trail | `/incidents/:id/audit` | `GET /incidents/{id}/audit`, filters by event group, actor and result in the URL; simulated actions named as such | Security Analyst, Security Manager, Auditor, Platform Administrator |
 | Explanation | `/incidents/:id/explanation` | the incident, its events, its audit trail (C5's freeze-gate record) and the report: why this score, why these events, why a window or none | everyone |
 | Settings | `/configuration` | `GET /incidents`: risk and correlation configuration versions in use; the fixed 60 s window and catalogue v0. No thresholds: the API does not serve them | every role |
-| Assets & Hosts | `/assets` | `GET /assets` and its history; edit and CSV import | every role; Risk Owner and Platform Administrator edit |
+| Assets & Hosts | `/assets` | `GET /assets` and its history; the company and its services; edit and CSV import | every role; Risk Owner and Platform Administrator edit; Risk Owner confirms the impact |
 | Alerts | `/alerts`, `/alerts/:id` | `GET /alerts` | everyone who may read incidents |
 | Cases | `/cases` | `GET /incidents` by owner, verdict and state | the same |
 | AI analysis | `/ai-analysis` | `GET /incidents` by analysis state | the same |
 | Response center | `/responses` | `GET /response-actions`, `GET /containments` | the same |
 | Incident report | `/incidents/:id/case-report` | `POST /incidents/{id}/report-export` | Security Analyst, Security Manager, Auditor |
 | Detection rules | `/rules` | `GET /detection/rules` | every role |
+| Risk Register | `/risk-register` | `GET /risk-register`; treatments, signed acceptance, closing | Analyst, Manager, Risk Owner, Auditor read; a second Risk Owner signs |
+| Response Team | `/response-team` | `GET /csirt`; roles, deputies, how to reach them | Who may read incidents; Manager changes it |
+| Governance | `/governance` | `GET /governance` and its parts: standards, mappings, regulations, policies, AI models, budget, recovery | Manager, Risk Owner, Auditor, Administrator read |
+| Blind Rating | `/blind-rating` | `GET /rating-rounds`; people rate incidents without ICD's level | Analyst, Manager, Risk Owner rate; Auditor reads |
 | Audit log | `/audit-log` | `GET /audit/records`, `GET /audit/verification` | Auditor and Platform Administrator |
 | Users | `/users` | `GET /users` | Platform Administrator |
 | Entity graph | `/incidents/:id/graph` | `GET /incidents/{id}/events`: events against the hosts, users and IPs they name, in plain SVG, with a table of every line | everyone |
@@ -281,6 +285,10 @@ Files written inside the container are not on your disk, so you can also run Ale
 | [docs/demo-runs/2026-11-24-paths-a-b.md](docs/demo-runs/2026-11-24-paths-a-b.md) | All | Week 4 (task 25) | Rehearsal record of demo paths A and B through the browser, with the audit rows |
 | [docs/demo-runs/2026-11-26-workstation-replay.md](docs/demo-runs/2026-11-26-workstation-replay.md) | AI1 | Week 4 (tasks 25, 31) | Prototype run on the faculty workstation (rootless Podman) with the 27B model's replayed answers: fixture 13 of 13 analysed, incident A freezes, path B completes; UNSW demo slice 6 of 6 analysed, none freezes |
 | [docs/contracts-v1.md](docs/contracts-v1.md) | C3 | T1-07 | Shared data contracts v1: every field of the six contracts, decisions applied, review questions |
+| [docs/risk-register.md](docs/risk-register.md) | C3, C5 | Dec 2026 | Risk register: the four treatments, acceptance signed by a second person |
+| [docs/after-the-incident.md](docs/after-the-incident.md) | C5 | Dec 2026 | Breach clock, response team, review, times, record for a GRC tool |
+| [docs/governance.md](docs/governance.md) | C3, C5 | Dec 2026 | Laws and standards, mappings, policies, AI models, budget, recovery sites, contract check |
+| [docs/blind-rating.md](docs/blind-rating.md) | C3 | Dec 2026 | How people check ICD's risk levels, and what the figures mean |
 | [docs/correlation-and-risk-design.md](docs/correlation-and-risk-design.md) | C3 | T1-08 | Correlation and risk score design: relatedness keys, time window, grouping, risk formula, evaluation |
 | [docs/response-workflow-spec.md](docs/response-workflow-spec.md) | C5 | T1-13 | Response workflow specification: lifecycle states, transitions, freeze, 60-second window, simulated catalogue |
 | [docs/response-engine.md](docs/response-engine.md) | C5 | Week 2 | Response engine v0: how to call it, tables, clock, expiry worker, what C4 reads, decisions D1 to D12 |

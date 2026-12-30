@@ -52,8 +52,14 @@ export interface SlaTargetState {
    * Null: ICD's default.
    */
   changed_by: string | null;
+  contain_minutes?: number | null;
   decide_minutes: number;
+  /**
+   * null keeps the target.
+   */
+  detect_minutes?: number | null;
   level: RiskLevel;
+  recover_minutes?: number | null;
   take_minutes: number;
 }
 /**

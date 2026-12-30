@@ -1,0 +1,36 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "approve": {
+      "title": "Approve",
+      "type": "boolean"
+    },
+    "decision": {
+      "description": "For a conflict: how the company will handle it.",
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Decision",
+      "type": "string"
+    },
+    "source": {
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Source",
+      "type": "string"
+    },
+    "target": {
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Target",
+      "type": "string"
+    }
+  },
+  "required": [
+    "source",
+    "target",
+    "approve",
+    "decision"
+  ],
+  "title": "MappingDecision",
+  "type": "object"
+}

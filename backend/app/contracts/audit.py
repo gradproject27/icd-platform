@@ -69,6 +69,36 @@ class AuditEventType(StrEnum):
     CONNECTOR_CHANGED = "connector.changed"
     ACCESS_REVIEWED = "access.reviewed"
     COPILOT_ASKED = "copilot.asked"
+    # contracts 1.8, additive (the business profile)
+    ASSET_RATING_CONFIRMED = "asset.rating_confirmed"
+    COMPANY_CHANGED = "company.changed"
+    # contracts 1.11, additive (the risk register)
+    RISK_REGISTERED = "risk.registered"
+    RISK_TREATMENT_CHOSEN = "risk.treatment_chosen"
+    RISK_ACCEPTANCE_DECIDED = "risk.acceptance_decided"
+    RISK_ACCEPTANCE_ENDED = "risk.acceptance_ended"
+    RISK_CLOSED = "risk.closed"
+    # contracts 1.12, additive (after the incident: breach, response team, review)
+    BREACH_CONFIRMED = "breach.confirmed"
+    BREACH_WITHDRAWN = "breach.withdrawn"
+    CSIRT_CHANGED = "csirt.changed"
+    REVIEW_WRITTEN = "review.written"
+    REVIEW_APPROVED = "review.approved"
+    # contracts 1.13, additive (governance: laws, policies, AI models, budget)
+    GOVERNANCE_LINK_ADDED = "governance.link_added"
+    GOVERNANCE_MAPPING_PROPOSED = "governance.mapping_proposed"
+    GOVERNANCE_MAPPING_DECIDED = "governance.mapping_decided"
+    GOVERNANCE_REGULATION_ADDED = "governance.regulation_added"
+    GOVERNANCE_CLAUSES_REVIEWED = "governance.clauses_reviewed"
+    GOVERNANCE_POLICY_CHANGED = "governance.policy_changed"
+    GOVERNANCE_POLICY_APPROVED = "governance.policy_approved"
+    GOVERNANCE_MODEL_DESCRIBED = "governance.model_described"
+    GOVERNANCE_MODEL_APPROVED = "governance.model_approved"
+    GOVERNANCE_OPTION_CHANGED = "governance.option_changed"
+    # contracts 1.14, additive (blind ratings by people)
+    RATING_ROUND_STARTED = "rating.round_started"
+    RATING_GIVEN = "rating.given"
+    RATING_ROUND_ENDED = "rating.round_ended"
 
 
 SIMULATED_EVENT_TYPES = frozenset(
@@ -102,6 +132,10 @@ INCIDENT_SCOPED_EVENT_TYPES = frozenset(
         AuditEventType.CASE_DEADLINE_CHANGED,
         AuditEventType.PLAYBOOK_STARTED,
         AuditEventType.COPILOT_ASKED,
+        AuditEventType.BREACH_CONFIRMED,
+        AuditEventType.BREACH_WITHDRAWN,
+        AuditEventType.REVIEW_WRITTEN,
+        AuditEventType.REVIEW_APPROVED,
     }
 )
 NON_USER_ACTORS = frozenset({"system", "anonymous"})

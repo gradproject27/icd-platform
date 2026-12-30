@@ -1,0 +1,36 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "count": {
+      "default": 30,
+      "description": "How many incidents ICD picks: the same number of each level where possible, the newest first. Ignored when incident_ids are given.",
+      "maximum": 100,
+      "minimum": 3,
+      "title": "Count",
+      "type": "integer"
+    },
+    "incident_ids": {
+      "default": [],
+      "items": {
+        "maxLength": 128,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9._:-]+$",
+        "type": "string"
+      },
+      "maxItems": 100,
+      "title": "Incident Ids",
+      "type": "array"
+    },
+    "title": {
+      "maxLength": 300,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+    }
+  },
+  "required": [
+    "title"
+  ],
+  "title": "RoundInput",
+  "type": "object"
+}

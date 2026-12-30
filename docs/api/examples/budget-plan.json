@@ -1,0 +1,33 @@
+{
+  "budget": 50000,
+  "options": [
+    {
+      "title": "Filter in front of the web shop",
+      "cost": 40000,
+      "effects": [
+        {
+          "risk_id": 1,
+          "level_after": "moderate"
+        }
+      ],
+      "reason": "The supplier's test blocked this attack",
+      "option_id": 1,
+      "added_by": "soc-manager",
+      "chosen": true,
+      "saved": 30
+    }
+  ],
+  "spent": 40000,
+  "points_before": 80,
+  "points_after": 50,
+  "risks": [
+    {
+      "risk_id": 1,
+      "title": "Indicator Removal",
+      "asset_id": "ws-07.corp.example",
+      "before": "high",
+      "after": "moderate"
+    }
+  ],
+  "max_options": 16
+}

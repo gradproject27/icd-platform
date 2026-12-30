@@ -3,6 +3,7 @@ import { useParams } from "react-router";
 import type { Alert, ReportExport, Verdict } from "../api/c1";
 import type { AnalysisReport, AuditRecord, Event, Incident, ResponseAction } from "../api/contracts";
 import { exportReport } from "../api/soc";
+import { getGrcRecord } from "../api/grc";
 import { rolesText, rolesWith } from "../auth/roles";
 import { can, useCurrentUser } from "../auth/useCurrentUser";
 import { PageState } from "../components/PageState";
@@ -65,6 +66,12 @@ function ReportMaker({ incidentId }: { incidentId: string }) {
       (cause: unknown) => setState({ kind: "error", message: `The report was not created. ${reasonOf(cause)}` }),
     );
   };
+  const saveRecord = () => {
+    getGrcRecord(incidentId).then(
+      (record) => download(`${incidentId}-grc.json`, JSON.stringify(record, null, 2), "application/json"),
+      (cause: unknown) => setState({ kind: "error", message: `The record was not created. ${reasonOf(cause)}` }),
+    );
+  };
   return (
     <IncidentWorkspace incidentId={incidentId} title={`Report of incident ${incidentId}`} current="case-report">
       {!allowed ? (
@@ -81,6 +88,7 @@ function ReportMaker({ incidentId }: { incidentId: string }) {
             <button type="button" onClick={make} disabled={state.kind === "making"}>
               {state.kind === "making" ? "Creating the report…" : state.kind === "ready" ? "Create it again" : "Create the report"}
             </button>
+            <button type="button" onClick={saveRecord}>Download the record for a GRC tool</button>
             {state.kind === "ready" && (
               <>
                 <button type="button" onClick={() => window.print()}>

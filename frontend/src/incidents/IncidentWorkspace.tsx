@@ -12,7 +12,7 @@ import { IncidentHeader } from "./IncidentHeader";
 // the explanation, the graph and the audit trail keeps the incident in view. The routes and deep
 // links are the same as before; each tab is an ordinary link to its own page.
 
-export type WorkspaceTab = "detail" | "report" | "explanation" | "work" | "copilot" | "graph" | "audit" | "case-report";
+export type WorkspaceTab = "detail" | "report" | "explanation" | "work" | "copilot" | "graph" | "audit" | "review" | "case-report";
 
 const TABS: { tab: WorkspaceTab; path: string; label: string }[] = [
   { tab: "detail", path: "", label: INCIDENT_DETAILS_TAB_LABEL },
@@ -22,6 +22,7 @@ const TABS: { tab: WorkspaceTab; path: string; label: string }[] = [
   { tab: "copilot", path: "/copilot", label: INCIDENT_SUBPAGE_LABELS.copilot },
   { tab: "graph", path: "/graph", label: INCIDENT_SUBPAGE_LABELS.graph },
   { tab: "audit", path: "/audit", label: INCIDENT_SUBPAGE_LABELS.audit },
+  { tab: "review", path: "/review", label: INCIDENT_SUBPAGE_LABELS.review },
   { tab: "case-report", path: "/case-report", label: INCIDENT_SUBPAGE_LABELS["case-report"] },
 ];
 

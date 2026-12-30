@@ -1,0 +1,97 @@
+{
+  "$defs": {
+    "MissingClause": {
+      "additionalProperties": false,
+      "properties": {
+        "what": {
+          "minLength": 1,
+          "title": "What",
+          "type": "string"
+        },
+        "why": {
+          "minLength": 1,
+          "title": "Why",
+          "type": "string"
+        }
+      },
+      "required": [
+        "what",
+        "why"
+      ],
+      "title": "MissingClause",
+      "type": "object"
+    },
+    "VagueClause": {
+      "additionalProperties": false,
+      "properties": {
+        "better": {
+          "minLength": 1,
+          "title": "Better",
+          "type": "string"
+        },
+        "line": {
+          "title": "Line",
+          "type": "integer"
+        },
+        "sentence": {
+          "minLength": 1,
+          "title": "Sentence",
+          "type": "string"
+        },
+        "why": {
+          "minLength": 1,
+          "title": "Why",
+          "type": "string"
+        },
+        "words": {
+          "minLength": 1,
+          "title": "Words",
+          "type": "string"
+        }
+      },
+      "required": [
+        "line",
+        "words",
+        "sentence",
+        "why",
+        "better"
+      ],
+      "title": "VagueClause",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Fixed rules for English texts. The text is not stored. It is no legal advice.",
+  "properties": {
+    "found": {
+      "items": {
+        "minLength": 1,
+        "type": "string"
+      },
+      "title": "Found",
+      "type": "array"
+    },
+    "missing": {
+      "items": {
+        "$ref": "#/$defs/MissingClause"
+      },
+      "title": "Missing",
+      "type": "array"
+    },
+    "vague": {
+      "items": {
+        "$ref": "#/$defs/VagueClause"
+      },
+      "maxItems": 200,
+      "title": "Vague",
+      "type": "array"
+    }
+  },
+  "required": [
+    "vague",
+    "missing",
+    "found"
+  ],
+  "title": "ContractCheck",
+  "type": "object"
+}

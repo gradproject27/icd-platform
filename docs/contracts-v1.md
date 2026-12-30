@@ -450,6 +450,20 @@ Frozen at version 1.4 on 26 Nov 2026 (M1 gate; agreed at 1.3 on 25 Nov 2026, the
 
 **Contracts 1.7 (29 Dec 2026, additive, proposed).** Only `AuditRecord.event_type` grows, by 18 values for the console: `detection.rule_switched`, `expected_activity.added`, `expected_activity.ended`, `indicator.created`, `indicator.updated`, `indicator.imported`, `vulnerability.changed`, `vulnerability.imported`, `case.task_added`, `case.task_changed`, `case.deadline_changed`, `playbook.changed`, `playbook.started`, `shift.handed_over`, `sla.targets_changed`, `connector.changed`, `access.reviewed` and `copilot.asked`. Every earlier record stays valid. The answers of the new pages are shapes of the API (`docs/api/schemas`), not contracts between the parts. By the change rule it needs C3's review with C5.
 
+**Contracts 1.8 (30 Dec 2026, additive, proposed).** Only `AuditRecord.event_type` grows, by `asset.rating_confirmed` and `company.changed`. Every earlier record stays valid. By the change rule it needs C3's review with C5.
+
+**Contracts 1.9 (30 Dec 2026, additive, proposed).** `RiskAssessment.nist` says how NIST SP 800-30 gave the risk: for each attacked asset the certainty, harm, likelihood, impact and risk (`Level`, five steps), one reason for each, where the impact comes from, and what was missing. It is null for a score of an earlier formula. `RiskFlag` grows by `impact_unconfirmed` and `attack_type_unknown`. Every earlier record stays valid. By the change rule it needs AI1's review.
+
+**Contracts 1.10 (30 Dec 2026, additive, proposed).** `AssetRisk.weaknesses` names the verified weaknesses (CVE or CWE IDs) that the deciding attack uses. Empty by default, so every earlier record stays valid. By the change rule it needs AI1's review.
+
+**Contracts 1.11 (30 Dec 2026, additive, proposed).** `AssetRisk.success_seen` says that a rule confirmed a success on this asset, also when another event decides its risk; default false. Five audit event types for the risk register: `risk.registered`, `risk.treatment_chosen`, `risk.acceptance_decided`, `risk.acceptance_ended`, `risk.closed`. By the change rule it needs AI1's review.
+
+**Contracts 1.12 to 1.14 (30 Dec 2026, additive, proposed).** Only new audit event types; no field changes.
+
+- 1.12, after the incident: `breach.confirmed`, `breach.withdrawn`, `csirt.changed`, `review.written`, `review.approved`.
+- 1.13, governance: `governance.link_added`, `governance.mapping_proposed`, `governance.mapping_decided`, `governance.regulation_added`, `governance.clauses_reviewed`, `governance.policy_changed`, `governance.policy_approved`, `governance.model_described`, `governance.model_approved`, `governance.option_changed`.
+- 1.14, blind ratings: `rating.round_started`, `rating.given` (without the level), `rating.round_ended`.
+
 ## 8. Review questions for AI1 (T1-09)
 
 1. **Model input.** Which EvidencePackage fields should the model receive? The proposal is everything except `package_id` and `masked`, with the masked entity values.

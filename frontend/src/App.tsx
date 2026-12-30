@@ -31,7 +31,7 @@ import { HuntPage } from "./pages/HuntPage";
 import { IncidentDetailPage } from "./pages/IncidentDetailPage";
 import { IncidentListPage } from "./pages/IncidentListPage";
 import { IncidentReportPage } from "./pages/IncidentReportPage";
-import { IncidentCopilotPage, IncidentWorkPage } from "./pages/IncidentWorkPage";
+import { IncidentCopilotPage, IncidentReviewPage, IncidentWorkPage } from "./pages/IncidentWorkPage";
 import { InsightsPage } from "./pages/InsightsPage";
 import { LoginPage } from "./pages/LoginPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
@@ -53,6 +53,10 @@ import { DecoysPage, ThreatIntelPage } from "./pages/ThreatIntelPage";
 import { TuningPage } from "./pages/TuningPage";
 import { UploadPage } from "./pages/UploadPage";
 import { UsersPage } from "./pages/UsersPage";
+import { BlindRatingPage } from "./pages/BlindRatingPage";
+import { GovernancePage } from "./pages/GovernancePage";
+import { ResponseTeamPage } from "./pages/ResponseTeamPage";
+import { RiskRegisterPage } from "./pages/RiskRegisterPage";
 import { VulnerabilitiesPage } from "./pages/VulnerabilitiesPage";
 
 // Every page except /login needs a session, and each group of pages the permission its data needs.
@@ -78,6 +82,7 @@ export function App() {
               <Route path="graph" element={<AttackGraphPage />} />
               <Route path="copilot" element={<CopilotPage />} />
               <Route path="expected-activity" element={<ExpectedActivityPage />} />
+              <Route path="response-team" element={<ResponseTeamPage />} />
               <Route path="sla" element={<SlaPage />} />
               <Route path="digest" element={<DigestPage />} />
               <Route path="incidents" element={<IncidentListPage />} />
@@ -92,6 +97,7 @@ export function App() {
               <Route path="incidents/:incidentId/audit" element={<AuditTrailPage />} />
               <Route path="incidents/:incidentId/explanation" element={<ExplanationPage />} />
               <Route path="incidents/:incidentId/case-report" element={<IncidentReportPage />} />
+              <Route path="incidents/:incidentId/review" element={<IncidentReviewPage />} />
               <Route path="incidents/:incidentId/work" element={<IncidentWorkPage />} />
               <Route path="incidents/:incidentId/copilot" element={<IncidentCopilotPage />} />
               <Route path="incidents/:incidentId/graph" element={<EntityGraphPage />} />
@@ -109,6 +115,7 @@ export function App() {
             <Route element={<RequirePermission permission="compliance.read" what="the compliance pages" />}>
               <Route path="compliance" element={<CompliancePage />} />
               <Route path="access-review" element={<AccessReviewPage />} />
+              <Route path="governance" element={<GovernancePage />} />
             </Route>
             <Route element={<RequirePermission permission="soc.manage" what="the workload of the team" />}>
               <Route path="team" element={<TeamPage />} />
@@ -124,6 +131,8 @@ export function App() {
             <Route path="connectors" element={<ConnectorsPage />} />
             <Route path="roles" element={<RolesPage />} />
             <Route path="vulnerabilities" element={<VulnerabilitiesPage />} />
+            <Route path="risk-register" element={<RiskRegisterPage />} />
+              <Route path="blind-rating" element={<BlindRatingPage />} />
             <Route path="assets" element={<AssetsPage />} />
             <Route path="configuration" element={<ConfigurationPage />} />
             <Route element={<RequirePermission permission="audit.read" what="the audit log" />}>

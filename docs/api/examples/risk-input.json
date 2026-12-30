@@ -1,0 +1,7 @@
+{
+  "incident_id": null,
+  "vulnerability_id": 7,
+  "likelihood": "high",
+  "description": "Anybody on the internet can reach it",
+  "owner": null
+}

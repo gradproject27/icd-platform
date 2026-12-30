@@ -17,6 +17,7 @@ const PERMISSION_TEXT: Record<Permission, string> = {
   "uploads.create": "Upload log files",
   "assets.read": "See assets and vulnerabilities",
   "assets.write": "Change assets and vulnerabilities",
+  "assets.confirm": "Confirm the business impact of an asset",
   "configuration.read": "See rules, playbooks and settings",
   "audit.read": "Read and verify the whole audit log",
   "users.manage": "Create accounts, give roles, review access",
@@ -25,6 +26,13 @@ const PERMISSION_TEXT: Record<Permission, string> = {
   "connectors.manage": "Add and switch connectors",
   "soc.manage": "Write playbooks, set targets, see the workload",
   "compliance.read": "See compliance and the access review",
+  "risks.read": "See the risk register",
+  "risks.write": "Put risks on the register, choose a treatment",
+  "risks.sign": "Sign the acceptance of a risk, or close it (never one's own proposal)",
+  "breaches.confirm": "Confirm that personal data was exposed, which starts the reporting clocks",
+  "governance.write": "Write policies, map standards, add regulations, describe AI models, plan the budget",
+  "governance.approve": "Approve policies and AI models (never one's own text)",
+  "ratings.give": "Take part in a blind rating (never in one's own round)",
 };
 
 export function RolesPage() {

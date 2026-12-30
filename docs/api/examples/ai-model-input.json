@@ -1,0 +1,10 @@
+{
+  "owner": "Sara",
+  "purpose": "Writes a draft report about an incident, and answers questions about one incident.",
+  "data": "The masked evidence of one incident only. Hosts, accounts and addresses are replaced by tokens before the model sees them, and no other data is sent.",
+  "limits": "It cannot set or change a risk, approve or start a response, close an incident or read anything else. It has no tools. A person reads every report.",
+  "injection": "Log lines are fenced as data. Every answer must fit a fixed form and cite events that exist; an answer that names something else is refused.",
+  "laws": "Egypt PDPL and GDPR: masked data, no decision about a person by the model alone. Write here where the model runs, and whether data leaves the country.",
+  "model_id": "ai1-stub-v1",
+  "version": 0
+}

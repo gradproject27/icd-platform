@@ -1,0 +1,70 @@
+{
+  "levels": [
+    {
+      "level": "high",
+      "incidents": 1,
+      "detect": {
+        "mean_sec": 163229.531044,
+        "incidents": 1,
+        "in_time": 0,
+        "target_minutes": 60
+      },
+      "contain": {
+        "mean_sec": 0.274014,
+        "incidents": 1,
+        "in_time": 1,
+        "target_minutes": 240
+      },
+      "recover": {
+        "mean_sec": 0.274014,
+        "incidents": 1,
+        "in_time": 1,
+        "target_minutes": 1440
+      }
+    },
+    {
+      "level": "medium",
+      "incidents": 0,
+      "detect": {
+        "mean_sec": null,
+        "incidents": 0,
+        "in_time": 0,
+        "target_minutes": 240
+      },
+      "contain": {
+        "mean_sec": null,
+        "incidents": 0,
+        "in_time": 0,
+        "target_minutes": 1440
+      },
+      "recover": {
+        "mean_sec": null,
+        "incidents": 0,
+        "in_time": 0,
+        "target_minutes": 4320
+      }
+    },
+    {
+      "level": "low",
+      "incidents": 0,
+      "detect": {
+        "mean_sec": null,
+        "incidents": 0,
+        "in_time": 0,
+        "target_minutes": 1440
+      },
+      "contain": {
+        "mean_sec": null,
+        "incidents": 0,
+        "in_time": 0,
+        "target_minutes": 4320
+      },
+      "recover": {
+        "mean_sec": null,
+        "incidents": 0,
+        "in_time": 0,
+        "target_minutes": 10080
+      }
+    }
+  ]
+}

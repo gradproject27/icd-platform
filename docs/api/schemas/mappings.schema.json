@@ -1,0 +1,182 @@
+{
+  "$defs": {
+    "ClauseMapping": {
+      "additionalProperties": false,
+      "properties": {
+        "decided_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Decided At"
+        },
+        "decided_by": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Decided By"
+        },
+        "decision": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Of a conflict: how the company handles it.",
+          "title": "Decision"
+        },
+        "difference": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What one asks and the other does not.",
+          "title": "Difference"
+        },
+        "proposed_by": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "null: ICD's library, never the AI.",
+          "title": "Proposed By"
+        },
+        "reason": {
+          "description": "Why they belong together.",
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        },
+        "relation": {
+          "description": "partial: a control for one is not enough for both.",
+          "enum": [
+            "equivalent",
+            "overlapping",
+            "partial",
+            "conflicting"
+          ],
+          "title": "Relation",
+          "type": "string"
+        },
+        "source": {
+          "minLength": 1,
+          "title": "Source",
+          "type": "string"
+        },
+        "source_title": {
+          "minLength": 1,
+          "title": "Source Title",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "proposed",
+            "approved",
+            "rejected"
+          ],
+          "title": "State",
+          "type": "string"
+        },
+        "target": {
+          "minLength": 1,
+          "title": "Target",
+          "type": "string"
+        },
+        "target_title": {
+          "minLength": 1,
+          "title": "Target Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "source_title",
+        "target",
+        "target_title",
+        "relation",
+        "reason",
+        "difference",
+        "proposed_by",
+        "state",
+        "decided_by",
+        "decided_at",
+        "decision"
+      ],
+      "title": "ClauseMapping",
+      "type": "object"
+    },
+    "Specific": {
+      "additionalProperties": false,
+      "properties": {
+        "clause": {
+          "minLength": 1,
+          "title": "Clause",
+          "type": "string"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "clause",
+        "title"
+      ],
+      "title": "Specific",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "items": {
+      "description": "Undecided conflicts first, then other proposals.",
+      "items": {
+        "$ref": "#/$defs/ClauseMapping"
+      },
+      "title": "Items",
+      "type": "array"
+    },
+    "open_conflicts": {
+      "minimum": 0,
+      "title": "Open Conflicts",
+      "type": "integer"
+    },
+    "specific": {
+      "description": "Clauses that no approved mapping connects to another standard.",
+      "items": {
+        "$ref": "#/$defs/Specific"
+      },
+      "title": "Specific",
+      "type": "array"
+    }
+  },
+  "required": [
+    "items",
+    "open_conflicts",
+    "specific"
+  ],
+  "title": "Mappings",
+  "type": "object"
+}

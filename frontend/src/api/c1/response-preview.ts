@@ -5,7 +5,27 @@
  * via the `definition` "SafetyReason".
  */
 export type SafetyReason =
-  "no_target" | "protected_asset" | "protected_network" | "critical_asset" | "asset_unknown" | "asset_uncertain";
+  | "no_target"
+  | "protected_asset"
+  | "protected_network"
+  | "critical_asset"
+  | "asset_unknown"
+  | "asset_uncertain"
+  | "impact_unconfirmed";
+/**
+ * The five levels of NIST SP 800-30, lowest first (contracts 1.9).
+ *
+ * This interface was referenced by `ResponsePreview`'s JSON-Schema
+ * via the `definition` "Level".
+ */
+export type Level = "very_low" | "low" | "moderate" | "high" | "very_high";
+/**
+ * Risk level derived from the score by C3's configurable thresholds (FR-20).
+ *
+ * This interface was referenced by `ResponsePreview`'s JSON-Schema
+ * via the `definition` "RiskLevel".
+ */
+export type RiskLevel = "low" | "medium" | "high";
 /**
  * Simulated response catalogue v0 (OD-20). Anything else is rejected (FR-44).
  *
@@ -50,9 +70,31 @@ export interface ScenarioPreview {
   possible: boolean;
   recommended: boolean;
   revert: string;
+  /**
+   * Projected, never achieved: null for a scenario that does not isolate, that is not possible, or for a score without NIST SP 800-30.
+   */
+  risk_after: ProjectedRisk | null;
   scenario_id: ScenarioId;
   target: ActionTarget | null;
   title: string;
+}
+/**
+ * What isolating one host would do to the risk. A projection: no real system is touched.
+ *
+ * This interface was referenced by `ResponsePreview`'s JSON-Schema
+ * via the `definition` "ProjectedRisk".
+ */
+export interface ProjectedRisk {
+  after: Level;
+  after_level: RiskLevel;
+  after_score: number;
+  before: Level;
+  before_score: number;
+  /**
+   * The host that is isolated.
+   */
+  host: string;
+  reason: string;
 }
 /**
  * Target of the simulated action (response spec section 9).

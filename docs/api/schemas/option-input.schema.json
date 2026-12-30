@@ -1,0 +1,74 @@
+{
+  "$defs": {
+    "Effect": {
+      "additionalProperties": false,
+      "properties": {
+        "level_after": {
+          "$ref": "#/$defs/Level",
+          "description": "The level that a person expects after the option."
+        },
+        "risk_id": {
+          "title": "Risk Id",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "risk_id",
+        "level_after"
+      ],
+      "title": "Effect",
+      "type": "object"
+    },
+    "Level": {
+      "description": "The five levels of NIST SP 800-30, lowest first (contracts 1.9).",
+      "enum": [
+        "very_low",
+        "low",
+        "moderate",
+        "high",
+        "very_high"
+      ],
+      "title": "Level",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "cost": {
+      "maximum": 1000000000,
+      "minimum": 0,
+      "title": "Cost",
+      "type": "integer"
+    },
+    "effects": {
+      "items": {
+        "$ref": "#/$defs/Effect"
+      },
+      "maxItems": 100,
+      "minItems": 1,
+      "title": "Effects",
+      "type": "array"
+    },
+    "reason": {
+      "description": "Why the level would fall that far.",
+      "maxLength": 2000,
+      "minLength": 1,
+      "title": "Reason",
+      "type": "string"
+    },
+    "title": {
+      "maxLength": 300,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+    }
+  },
+  "required": [
+    "title",
+    "cost",
+    "effects",
+    "reason"
+  ],
+  "title": "OptionInput",
+  "type": "object"
+}

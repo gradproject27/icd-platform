@@ -1,0 +1,77 @@
+{
+  "format": "icd-grc-incident-1",
+  "generated_at": "2026-12-30T00:11:30.913830Z",
+  "incident_id": "inc-1e5e291d4cdbe276",
+  "exercise_run_id": null,
+  "incident_type": "Exploit Public-Facing Application",
+  "status": "closed",
+  "target_asset": "web-01",
+  "target_host": "web-01",
+  "mitre_technique_id": "T1595",
+  "mitre_technique_ids": [
+    "T1595",
+    "T1190"
+  ],
+  "alerts": [
+    {
+      "alert_id": "alr-191784cb1d7a6803",
+      "title": "Web server scanned for hidden pages",
+      "severity": "low",
+      "mitre_technique_id": "T1595",
+      "first_event_at": "2026-12-28T03:05:00Z"
+    },
+    {
+      "alert_id": "alr-8e5cf29494b1bc68",
+      "title": "SQL injection attempt",
+      "severity": "medium",
+      "mitre_technique_id": "T1190",
+      "first_event_at": "2026-12-28T03:08:02Z"
+    },
+    {
+      "alert_id": "alr-96b9850423ace7e9",
+      "title": "Attempt to read files outside the web site",
+      "severity": "medium",
+      "mitre_technique_id": "T1190",
+      "first_event_at": "2026-12-28T03:09:01Z"
+    },
+    {
+      "alert_id": "alr-daf16bc057619d06",
+      "title": "Configuration or secret file downloaded",
+      "severity": "high",
+      "mitre_technique_id": "T1190",
+      "first_event_at": "2026-12-28T03:10:04Z"
+    }
+  ],
+  "risk_level": "high",
+  "risk_reasons": [
+    "Certainty very high: detection confidence 0.80, one level more because 2 attack stages were seen",
+    "Harm very high: stage exploitation, success is confirmed by rule web-secret-file-read",
+    "Likelihood very high: certainty and harm (NIST Table G-5)",
+    "Impact high: confirmed by the Risk Owner",
+    "Risk high: likelihood and impact (NIST Table I-2)"
+  ],
+  "explanation": "[STUB] 22 flagged event(s) between 03:05:00 and 03:10:04 UTC, labelled Active Scanning, Exploit Public-Facing Application.",
+  "explanation_by": "ai1-stub-v1",
+  "mttd_sec": 163229.531044,
+  "mttc_sec": 0.274014,
+  "mttr_sec": 0.274014,
+  "containment_action": "S1",
+  "containment_status": "contained_simulated",
+  "residual_status": "projected: moderate",
+  "residual": {
+    "incident_id": "inc-1e5e291d4cdbe276",
+    "projected": {
+      "host": "web-01",
+      "before": "high",
+      "before_score": 80,
+      "after": "moderate",
+      "after_score": 50,
+      "after_level": "medium",
+      "reason": "Isolating web-01 would stop further harm there. The attack had already worked, and that harm stays: one level less at most."
+    },
+    "scenario_id": "S1",
+    "explanation": "After the simulated action S1. No real system was changed."
+  },
+  "breach": "confirmed",
+  "review_approved": true
+}

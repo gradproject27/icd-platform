@@ -13,14 +13,57 @@
     "SlaTarget": {
       "additionalProperties": false,
       "properties": {
+        "contain_minutes": {
+          "anyOf": [
+            {
+              "maximum": 129600,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Contain Minutes"
+        },
         "decide_minutes": {
           "maximum": 129600,
           "minimum": 1,
           "title": "Decide Minutes",
           "type": "integer"
         },
+        "detect_minutes": {
+          "anyOf": [
+            {
+              "maximum": 129600,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "null keeps the target.",
+          "title": "Detect Minutes"
+        },
         "level": {
           "$ref": "#/$defs/RiskLevel"
+        },
+        "recover_minutes": {
+          "anyOf": [
+            {
+              "maximum": 129600,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Recover Minutes"
         },
         "take_minutes": {
           "maximum": 129600,

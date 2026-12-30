@@ -42,15 +42,15 @@ export ICD_COOKIE=$(ICD_USER=analyst ICD_PASSWORD=... python tools/c1/login.py)
 python tools/c1/demo_reset.py --no-upload
 ```
 
-It stops the workers, empties every app table and stored upload (the schema and the accounts stay; the asset register and the audit trail are emptied, so never run it on a real installation), and starts the workers again. Use `--no-upload` before a live demo, so the High incident's 60-second window opens only when you upload in front of the audience.
+It stops the workers, empties every app table and stored upload (the schema and the accounts stay; the asset register and the audit trail are emptied, so never run it on a real installation), and starts the workers again. Use `--no-upload` before a live demo, so the 60-second windows open only when you upload in front of the audience.
 
-Without `--no-upload` the reset also uploads the C3 fixture and waits until every incident is analysed. Expected output with the stub model (29 Dec 2026): `13 incidents, 2 with an open response window`.
+Without `--no-upload` the reset also uploads the C3 fixture and waits until every incident is analysed. Expected output with the stub model (30 Dec 2026): `13 incidents, 3 with an open response window`.
 
 ## 4. Demo path A: the analyst decides in time
 
 1. **Upload** (`/upload`): dataset source **Synthetic fixture (JSON list of Events)**, file `fixtures/correlation/events.json`, click Upload. The steps go Uploaded, Validating, Parsing, Correlating, Done; the intake summary shows 43 records read, 43 stored, 0 quarantined.
-2. **Incidents** (`/incidents`): 13 incidents. One Backdoors incident is **High 100** and is in **Awaiting Human Decision**.
-3. **AI report** (`/incidents/<id>/report`): risk 100/100, High, confidence 93%, the grounding line ("19 of 19 factual claims supported by their cited events"), and the report sections with cited event IDs. With the stub model the report says so (`[MOCK REPORT]`, `[STUB]`).
+2. **Incidents** (`/incidents`): 13 incidents. The Backdoors incident on `web-01`, `db-01` and `file-01` is **High 80** and is in **Awaiting Human Decision**.
+3. **AI report** (`/incidents/<id>/report`): risk 80/100, High, confidence 93%, the grounding line ("19 of 19 factual claims supported by their cited events"), and the report sections with cited event IDs. With the stub model the report says so (`[MOCK REPORT]`, `[STUB]`).
 4. **Pending decision** (`/incidents/<id>/decision`): the countdown runs from the server's deadline; recommended **S2** (isolate the host and block the source IP).
 5. Within 60 seconds choose **Approve recommended action (S2)**, then **Review decision**, then **Submit decision**. The incident becomes **Resolved**, the action is simulated and succeeded.
 6. **Audit** (`/incidents/<id>/audit`): `Decision recorded` by `analyst (Security Analyst)`, then `Action simulated` with trigger `analyst_decision`. After the deadline nothing else is added (the window is `decided`).
@@ -61,7 +61,7 @@ Without `--no-upload` the reset also uploads the C3 fixture and waits until ever
 2. Do nothing. When the countdown reaches 0 the incident becomes **Escalated** and nothing is executed: `web-01` is not in the asset register, so ICD does not know what stopping it would cost.
 3. **Audit**: `Response window expired`, then `Automatic response refused, escalated` with the reason, and a notification.
 
-An automatic action at the deadline needs a target of tier 3 or 4 that is not protected ([response-workflow-spec.md](response-workflow-spec.md), section 7a). Because the asset's tier also lowers the business impact, a High incident on tier 3 or 4 assets alone does not occur with `risk-v0.1`; it takes an incident that also touches a more important asset.
+An automatic action at the deadline needs a target of tier 3 or 4 that is not protected ([response-workflow-spec.md](response-workflow-spec.md), section 7a). Its impact must also be confirmed by the Risk Owner. Tier 3 and 4 mean a Moderate impact or less, and then a risk is at most Medium, so a High incident always touches a more important asset too.
 
 The full talk track, the variations (Reject, Select another scenario, a late decision refused with 409) and the stage fallbacks are in [demo-script.md](demo-script.md). The rehearsal record with screenshots' content and audit rows is [demo-runs/2026-11-24-paths-a-b.md](demo-runs/2026-11-24-paths-a-b.md).
 
@@ -89,7 +89,7 @@ Set `ICD_ANALYSIS_BACKEND` in `.env` and restart the AI worker (`docker compose 
 | `stub` (default) | No compute; demos and CI | none |
 | `openai_http` | Ollama on a laptop, or the faculty cluster's model service through its SSH tunnel ([ai1-runbook.md](ai1-runbook.md) §3) | `ICD_LLM_ENDPOINT` (from the container use `host.docker.internal`), `ICD_LLM_MODEL`, `ICD_LLM_API_KEY` if needed |
 | `hpc_batch` | Slurm cluster over ssh (`tools/c1/icd_analyze.sbatch`) | `ICD_HPC_*`; built and tested against a fake cluster only, not yet run on a real HPC |
-| `replay` | The demo without the cluster: the 27B model's recorded answers for the fixture and the demo slice ([ai1-demo-replay.md](ai1-demo-replay.md)); leave `ICD_RISK_CONFIG` empty | `ICD_REPLAY_FILES` (optional; default every file in `backend/app/analysis/replay_data/`) |
+| `replay` | The demo without the cluster: the 27B model's recorded answers for the fixture and the demo slice ([ai1-demo-replay.md](ai1-demo-replay.md)); `ICD_RISK_CONFIG` empty (NIST) or `risk-v0.3.toml` | `ICD_REPLAY_FILES` (optional; default every file in `backend/app/analysis/replay_data/`) |
 
 Real-model runs have not been made inside the app yet because no compute is available; the AI1 model runs in `docs/ai1-runs/` were made with AI1's tools.
 

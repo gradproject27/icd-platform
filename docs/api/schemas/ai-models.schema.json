@@ -1,0 +1,210 @@
+{
+  "$defs": {
+    "AiModel": {
+      "additionalProperties": false,
+      "properties": {
+        "approved_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Approved At"
+        },
+        "approved_by": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Approved By"
+        },
+        "in_use": {
+          "description": "It has written at least one stored report.",
+          "title": "In Use",
+          "type": "boolean"
+        },
+        "last_used_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Last Used At"
+        },
+        "model_id": {
+          "minLength": 1,
+          "title": "Model Id",
+          "type": "string"
+        },
+        "problem": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Why somebody should look at it.",
+          "title": "Problem"
+        },
+        "prompt_version": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The prompt that was approved with it.",
+          "title": "Prompt Version"
+        },
+        "prompt_versions": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Prompt Versions",
+          "type": "array"
+        },
+        "reports": {
+          "minimum": 0,
+          "title": "Reports",
+          "type": "integer"
+        },
+        "text": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AiModelText"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "null: nobody has described this model."
+        },
+        "version": {
+          "description": "0: not described.",
+          "title": "Version",
+          "type": "integer"
+        },
+        "written_by": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Written By"
+        }
+      },
+      "required": [
+        "model_id",
+        "in_use",
+        "reports",
+        "prompt_versions",
+        "last_used_at",
+        "text",
+        "prompt_version",
+        "version",
+        "written_by",
+        "approved_by",
+        "approved_at",
+        "problem"
+      ],
+      "title": "AiModel",
+      "type": "object"
+    },
+    "AiModelText": {
+      "additionalProperties": false,
+      "properties": {
+        "data": {
+          "description": "Which data it gets, and how that is kept small.",
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Data",
+          "type": "string"
+        },
+        "injection": {
+          "description": "What protects it from instructions in the data.",
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Injection",
+          "type": "string"
+        },
+        "laws": {
+          "description": "What the laws on personal data ask here.",
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Laws",
+          "type": "string"
+        },
+        "limits": {
+          "description": "What it may never do by itself.",
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Limits",
+          "type": "string"
+        },
+        "owner": {
+          "description": "The person who answers for the model.",
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Owner",
+          "type": "string"
+        },
+        "purpose": {
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Purpose",
+          "type": "string"
+        }
+      },
+      "required": [
+        "owner",
+        "purpose",
+        "data",
+        "limits",
+        "injection",
+        "laws"
+      ],
+      "title": "AiModelText",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "items": {
+      "items": {
+        "$ref": "#/$defs/AiModel"
+      },
+      "title": "Items",
+      "type": "array"
+    },
+    "suggestion": {
+      "$ref": "#/$defs/AiModelText",
+      "description": "What is true of every model in ICD, by its code."
+    }
+  },
+  "required": [
+    "items",
+    "suggestion"
+  ],
+  "title": "AiModels",
+  "type": "object"
+}

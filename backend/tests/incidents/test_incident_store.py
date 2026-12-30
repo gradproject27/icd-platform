@@ -8,7 +8,7 @@ from sqlalchemy import func, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.contracts import Event
+from app.contracts import Event, Level
 from app.correlation.config import load_config
 from app.correlation.engine import correlate
 from app.correlation.risk import load_risk_config, score_incidents
@@ -220,7 +220,7 @@ def test_only_events_that_can_matter_are_loaded(engine):
 def test_rescoring_changes_only_the_risk(engine):
     upload_id = stored_upload(engine)
     before = correlate_upload(engine, upload_id, NOW)
-    stricter = replace(load_risk_config(), unknown_impact=0.33)
+    stricter = replace(load_risk_config(), assumed_impact=Level.LOW)
     after = rescore_upload(engine, upload_id, NOW, risk=stricter)
     assert [i.incident_id for i in after] == [
         i.incident_id for i in sorted(before, key=lambda i: (i.first_event_at, i.incident_id))

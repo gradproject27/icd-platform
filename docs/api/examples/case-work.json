@@ -56,7 +56,8 @@
       "due_at": "2027-01-01T14:15:37.852856Z",
       "created_by": "soc-analyst",
       "met_at": null,
-      "met_by": null
+      "met_by": null,
+      "duty": null
     }
   ]
 }

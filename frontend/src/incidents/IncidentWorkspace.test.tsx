@@ -34,6 +34,7 @@ describe("IncidentWorkspace", () => {
       ["Copilot", `${BASE}/copilot`],
       ["Entity graph", `${BASE}/graph`],
       ["Audit trail", `${BASE}/audit`],
+      ["Review", `${BASE}/review`],
       ["Incident report", `${BASE}/case-report`],
     ]);
     expect(screen.getByText("content")).toBeInTheDocument();

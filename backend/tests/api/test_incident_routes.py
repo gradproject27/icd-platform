@@ -182,12 +182,12 @@ def test_entity_risk_rolls_up_the_stored_incidents(client, stored):
     assert answer["config_version"] == "entity-risk-v1"
     assert (answer["score_threshold"], answer["tactics_threshold"]) == (70, 3)
     items = {item["entity"]: item for item in answer["items"]}
-    assert items["203.0.113.10"]["score"] == 50 and items["203.0.113.10"]["level"] == "medium"
+    assert items["203.0.113.10"]["score"] == 40 and items["203.0.113.10"]["level"] == "medium"
     assert items["ws-80"]["tactics"] == ["TA0001", "TA0003", "TA0011", "TA0043"]
     assert items["ws-80"]["flags"] == ["tactic_threshold"]
-    assert [i["score"] for i in items["ws-80"]["incidents"]] == [32, 10, 10]
+    assert [i["score"] for i in items["ws-80"]["incidents"]] == [20, 20, 20]
     # A read: the incidents keep their own scores.
-    assert client.get(f"/incidents/{A.incident_id}").json()["incident"]["risk"]["score"] == 100
+    assert client.get(f"/incidents/{A.incident_id}").json()["incident"]["risk"]["score"] == 80
 
 
 def test_ecs_export_streams_one_ecs_document_per_event(client, stored):

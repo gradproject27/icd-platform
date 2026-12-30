@@ -1,0 +1,385 @@
+{
+  "$defs": {
+    "ClauseLink": {
+      "additionalProperties": false,
+      "properties": {
+        "clause": {
+          "description": "For example \"pci:6.3.3\" or \"doc1:Article 7\".",
+          "minLength": 1,
+          "title": "Clause",
+          "type": "string"
+        },
+        "linked_by": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Linked By"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "null: from ICD's library.",
+          "title": "Reason"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "clause",
+        "title",
+        "reason",
+        "linked_by"
+      ],
+      "title": "ClauseLink",
+      "type": "object"
+    },
+    "ClauseState": {
+      "additionalProperties": false,
+      "properties": {
+        "clause": {
+          "minLength": 1,
+          "title": "Clause",
+          "type": "string"
+        },
+        "controls": {
+          "items": {
+            "minLength": 1,
+            "type": "string"
+          },
+          "title": "Controls",
+          "type": "array"
+        },
+        "result": {
+          "description": "gap: no control helps to meet it. Otherwise its worst control.",
+          "enum": [
+            "holds",
+            "attention",
+            "drift",
+            "unknown",
+            "gap"
+          ],
+          "title": "Result",
+          "type": "string"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "clause",
+        "title",
+        "controls",
+        "result"
+      ],
+      "title": "ClauseState",
+      "type": "object"
+    },
+    "ControlEvidence": {
+      "additionalProperties": false,
+      "properties": {
+        "finding": {
+          "minLength": 1,
+          "title": "Finding",
+          "type": "string"
+        },
+        "state": {
+          "description": "unknown: ICD cannot see it, so a person must check.",
+          "enum": [
+            "ok",
+            "attention",
+            "unknown"
+          ],
+          "title": "State",
+          "type": "string"
+        }
+      },
+      "required": [
+        "state",
+        "finding"
+      ],
+      "title": "ControlEvidence",
+      "type": "object"
+    },
+    "Drift": {
+      "additionalProperties": false,
+      "description": "An attack that this control should have stopped, and that worked (M09-03).",
+      "properties": {
+        "asset": {
+          "minLength": 1,
+          "title": "Asset",
+          "type": "string"
+        },
+        "attack": {
+          "minLength": 1,
+          "title": "Attack",
+          "type": "string"
+        },
+        "incident_id": {
+          "maxLength": 128,
+          "minLength": 1,
+          "pattern": "^[A-Za-z0-9._:-]+$",
+          "title": "Incident Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "incident_id",
+        "attack",
+        "asset"
+      ],
+      "title": "Drift",
+      "type": "object"
+    },
+    "GovernanceControl": {
+      "additionalProperties": false,
+      "properties": {
+        "clauses": {
+          "items": {
+            "$ref": "#/$defs/ClauseLink"
+          },
+          "title": "Clauses",
+          "type": "array"
+        },
+        "drift": {
+          "description": "Until the incident has ended and its review is approved.",
+          "items": {
+            "$ref": "#/$defs/Drift"
+          },
+          "title": "Drift",
+          "type": "array"
+        },
+        "evidence": {
+          "$ref": "#/$defs/ControlEvidence"
+        },
+        "key": {
+          "minLength": 1,
+          "title": "Key",
+          "type": "string"
+        },
+        "policies": {
+          "items": {
+            "$ref": "#/$defs/PolicyMark"
+          },
+          "title": "Policies",
+          "type": "array"
+        },
+        "result": {
+          "enum": [
+            "holds",
+            "attention",
+            "drift",
+            "unknown"
+          ],
+          "title": "Result",
+          "type": "string"
+        },
+        "risks": {
+          "description": "Risks on the register from the same attacks.",
+          "items": {
+            "$ref": "#/$defs/RiskMark"
+          },
+          "title": "Risks",
+          "type": "array"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "key",
+        "title",
+        "clauses",
+        "policies",
+        "evidence",
+        "drift",
+        "risks",
+        "result"
+      ],
+      "title": "GovernanceControl",
+      "type": "object"
+    },
+    "Level": {
+      "description": "The five levels of NIST SP 800-30, lowest first (contracts 1.9).",
+      "enum": [
+        "very_low",
+        "low",
+        "moderate",
+        "high",
+        "very_high"
+      ],
+      "title": "Level",
+      "type": "string"
+    },
+    "PolicyMark": {
+      "additionalProperties": false,
+      "properties": {
+        "approved": {
+          "title": "Approved",
+          "type": "boolean"
+        },
+        "policy_id": {
+          "title": "Policy Id",
+          "type": "integer"
+        },
+        "tier": {
+          "enum": [
+            "policy",
+            "standard",
+            "procedure"
+          ],
+          "title": "Tier",
+          "type": "string"
+        }
+      },
+      "required": [
+        "policy_id",
+        "tier",
+        "approved"
+      ],
+      "title": "PolicyMark",
+      "type": "object"
+    },
+    "RiskMark": {
+      "additionalProperties": false,
+      "properties": {
+        "level": {
+          "$ref": "#/$defs/Level"
+        },
+        "risk_id": {
+          "title": "Risk Id",
+          "type": "integer"
+        },
+        "state": {
+          "minLength": 1,
+          "title": "State",
+          "type": "string"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "risk_id",
+        "title",
+        "level",
+        "state"
+      ],
+      "title": "RiskMark",
+      "type": "object"
+    },
+    "StandardState": {
+      "additionalProperties": false,
+      "properties": {
+        "about": {
+          "minLength": 1,
+          "title": "About",
+          "type": "string"
+        },
+        "clauses": {
+          "items": {
+            "$ref": "#/$defs/ClauseState"
+          },
+          "title": "Clauses",
+          "type": "array"
+        },
+        "key": {
+          "minLength": 1,
+          "title": "Key",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "law",
+            "standard",
+            "guide",
+            "uploaded"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "title": {
+          "minLength": 1,
+          "title": "Title",
+          "type": "string"
+        },
+        "url": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Url"
+        }
+      },
+      "required": [
+        "key",
+        "title",
+        "about",
+        "kind",
+        "url",
+        "clauses"
+      ],
+      "title": "StandardState",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "ControlEvidence for a person's own judgement. ICD certifies nothing.",
+  "properties": {
+    "checked_at": {
+      "format": "date-time",
+      "title": "Checked At",
+      "type": "string"
+    },
+    "controls": {
+      "items": {
+        "$ref": "#/$defs/GovernanceControl"
+      },
+      "title": "Controls",
+      "type": "array"
+    },
+    "library_version": {
+      "minLength": 1,
+      "title": "Library Version",
+      "type": "string"
+    },
+    "standards": {
+      "items": {
+        "$ref": "#/$defs/StandardState"
+      },
+      "title": "Standards",
+      "type": "array"
+    }
+  },
+  "required": [
+    "library_version",
+    "checked_at",
+    "controls",
+    "standards"
+  ],
+  "title": "Governance",
+  "type": "object"
+}
