@@ -17,6 +17,8 @@ A rule never reads the label of a dataset. The labelled research datasets are no
 
 A Wazuh alert is already a judgement. From level 7 it raises an alert in ICD that says "found by the source tool": level 7 is medium, 12 high, 15 critical. Lower levels are stored as normal events.
 
+The same holds for the network devices. A FortiGate IPS, anomaly or antivirus log raises an alert from severity medium (medium, high and critical as they are). A Suricata alert raises one from severity 2: Suricata's severity 1 is high, 2 medium; severity 3 stays an event. Their levels are in `[source_findings]` of `backend/app/detection/rules.toml`.
+
 ## The rules
 
 | Rule | Fires when | Logs | Severity | Confidence | ATT&CK | Often wrong when |
@@ -38,6 +40,8 @@ A Wazuh alert is already a judgement. From level 7 it raises an alert in ICD tha
 | `windows-log-cleared` | Someone erased the Windows security log. | Windows | high | 0.9 | T1070 | Rare: an administrator who clears logs by hand. |
 | `windows-encoded-powershell` | PowerShell was started with an encoded command. | Windows | medium | 0.6 | T1059 | Management tools that encode their commands. |
 | `windows-suspicious-service` | A new Windows service starts a shell, PowerShell or a program from a temporary or administrative folder. | Windows | high | 0.7 | T1543 | Some installers. |
+| `net-port-scan` | Blocked connections from one address to at least 10 different ports within 5 minutes. | FortiGate, Suricata | medium | 0.8 | T1595 | An approved vulnerability scanner; a monitoring system that checks many services. |
+| `net-host-sweep` | Blocked connections from one address to at least 10 different hosts within 5 minutes. | FortiGate, Suricata | medium | 0.75 | T1595 | Network discovery by IT staff; a misconfigured device that tries many addresses. |
 
 The Windows rules also read the OTRF research files, which are Windows events.
 

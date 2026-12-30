@@ -64,6 +64,16 @@
       "dataset_id": "wazuh-alerts",
       "name": "Wazuh alerts (alerts.json)",
       "parser_available": true
+    },
+    {
+      "dataset_id": "fortigate",
+      "name": "FortiGate firewall log (FortiOS key=value)",
+      "parser_available": true
+    },
+    {
+      "dataset_id": "suricata",
+      "name": "Suricata IDS log (eve.json)",
+      "parser_available": true
     }
   ],
   "needs_source_host": [

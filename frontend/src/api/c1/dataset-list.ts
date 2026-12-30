@@ -22,7 +22,9 @@ export type DatasetSource =
   | "linux-auth"
   | "web-access"
   | "windows-events"
-  | "wazuh-alerts";
+  | "wazuh-alerts"
+  | "fortigate"
+  | "suricata";
 
 /**
  * GET /datasets: the choices for the upload form.

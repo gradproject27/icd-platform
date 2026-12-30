@@ -32,6 +32,8 @@ The menu shows only what your role may use.
 | `web-access` | Access log of nginx or Apache. ICD asks for the name of the server, because the log does not hold it |
 | `windows-events` | Windows events, one JSON object per line, for example from NXLog |
 | `wazuh-alerts` | `alerts.json` of Wazuh |
+| `fortigate` | FortiGate firewall log (key=value lines, for example from syslog) |
+| `suricata` | `eve.json` of Suricata |
 
 The page follows the work and then shows how many lines were read, stored and set aside. A line that cannot be read is kept with the reason. You may upload the same log again when it has grown: lines that ICD already has are not counted twice.
 

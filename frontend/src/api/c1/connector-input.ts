@@ -22,7 +22,9 @@ export type DatasetSource =
   | "linux-auth"
   | "web-access"
   | "windows-events"
-  | "wazuh-alerts";
+  | "wazuh-alerts"
+  | "fortigate"
+  | "suricata";
 
 export interface ConnectorInput {
   dataset_id?: DatasetSource | null;

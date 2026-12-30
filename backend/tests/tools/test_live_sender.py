@@ -24,6 +24,8 @@ SAMPLES = [
     ("web-access", "web-access.log", "web-01"),
     ("windows-events", "windows-events.jsonl", None),
     ("wazuh-alerts", "wazuh-alerts.json", None),
+    ("fortigate", "fortigate.log", None),
+    ("suricata", "suricata-eve.json", None),
 ]
 
 
@@ -101,6 +103,27 @@ def test_a_dry_run_prints_the_lines_and_sends_nothing(capsys):
     assert code == 0
     printed = [line for line in capsys.readouterr().out.splitlines() if line.startswith("198.")]
     assert printed and all("[28/Dec/2026:" not in line for line in printed)
+
+
+def test_a_fortigate_line_gets_its_date_time_and_eventtime_together():
+    line = (
+        'date=2026-12-28 time=03:00:05 devname="fw-01" eventtime=1798426805000000000 tz="+0200" '
+        'type="traffic" action="deny"'
+    )
+    assert sender.read_time("fortigate", line) == datetime(2026, 12, 28, 3, 0, 5, tzinfo=UTC)
+    out = sender.restamp("fortigate", line, NOW)
+    assert "date=2027-03-01 time=14:00:00" in out  # the line's own zone, +02:00
+    assert f"eventtime={int(NOW.timestamp())}000000000" in out
+    assert sender.read_time("fortigate", out) == NOW
+    no_epoch = 'date="2026-12-28" time="03:00:05" tz="-0500" type="traffic"'
+    assert sender.read_time("fortigate", no_epoch) == datetime(2026, 12, 28, 8, 0, 5, tzinfo=UTC)
+    assert 'date="2027-03-01" time="07:00:00"' in sender.restamp("fortigate", no_epoch, NOW)
+
+
+def test_the_network_samples_are_found_by_their_file_names():
+    assert sender.source_of(Path("fortigate.log")) == "fortigate"
+    assert sender.source_of(Path("suricata-eve.json")) == "suricata"
+    assert sender.source_of(Path("eve.json")) == "suricata"
 
 
 class _Answers:
