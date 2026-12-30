@@ -1,0 +1,1 @@
+10.20.60.33 - - [19/Dec/2026:12:45:00 +0000] "GET /documents/open?name=..%2f..%2f..%2fWindows%2fwin.ini HTTP/1.1" 200 92 "-" "Mozilla/5.0 (X11; Linux x86_64) Firefox/140.0"

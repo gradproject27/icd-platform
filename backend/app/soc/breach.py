@@ -85,7 +85,10 @@ ROLES: dict[Role, tuple[str, str, str]] = {
 }  # fmt: skip
 # law -> (title, what makes it apply)
 LAWS: dict[Law, tuple[str, str]] = {
-    Law.EGYPT_PDPL: ("Egypt PDPL (Law 151 of 2020)", "Personal data of people in Egypt"),
+    Law.EGYPT_PDPL: (
+        "Egypt PDPL (Law 151 of 2020, Decree 816 of 2025)",
+        "Personal data of people in Egypt",
+    ),
     Law.GDPR: ("GDPR", "Personal data of people in the European Union"),
     Law.PCI_DSS: ("PCI DSS", "Payment card data"),
 }
@@ -238,7 +241,8 @@ def _duties(row: BreachRow, clocks: dict[str, CaseDeadlineRow]) -> list[Duty]:
     if Law.EGYPT_PDPL in laws:
         add(
             "pdpl_centre", Law.EGYPT_PDPL, "Article 7",
-            "Report the breach to the Personal Data Protection Centre.",
+            "Report the breach to the Personal Data Protection Centre, through its portal or "
+            "hotline. Every breach counts, also one with a low risk for people.",
             "72 hours from awareness; at once when national security is concerned",
             Role.DATA_PROTECTION_OFFICER,
         )  # fmt: skip

@@ -541,7 +541,7 @@ A response that isolates the host (S1, S2, S3) has a projected risk, shown as be
 | Incident of the design | Now | Projected |
 |---|---|---|
 | Passwords read from memory, payment processing | 100 | 80 |
-| Sign-in that worked after many failures, login service | 80 | 50 |
+| Sign-in that worked after many failures, login service | 100 | 80 |
 | Secret file read, HR system | 80 | 50 |
 | SQL injection with unknown result, website | 50 | 50 |
 | Denial of service, HR system | 20 | 20 |

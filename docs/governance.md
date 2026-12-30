@@ -4,7 +4,7 @@
 
 ## What ICD brings with it
 
-`backend/app/grc/library.toml`, version `library-1`: 7 laws and standards (ISO/IEC 27001:2022, ISO/IEC 42001:2023, PCI DSS 4.0.1, GDPR, Egypt PDPL, NIST SP 800-53 and 800-30), 87 clauses, 21 controls and 27 proposed mappings. The clauses are a selection with short titles in our own words, not the text. The ISO texts are not free; the PCI DSS numbers were not compared with the original document. **Compare every number with your own copy.**
+`backend/app/grc/library.toml`, version `library-2`: 7 laws and standards (ISO/IEC 27001:2022, ISO/IEC 42001:2023, PCI DSS 4.0.1, GDPR, Egypt PDPL with Decree 816 of 2025, NIST SP 800-53 and 800-30), 88 clauses, 21 controls and 27 proposed mappings. The clauses are a selection with short titles in our own words, not the text. The ISO texts are not free; the PCI DSS numbers were not compared with the original document. **Compare every number with your own copy.**
 
 ## The parts of the page
 
