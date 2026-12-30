@@ -144,15 +144,20 @@ def test_committed_recordings_load_and_use_one_model():
     assert generator.answers and not generator.model_id.startswith(MODEL_PREFIX * 2)
 
 
-def test_committed_fixture_recording_still_matches_the_platform():
-    """Every fixture incident finds its recorded answer. A change to the evidence package, the
-    masking or the prompt changes every key: then the demo's replay fails each analysis and must
-    be recorded again (docs/ai1-demo-replay.md section 3). The demo slice is not in git, so only
-    the fixture is checked here."""
-    recorded = ROOT / "backend" / "app" / "analysis" / "replay_data" / "fixture.json"
-    if not recorded.exists():
+# v2 keeps both risk methods: NIST SP 800-30 (risk.toml, the default) and the earlier formula
+# (ICD_RISK_CONFIG=risk-v0.3.toml). The risk score is in the evidence package, so each method has
+# its own recordings: fixture.json for the earlier formula, fixture-nist.json for NIST.
+@pytest.mark.parametrize("risk_config", ["", "risk-v0.3.toml"], ids=["nist", "risk-v0.3"])
+def test_committed_fixture_recording_still_matches_the_platform(monkeypatch, risk_config):
+    """Every fixture incident finds its recorded answer, with either risk method. A change to the
+    evidence package, the masking or the prompt changes every key: then the demo's replay fails
+    each analysis and must be recorded again (docs/ai1-demo-replay.md section 3). The demo slice
+    is not in git, so only the fixture is checked here."""
+    recorded = sorted((ROOT / "backend" / "app" / "analysis" / "replay_data").glob("fixture*.json"))
+    if not recorded:
         pytest.skip("no fixture recording committed")
-    keys = {e.evidence_sha256 for e in load_recordings([recorded])[0].entries}
+    monkeypatch.setenv("ICD_RISK_CONFIG", risk_config)
+    keys = {e.evidence_sha256 for r in load_recordings(recorded) for e in r.entries}
     packages = platform_packages("fixture", FIXTURE, NOW, scope="upl-check")
     missing = [p.incident_id for p in packages if replay_key(p) not in keys]
     assert not missing, f"{len(missing)} of {len(packages)} fixture incidents have no recording"
